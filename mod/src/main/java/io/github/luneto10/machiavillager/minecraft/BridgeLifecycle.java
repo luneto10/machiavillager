@@ -5,16 +5,19 @@ import io.github.luneto10.machiavillager.bridge.BridgeClient;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeConfig;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeState;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.ModelLabel;
 import io.github.luneto10.machiavillager.domain.bridge.Addressed;
 import io.github.luneto10.machiavillager.domain.bridge.NearChatCooldown;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ChatAddressing;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.PrivateChannel;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.speech.SpeechRules;
 import io.github.luneto10.machiavillager.minecraft.bridge.ActionExecutor;
 import io.github.luneto10.machiavillager.minecraft.bridge.ModelLine;
@@ -55,6 +58,8 @@ public final class BridgeLifecycle {
     private static volatile RelationshipNudger nudger;
     // The spoken lines; fresh per start and present whenever a server runs, even with the bridge off.
     private static volatile NpcLines npcLines;
+    // The whole talks of summoned meetings; fresh per start, null when no server runs or the bridge is off.
+    private static volatile MeetingScripts scripts;
 
     private BridgeLifecycle() {}
 
@@ -82,6 +87,17 @@ public final class BridgeLifecycle {
     /** The spoken lines of the running server, or empty when no server is running. Works with the bridge off. */
     public static Optional<NpcLines> lines() {
         return Optional.ofNullable(npcLines);
+    }
+
+    /** The whole talks of the running server's meetings, or empty when the bridge is off. */
+    public static Optional<MeetingScripts> meetingScripts() {
+        return Optional.ofNullable(scripts);
+    }
+
+    /** Asks the backend for the whole talk of one meeting. False when the link is down, so the meeting keeps its fallback. */
+    public static boolean requestMeeting(MeetingNeededEvent event) {
+        BridgeClient running = client;
+        return running != null && sendIfConnected(running, event);
     }
 
     /** Dev: the model label the boss bar shows. Back to "no reply yet" when the bridge is off or restarted. */
@@ -119,8 +135,11 @@ public final class BridgeLifecycle {
                 () -> started.state() == BridgeState.CONNECTED,
                 event -> sendIfConnected(started, event));
         npcLines = lines;
+        // Fresh per start, so a restart forgets the talks still waiting from the last run.
+        MeetingScripts talks = new MeetingScripts();
+        scripts = talks;
         executor = new ActionExecutor(
-                server, started, SpeechRules.unpromptedCooldown(System.getenv()), line, nudges, lines);
+                server, started, SpeechRules.unpromptedCooldown(System.getenv()), line, nudges, lines, talks);
         client = started;
         started.start();
     }
@@ -131,6 +150,7 @@ public final class BridgeLifecycle {
         executor = null;
         nudger = null;
         npcLines = null;
+        scripts = null;
         nearCooldown = null;
         modelLine = null;
         if (running != null) {
@@ -151,6 +171,10 @@ public final class BridgeLifecycle {
         }
         if (message instanceof DeliverLinesAction deliver && actions != null) {
             actions.deliverLines(deliver);
+            return;
+        }
+        if (message instanceof DeliverMeetingAction meeting && actions != null) {
+            actions.deliverMeeting(meeting);
             return;
         }
         if (message instanceof ComeToAction come && actions != null) {

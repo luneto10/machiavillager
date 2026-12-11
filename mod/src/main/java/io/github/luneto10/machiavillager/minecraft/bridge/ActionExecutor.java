@@ -8,9 +8,11 @@ import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.speech.SpeechQueue;
 import io.github.luneto10.machiavillager.domain.speech.SpeechRules;
@@ -40,6 +42,7 @@ public final class ActionExecutor {
     static final String PLAYER_OFFLINE = "player_offline";
     static final String RATE_LIMITED = "rate_limited";
     static final String INVALID_LINES = "invalid_lines";
+    static final String INVALID_MEETING = "invalid_meeting";
     static final String REFUSED = "refused";
     // Orders cannot be spammed: the same player can call him at most once every 30 seconds.
     static final long COME_COOLDOWN_TICKS = 600;
@@ -54,6 +57,8 @@ public final class ActionExecutor {
     private final RelationshipNudger nudger;
     // The spoken lines: the pools the backend fills, and the fallbacks used while it is down.
     private final NpcLines lines;
+    // The whole talks of summoned meetings, waiting for their meeting to speak them.
+    private final MeetingScripts scripts;
     // The speech in progress, or null while he is silent.
     private ActiveSpeech speech;
     // Started only when he really goes, so a refused call does not use up the player's next one. Read by the
@@ -67,12 +72,14 @@ public final class ActionExecutor {
             Duration unpromptedWait,
             ModelLine lastReply,
             RelationshipNudger nudger,
-            NpcLines lines) {
+            NpcLines lines,
+            MeetingScripts scripts) {
         this.server = Objects.requireNonNull(server, "server");
         this.bridge = Objects.requireNonNull(bridge, "bridge");
         this.lastReply = Objects.requireNonNull(lastReply, "lastReply");
         this.nudger = Objects.requireNonNull(nudger, "nudger");
         this.lines = Objects.requireNonNull(lines, "lines");
+        this.scripts = Objects.requireNonNull(scripts, "scripts");
         long ticks = SpeechRules.toTicks(Objects.requireNonNull(unpromptedWait, "unpromptedWait"));
         this.unpromptedCooldown = ticks > 0 ? Optional.of(new Cooldown(ticks)) : Optional.empty();
     }
@@ -154,6 +161,27 @@ public final class ActionExecutor {
         bridge.send(new ActionStatus.Succeeded(id));
         // Logged by id and count only, never the line text.
         Machiavillager.LOGGER.info("deliver_lines id={} n={}", id, action.lines().size());
+    }
+
+    /**
+     * The whole talk of one meeting from the backend. It is stored for the meeting to speak, never spoken here.
+     * An unknown or answered meeting id, a line count that differs from the topics asked, or a bad line is refused
+     * as invalid_meeting. Server thread only.
+     */
+    public void deliverMeeting(DeliverMeetingAction action) {
+        String id = action.requestId();
+        // The talk is stored only when every check passes; a refused one leaves the meeting on its fallback.
+        if (!scripts.accept(action.meetingId(), action.lines())) {
+            reject(id, INVALID_MEETING);
+            return;
+        }
+
+        // Same statuses as deliver_lines: accepted, running, then succeeded.
+        bridge.send(new ActionStatus.Accepted(id));
+        bridge.send(new ActionStatus.Running(id));
+        bridge.send(new ActionStatus.Succeeded(id));
+        // Logged by id and count only, never the line text.
+        Machiavillager.LOGGER.info("deliver_meeting id={} n={}", action.meetingId(), action.lines().size());
     }
 
     /**

@@ -15,6 +15,9 @@ import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
 import io.github.luneto10.machiavillager.domain.bridge.Addressed;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingVillage;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
@@ -24,6 +27,7 @@ import io.github.luneto10.machiavillager.domain.bridge.Welcome;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
+import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.time.Instant;
 import java.util.List;
@@ -358,5 +362,58 @@ class MessageCodecTest {
                 Optional.empty(), Optional.empty(), Optional.of(EVENT), Optional.empty(), OptionalInt.empty());
 
         assertTrue(MessageCodec.encode(reply).contains("\"in_reply_to\":\"" + EVENT + "\""));
+    }
+
+    // The meeting_needed and deliver_meeting examples as the shared folder writes them.
+    private static final String MEETING_NEEDED =
+            "{\"v\":1,\"type\":\"event\",\"event_id\":\"evt_01HZX8K2M9\",\"event\":\"meeting_needed\","
+                    + "\"occurred_at\":\"2026-10-18T12:00:00Z\",\"data\":{\"meeting_id\":\"meet_01HZX8K2M9\","
+                    + "\"player_name\":\"Luciano\",\"phase\":\"seeds\",\"mood\":\"calm\",\"affinity\":62,"
+                    + "\"independence\":40,\"topics\":[\"opening\",\"status\",\"village\",\"bond\",\"independence\","
+                    + "\"closing\"],\"village\":{\"x\":120,\"z\":-340}}}";
+    private static final String DELIVER_MEETING =
+            "{\"v\":1,\"type\":\"action\",\"request_id\":\"act_01HZX8K2M9\",\"action\":\"deliver_meeting\","
+                    + "\"args\":{\"meeting_id\":\"meet_01HZX8K2M9\",\"lines\":[\"Sit down, Luciano.\",\"The seeds are up.\"]},"
+                    + "\"timeout_ms\":30000}";
+
+    @Test
+    void decode_readsMeetingNeededWithItsVillage() {
+        MeetingNeededEvent event = (MeetingNeededEvent) MessageCodec.decode(MEETING_NEEDED);
+
+        assertEquals(new MeetingVillage(120, -340), event.village());
+        assertEquals(6, event.topics().size());
+    }
+
+    @Test
+    void encode_roundTripsMeetingNeededExample() {
+        assertEquals(JsonParser.parseString(MEETING_NEEDED),
+                JsonParser.parseString(MessageCodec.encode(MessageCodec.decode(MEETING_NEEDED))));
+    }
+
+    @Test
+    void encode_omitsVillageWhenTheTalkDoesNotNameIt() {
+        MeetingNeededEvent event = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "meet_01HZX8K2M9", "Ana", "partner", "irritated", 12, 75,
+                List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING), null);
+
+        assertFalse(MessageCodec.encode(event).contains("village"));
+    }
+
+    @Test
+    void decode_readsDeliverMeeting_andEncodeRoundTripsIt() {
+        DeliverMeetingAction deliver = (DeliverMeetingAction) MessageCodec.decode(DELIVER_MEETING);
+
+        assertEquals("meet_01HZX8K2M9", deliver.meetingId());
+        assertEquals(2, deliver.lines().size());
+        assertEquals(JsonParser.parseString(DELIVER_MEETING), JsonParser.parseString(MessageCodec.encode(deliver)));
+    }
+
+    @Test
+    void decode_meetingNeededWithATalkThatDoesNotStartWithOpening_isADecodeError() {
+        String broken = MEETING_NEEDED.replace(
+                "\"topics\":[\"opening\",\"status\",\"village\",\"bond\",\"independence\",\"closing\"]",
+                "\"topics\":[\"status\",\"village\",\"closing\"]");
+
+        assertThrows(MessageCodec.DecodeException.class, () -> MessageCodec.decode(broken));
     }
 }

@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.minecraft.meeting;
 
 import io.github.luneto10.machiavillager.domain.Barks;
 import io.github.luneto10.machiavillager.domain.lines.LineRules;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.meeting.SummonAgenda;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
@@ -35,8 +36,9 @@ public final class AgendaLines {
     private AgendaLines() {}
 
     /**
-     * One line per topic, in agenda order. {@code pooled} gives the backend's line for a topic, if its pool has one;
-     * the written text below is the fallback while the pool is empty.
+     * One line per topic, in agenda order. A whole talk from the backend ({@code script}, empty when none arrived) wins
+     * line by line. Otherwise {@code pooled} gives the backend's line for a topic, if its pool has one; the written text
+     * below is the fallback while the pool is empty.
      */
     public static List<String> render(
             List<Topic> topics,
@@ -44,11 +46,14 @@ public final class AgendaLines {
             Phase phase,
             Optional<BlockPos> village,
             int affinity,
+            List<String> script,
             Function<Topic, Optional<String>> pooled) {
         // Each topic becomes exactly one line, so the meeting reads the agenda as written.
         List<String> lines = new ArrayList<>();
-        for (Topic topic : topics) {
-            lines.add(lineFor(topic, playerName, phase, village, affinity, pooled));
+        for (int index = 0; index < topics.size(); index++) {
+            Topic topic = topics.get(index);
+            lines.add(MeetingScripts.lineAt(script, index, topics.size())
+                    .orElseGet(() -> lineFor(topic, playerName, phase, village, affinity, pooled)));
         }
         return List.copyOf(lines);
     }

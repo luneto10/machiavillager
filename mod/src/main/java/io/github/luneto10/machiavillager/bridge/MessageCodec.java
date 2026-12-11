@@ -15,16 +15,20 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeError;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingVillage;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.ProtocolRules;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
+import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -139,6 +143,8 @@ public final class MessageCodec {
             case "speak" -> speakAction(object);
             case "suggest_relationship" -> suggestRelationship(object);
             case "deliver_lines" -> deliverLines(object);
+            // The whole talk of a meeting, one line per topic.
+            case "deliver_meeting" -> deliverMeeting(object);
             case "come_to" -> comeTo(object);
             default -> throw new DecodeException("unknown action");
         };
@@ -175,6 +181,16 @@ public final class MessageCodec {
                 object.get("timeout_ms").getAsInt());
     }
 
+    // The meeting id and the lines; the lines keep the order of the topics they answer.
+    private static DeliverMeetingAction deliverMeeting(JsonObject object) {
+        JsonObject args = object.getAsJsonObject("args");
+        return new DeliverMeetingAction(
+                string(object, REQUEST_ID),
+                string(args, "meeting_id"),
+                lines(args.getAsJsonArray("lines")),
+                object.get("timeout_ms").getAsInt());
+    }
+
     private static SpeakAction speakAction(JsonObject object) {
         JsonObject args = object.getAsJsonObject("args");
         return new SpeakAction(
@@ -207,6 +223,7 @@ public final class MessageCodec {
         return switch (string(object, "event")) {
             case "dev_model" -> devModel(object);
             case "lines_needed" -> linesNeeded(object);
+            case "meeting_needed" -> meetingNeeded(object);
             default -> playerChat(object);
         };
     }
@@ -221,6 +238,45 @@ public final class MessageCodec {
                 string(data, "phase"),
                 string(data, "mood"),
                 optionalString(data, "band").orElse(null));
+    }
+
+    // The meeting_needed event is the mod's own; decoding it keeps the contract examples round-tripping.
+    // A broken rule of the record is reported as a decode error, never as a crash of the reader.
+    private static MeetingNeededEvent meetingNeeded(JsonObject object) {
+        JsonObject data = object.getAsJsonObject("data");
+        try {
+            return new MeetingNeededEvent(
+                    string(object, EVENT_ID),
+                    OffsetDateTime.parse(string(object, "occurred_at")).toInstant(),
+                    string(data, "meeting_id"),
+                    string(data, "player_name"),
+                    string(data, "phase"),
+                    string(data, "mood"),
+                    data.get("affinity").getAsInt(),
+                    data.get("independence").getAsInt(),
+                    topics(data.getAsJsonArray("topics")),
+                    optionalVillage(data));
+        } catch (IllegalArgumentException broken) {
+            throw new DecodeException(broken.getMessage());
+        }
+    }
+
+    // The schema holds the spellings, so every entry names a topic.
+    private static List<Topic> topics(JsonArray array) {
+        List<Topic> topics = new ArrayList<>();
+        for (JsonElement element : array) {
+            topics.add(Topic.valueOf(element.getAsString().toUpperCase(Locale.ROOT)));
+        }
+        return topics;
+    }
+
+    // Absent means no village; the record checks that it is present exactly when the topics name it.
+    private static MeetingVillage optionalVillage(JsonObject data) {
+        if (!data.has("village")) {
+            return null;
+        }
+        JsonObject village = data.getAsJsonObject("village");
+        return new MeetingVillage(village.get("x").getAsInt(), village.get("z").getAsInt());
     }
 
     private static DevModelEvent devModel(JsonObject object) {
@@ -291,6 +347,8 @@ public final class MessageCodec {
             case PlayerChatEvent event -> playerChatJson(event);
             case DevModelEvent event -> devModelJson(event);
             case LinesNeededEvent event -> linesNeededJson(event);
+            case MeetingNeededEvent event -> meetingNeededJson(event);
+            case DeliverMeetingAction deliver -> deliverMeetingJson(deliver);
             case BridgeError error -> errorJson(error);
         };
     }
@@ -409,6 +467,53 @@ public final class MessageCodec {
             data.addProperty("band", event.band());
         }
         json.add("data", data);
+        return json;
+    }
+
+    // The meeting_needed event: the summons facts, the topics in order, and the village only when the talk names it.
+    private static JsonObject meetingNeededJson(MeetingNeededEvent event) {
+        JsonObject json = envelope("event");
+        json.addProperty(EVENT_ID, event.eventId());
+        json.addProperty("event", "meeting_needed");
+        json.addProperty("occurred_at", event.occurredAt().toString());
+        JsonObject data = new JsonObject();
+        data.addProperty("meeting_id", event.meetingId());
+        data.addProperty("player_name", event.playerName());
+        data.addProperty("phase", event.phase());
+        data.addProperty("mood", event.mood());
+        data.addProperty("affinity", event.affinity());
+        data.addProperty("independence", event.independence());
+        data.add("topics", topicsJson(event.topics()));
+        // Same rule as the band: the village key is written only when there is one, never as null.
+        if (event.village() != null) {
+            JsonObject village = new JsonObject();
+            village.addProperty("x", event.village().x());
+            village.addProperty("z", event.village().z());
+            data.add("village", village);
+        }
+        json.add("data", data);
+        return json;
+    }
+
+    // Topics go out lowercase, the spelling the schema's enum uses.
+    private static JsonArray topicsJson(List<Topic> topics) {
+        JsonArray array = new JsonArray();
+        for (Topic topic : topics) {
+            array.add(topic.name().toLowerCase(Locale.ROOT));
+        }
+        return array;
+    }
+
+    // The deliver_meeting action: the meeting it answers and its lines, in topic order.
+    private static JsonObject deliverMeetingJson(DeliverMeetingAction deliver) {
+        JsonObject json = envelope("action");
+        json.addProperty(REQUEST_ID, deliver.requestId());
+        json.addProperty("action", "deliver_meeting");
+        JsonObject args = new JsonObject();
+        args.addProperty("meeting_id", deliver.meetingId());
+        args.add("lines", stringArray(deliver.lines()));
+        json.add("args", args);
+        json.addProperty("timeout_ms", deliver.timeoutMs());
         return json;
     }
 
