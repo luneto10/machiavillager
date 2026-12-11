@@ -175,7 +175,16 @@ it back as `deliver_lines`.
 - **Checks:** each line is checked against the contract on its own. A line with a stray brace is
   dropped and the rest of the batch is sent.
 
+## Meetings
+
+A meeting script uses the main chat chain (`MACHIAVILLAGER_LLM_CHAIN`), not the cheap batch chain.
+The whole talk is read as one piece, so quality matters more than cost. It is one call per meeting,
+with the chat path's timeout and reply cap; a model that fails or times out hands over to the next
+one in that chain. A meeting is capped by `MACHIAVILLAGER_MEETINGS_PER_HOUR` (default 12). See ADR
+0004, section 17, for the contract.
+
 ## Tone
+
 
 The affinity change comes from the same reply call, so each player message costs one LLM call.
 A word-list floor (`apply_feeling_floors`) lowers obvious insults and raises apologies.

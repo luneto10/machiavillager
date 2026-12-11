@@ -54,6 +54,23 @@ class LineWriter(Protocol):
         """
 
 
+@dataclass(frozen=True)
+class MeetingRequest:
+    """What the meeting writer gets: the built messages, rules first and the request last."""
+
+    messages: list[PromptMessage]
+
+
+class MeetingWriter(Protocol):
+    """Writes the whole talk of one meeting in one call, with the main chain."""
+
+    async def write_meeting(self, request: MeetingRequest) -> list[str]:
+        """Return the raw lines, one per topic; the caller checks them. [] on any failure.
+
+        Never raises for provider problems.
+        """
+
+
 class BatchWriter(Protocol):
     """Writes one batch of lines for one key: the kind, the phase, the mood and the band."""
 
