@@ -2,6 +2,7 @@ import pytest
 
 from machiavillager.application.line_batch_prompt import (
     BATCH_USER_MESSAGE,
+    SECRECY_RULES,
     build_batch_prompt,
 )
 from machiavillager.application.prompt_builder import PROFANITY_RULES
@@ -235,3 +236,28 @@ def test_meeting_village_needs_both_coordinates_on_every_line():
 
     assert "Include {x} and {z} in EVERY line" in text
     assert "A line without {x} and {z} is wrong." in text
+
+
+@pytest.mark.parametrize("kind", ["meeting_status", "meeting_independence"])
+@pytest.mark.parametrize("band", ["despised", "distrusted", "neutral", "liked", "adored"])
+def test_plan_kinds_carry_the_secrecy_rule_of_their_band(kind, band):
+    text = _system_text(_build(kind=kind, band=band))
+
+    assert SECRECY_RULES[band] in text
+    assert "This secrecy rule wins over the kind rule above." in text
+
+
+@pytest.mark.parametrize("band", ["despised", "distrusted"])
+def test_he_reveals_nothing_to_someone_he_despises_or_distrusts(band):
+    text = _system_text(_build(kind="meeting_status", band=band))
+
+    assert "reveals nothing about his plans" in text
+
+
+@pytest.mark.parametrize(
+    "kind", ["bark", "hint", "mutter", "hurt", "teleport", "meeting_opening", "meeting_bond"]
+)
+def test_other_kinds_get_no_secrecy_rule(kind):
+    band = None if kind in ("bark", "hint", "mutter") else "despised"
+
+    assert "Secrecy:" not in _system_text(_build(kind=kind, band=band))

@@ -134,6 +134,37 @@ MOOD_RULES: Final[dict[NpcMood, str]] = {
 }
 
 
+# The kinds that talk about his plans: how much he tells depends on his trust in the player.
+SECRET_KINDS: Final[tuple[LineKind, ...]] = ("meeting_status", "meeting_independence")
+
+# How much of his plans he gives away per band. The register only sets the tone, not the content.
+SECRECY_RULES: Final[dict[NpcBand, str]] = {
+    "despised": (
+        "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
+        "He sneers, mocks, or says it is none of their business."
+    ),
+    "distrusted": (
+        "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
+        "He deflects, or says it is none of their business."
+    ),
+    "neutral": (
+        "Secrecy: he stays vague. He may hint that something is going on, with no names, "
+        "places or details."
+    ),
+    "liked": ("Secrecy: he may hint at his plans in his own words, without the full details."),
+    "adored": ("Secrecy: he may share his plans openly, as he would with family."),
+}
+
+
+def _secrecy_rule(kind: LineKind, band: NpcBand | None) -> str:
+    """The secrecy line for a kind that talks about his plans, or nothing for the other kinds."""
+
+    # Only plan-talking kinds with a band get it; the secrecy rule wins over the kind rule.
+    if kind not in SECRET_KINDS or band is None:
+        return ""
+    return f"{SECRECY_RULES[band]} This secrecy rule wins over the kind rule above.\n"
+
+
 def _band_rule(band: NpcBand) -> str:
     """The feeling line for one band, with the same words the chat prompt uses."""
 
@@ -157,6 +188,7 @@ def build_batch_prompt(
 
     # Only a banded kind names a feeling; the other kinds get no such line.
     feeling = f"{_band_rule(band)}\n" if band is not None else ""
+    secrecy = _secrecy_rule(kind, band)
 
     # Written as plain text: the model needs exact placeholders, so no format string is used.
     # The brace rule is the one the contract enforces, so the model sees it before it writes.
@@ -174,6 +206,7 @@ def build_batch_prompt(
         f"{KIND_RULES[kind]}\n"
         f"{BRACE_RULES[kind]}\n"
         f"{feeling}"
+        f"{secrecy}"
         "Answer by calling deliver_lines once with the lines array, and nothing else."
     )
 
