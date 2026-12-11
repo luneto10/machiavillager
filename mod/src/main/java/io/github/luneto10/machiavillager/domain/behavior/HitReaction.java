@@ -16,9 +16,13 @@ public final class HitReaction {
     static final int INDEPENDENCE_GAIN = 2;
     // 10 min shared by everyone: at most +12 per hour from hits, however many friends punch him.
     static final long INDEPENDENCE_COOLDOWN_TICKS = 12_000;
+    // 10 s per attacker: he answers every hit, but at most one hurt line per attacker per 10 s.
+    static final long SPEECH_COOLDOWN_TICKS = 200;
 
     private final PerPlayerCooldown affinityCooldown = new PerPlayerCooldown(AFFINITY_COOLDOWN_TICKS);
     private final Cooldown independenceCooldown = new Cooldown(INDEPENDENCE_COOLDOWN_TICKS);
+    // Its own cooldown: speech never shares the timer of the affinity loss.
+    private final PerPlayerCooldown speechCooldown = new PerPlayerCooldown(SPEECH_COOLDOWN_TICKS);
 
     /** Applies a hit by {@code attacker} and returns the new relationships. Returns the same object when neither change applies. */
     public Relationships apply(Relationships before, UUID attacker, long nowTicks) {
@@ -34,5 +38,13 @@ public final class HitReaction {
             after = after.withIndependence(after.independence() + INDEPENDENCE_GAIN);
         }
         return after;
+    }
+
+    /**
+     * True when he may speak a hurt line to this attacker now, and starts the speech cooldown when it returns true.
+     * Separate from {@link #apply}: it never changes the affinity or independence cooldowns.
+     */
+    public boolean mayReact(UUID attacker, long nowTicks) {
+        return speechCooldown.tryUse(attacker, nowTicks);
     }
 }

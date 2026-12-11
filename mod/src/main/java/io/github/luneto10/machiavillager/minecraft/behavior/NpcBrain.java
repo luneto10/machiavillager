@@ -178,14 +178,17 @@ public final class NpcBrain {
     }
 
     /**
-     * Being hit lowers his affinity for the attacker and raises his independence, within rate limits. He says a hurt
-     * line only when the affinity really dropped, so a hit the rate limit ignored stays silent.
+     * Being hit lowers his affinity for the attacker and raises his independence, within rate limits. He answers
+     * every hit with a hurt line, whether or not the affinity dropped, at most once per speech cooldown per attacker.
+     * The band is read after the hit is applied. A pool with no line yet is waited for, not skipped.
      */
     public void onHurtBy(PathfinderMob npc, ServerLevel level, Player attacker) {
         UUID attackerId = attacker.getUUID();
+        long now = level.getGameTime();
+        // Asked before the hit is applied, so the speech cooldown is its own and never depends on the affinity loss.
+        boolean mayReact = hitReaction.mayReact(attackerId, now);
         StoryData data = StoryData.get(level.getServer());
-        int before = data.relationships().affinityOf(attackerId);
-        data.setRelationships(hitReaction.apply(data.relationships(), attackerId, level.getGameTime()));
+        data.setRelationships(hitReaction.apply(data.relationships(), attackerId, now));
         Relationships after = data.relationships();
         int affinityAfter = after.affinityOf(attackerId);
         Machiavillager.LOGGER.info(
@@ -193,18 +196,21 @@ public final class NpcBrain {
                 attackerId,
                 affinityAfter,
                 after.independence());
-        if (affinityAfter < before) {
+        if (mayReact) {
             sayHurt(npc, level, attacker, affinityAfter);
         }
     }
 
-    // A scripted reaction: an empty pool stays silent, since a hit has no English fallback.
+    // A scripted reaction: an empty pool waits for its batch; the waiter drops out silently if he is gone by then.
     private void sayHurt(PathfinderMob npc, ServerLevel level, Player attacker, int affinity) {
         String name = attacker.getName().getString();
-        BridgeLifecycle.lines()
-                .flatMap(lines -> lines.takeScripted(
-                        LineKind.HURT, currentPhase(level), mood, AffinityBand.of(affinity)))
-                .ifPresent(template -> NpcSpeech.say(npc, LineRules.fill(template, name, 0, 0)));
+        BridgeLifecycle.lines().ifPresent(lines -> lines.takeScriptedOrWait(
+                LineKind.HURT, currentPhase(level), mood, AffinityBand.of(affinity), template -> {
+                    // Checked again here: the batch may arrive after he died or was removed.
+                    if (npc.isAlive() && !npc.isRemoved()) {
+                        NpcSpeech.say(npc, LineRules.fill(template, name, 0, 0));
+                    }
+                }));
     }
 
     /** The scripted catch-up line for this player, in his band of the affinity. Empty while the pool is not ready. */

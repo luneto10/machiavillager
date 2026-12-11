@@ -1,6 +1,8 @@
 package io.github.luneto10.machiavillager.domain.behavior;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -74,5 +76,46 @@ class HitReactionTest {
         Relationships relations = reaction.apply(Relationships.initial(), ALICE, START);
 
         assertEquals(Relationships.DEFAULT_AFFINITY, relations.affinityOf(BOB));
+    }
+
+    @Test
+    void firstHit_mayReact() {
+        assertTrue(new HitReaction().mayReact(ALICE, START));
+    }
+
+    @Test
+    void secondHitWithinSpeechCooldown_mayNotReact() {
+        HitReaction reaction = new HitReaction();
+        reaction.mayReact(ALICE, START);
+
+        assertFalse(reaction.mayReact(ALICE, START + HitReaction.SPEECH_COOLDOWN_TICKS - ONE_TICK));
+    }
+
+    @Test
+    void afterSpeechCooldown_mayReactAgain() {
+        HitReaction reaction = new HitReaction();
+        reaction.mayReact(ALICE, START);
+
+        assertTrue(reaction.mayReact(ALICE, START + HitReaction.SPEECH_COOLDOWN_TICKS));
+    }
+
+    @Test
+    void speechCooldown_isIndependentPerAttacker() {
+        HitReaction reaction = new HitReaction();
+        reaction.mayReact(ALICE, START);
+
+        assertTrue(reaction.mayReact(BOB, START + ONE_TICK));
+    }
+
+    @Test
+    void mayReact_doesNotChangeApplyAffinityCooldown() {
+        HitReaction reaction = new HitReaction();
+        reaction.mayReact(ALICE, START);
+
+        Relationships relations = reaction.apply(Relationships.initial(), ALICE, START);
+        Relationships again = reaction.apply(relations, ALICE, START + ONE_TICK);
+
+        assertEquals(Relationships.DEFAULT_AFFINITY - HitReaction.AFFINITY_LOSS, relations.affinityOf(ALICE));
+        assertEquals(relations.affinityOf(ALICE), again.affinityOf(ALICE));
     }
 }

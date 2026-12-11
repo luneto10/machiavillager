@@ -10,6 +10,7 @@ import io.github.luneto10.machiavillager.domain.lines.LineKey;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.lines.LineRules;
 import io.github.luneto10.machiavillager.domain.lines.LineSource;
+import io.github.luneto10.machiavillager.domain.lines.PendingSpeech;
 import io.github.luneto10.machiavillager.domain.lines.SpeechCap;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
@@ -19,6 +20,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.server.MinecraftServer;
 
@@ -33,6 +35,10 @@ public final class NpcLines {
     // Sends a lines_needed event; returns false when it was not sent (no connection).
     private final Predicate<LinesNeededEvent> sender;
     private final LineSource source;
+    // Hurt speech that waits for its first batch, keyed by the pool it needs.
+    private final PendingSpeech<Consumer<String>> pending = new PendingSpeech<>();
+    // Ticks a waiting hurt line stays worth saying: 15 seconds.
+    private static final long PENDING_SPEECH_TICKS = 300;
     // Limits unprompted speech across all players, lines from the pools included.
     private final SpeechCap cap = new SpeechCap();
     // Tick the link was first seen down in the current outage; NOT_DOWN while it is up.
@@ -85,8 +91,25 @@ public final class NpcLines {
         return take(kind, phase, mood, band, true);
     }
 
+    /**
+     * Like {@link #takeScripted}, but when the pool is empty the line is not lost: {@code speak} is kept and called
+     * with the first line of the batch that arrives for this key, within {@link #PENDING_SPEECH_TICKS}.
+     */
+    public void takeScriptedOrWait(
+            LineKind kind, Phase phase, Mood mood, AffinityBand band, Consumer<String> speak) {
+        Optional<String> line = takeScripted(kind, phase, mood, band);
+        // A line was ready: speak it now, as takeScripted always did.
+        if (line.isPresent()) {
+            speak.accept(line.get());
+            return;
+        }
+        // The batch request was already sent by take(); the waiter is claimed when that batch is delivered.
+        pending.park(new LineKey(kind, phase, mood, band), speak, server.getTickCount() + PENDING_SPEECH_TICKS);
+    }
+
     /** Dev: empties every pool, in memory and in the saved story. Returns how many pools had lines. */
     public int clear() {
+        pending.clear();
         int cleared = source.bank().clear();
         StoryData.get(server).setLinePools(source.bank().snapshot());
         return cleared;
@@ -102,9 +125,13 @@ public final class NpcLines {
             return false;
         }
 
-        source.bank().deliver(new LineKey(kind, phase, mood, band), valid);
+        LineKey key = new LineKey(kind, phase, mood, band);
+        source.bank().deliver(key, valid);
         // Saved with the world, so the pools survive a restart without asking again.
         StoryData.get(server).setLinePools(source.bank().snapshot());
+        // A waiting hurt line gets one fresh line from the batch that just arrived; an expired waiter is dropped.
+        pending.claim(key, server.getTickCount()).ifPresent(speak ->
+                source.bank().pick(key, ThreadLocalRandom.current()).ifPresent(speak));
         Machiavillager.LOGGER.info("deliver_lines stored kind={} n={}", kind.wire(), valid.size());
         return true;
     }
