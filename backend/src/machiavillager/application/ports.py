@@ -5,7 +5,7 @@ from typing import Protocol
 
 from machiavillager.application.prompt_builder import PromptMessage
 from machiavillager.domain.protocol import BackendAction, LineKind, TerminalStatus
-from machiavillager.domain.protocol.common import NpcMood, NpcPhase
+from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
 
 
 class BridgeUnavailable(Exception):
@@ -55,9 +55,11 @@ class LineWriter(Protocol):
 
 
 class BatchWriter(Protocol):
-    """Writes one batch of lines for one key: the kind, the phase and the mood."""
+    """Writes one batch of lines for one key: the kind, the phase, the mood and the band."""
 
-    async def write_batch(self, kind: LineKind, phase: NpcPhase, mood: NpcMood) -> list[str]:
+    async def write_batch(
+        self, kind: LineKind, phase: NpcPhase, mood: NpcMood, band: NpcBand | None = None
+    ) -> list[str]:
         """Return the raw candidate lines; the caller checks them. [] on any failure.
 
         Never raises for provider problems.

@@ -46,8 +46,9 @@
       - [3.3.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > kind`](#oneOf_i2_oneOf_i2_args_kind)
       - [3.3.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > phase`](#oneOf_i2_oneOf_i2_args_phase)
       - [3.3.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > mood`](#oneOf_i2_oneOf_i2_args_mood)
-      - [3.3.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines`](#oneOf_i2_oneOf_i2_args_lines)
-        - [3.3.5.4.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines > lines items](#oneOf_i2_oneOf_i2_args_lines_items)
+      - [3.3.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > band`](#oneOf_i2_oneOf_i2_args_band)
+      - [3.3.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines`](#oneOf_i2_oneOf_i2_args_lines)
+        - [3.3.5.5.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines > lines items](#oneOf_i2_oneOf_i2_args_lines_items)
     - [3.3.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > timeout_ms`](#oneOf_i2_oneOf_i2_timeout_ms)
   - [3.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction`](#oneOf_i2_oneOf_i3)
     - [3.4.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > v`](#oneOf_i2_oneOf_i3_v)
@@ -136,6 +137,7 @@
       - [5.3.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > kind`](#oneOf_i4_oneOf_i2_data_kind)
       - [5.3.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > phase`](#oneOf_i4_oneOf_i2_data_phase)
       - [5.3.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > mood`](#oneOf_i4_oneOf_i2_data_mood)
+      - [5.3.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > band`](#oneOf_i4_oneOf_i2_data_band)
 - [6. Property `Machiavillager bridge protocol > oneOf > Error`](#oneOf_i5)
   - [6.1. Property `Machiavillager bridge protocol > oneOf > Error > v`](#oneOf_i5_v)
   - [6.2. Property `Machiavillager bridge protocol > oneOf > Error > type`](#oneOf_i5_type)
@@ -841,6 +843,7 @@ Specific value: `"deliver_lines"`
 | + [kind](#oneOf_i2_oneOf_i2_args_kind )   | No      | enum (of string) | No         | -          | Kind              |
 | + [phase](#oneOf_i2_oneOf_i2_args_phase ) | No      | enum (of string) | No         | -          | Phase             |
 | + [mood](#oneOf_i2_oneOf_i2_args_mood )   | No      | enum (of string) | No         | -          | Mood              |
+| - [band](#oneOf_i2_oneOf_i2_args_band )   | No      | enum (of string) | No         | -          | Band              |
 | + [lines](#oneOf_i2_oneOf_i2_args_lines ) | No      | array of string  | No         | -          | Lines             |
 
 ##### <a name="oneOf_i2_oneOf_i2_args_kind"></a>3.3.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > kind`
@@ -852,12 +855,20 @@ Specific value: `"deliver_lines"`
 | **Type**     | `enum (of string)` |
 | **Required** | Yes                |
 
-**Description:** Which kind of line the batch is for: "bark", "hint" or "mutter". Set from the lines_needed event this answers. Example: "hint".
+**Description:** Which kind of line the batch is for, e.g. "bark", "hint" or "hurt". Set from the lines_needed event this answers. Example: "hint".
 
 Must be one of:
 * "bark"
 * "hint"
 * "mutter"
+* "hurt"
+* "teleport"
+* "meeting_opening"
+* "meeting_status"
+* "meeting_village"
+* "meeting_bond"
+* "meeting_independence"
+* "meeting_closing"
 
 ##### <a name="oneOf_i2_oneOf_i2_args_phase"></a>3.3.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > phase`
 
@@ -893,7 +904,25 @@ Must be one of:
 * "bored"
 * "irritated"
 
-##### <a name="oneOf_i2_oneOf_i2_args_lines"></a>3.3.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines`
+##### <a name="oneOf_i2_oneOf_i2_args_band"></a>3.3.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > band`
+
+**Title:** Band
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | No                 |
+
+**Description:** How he feels about the player, as an affinity band, for the kinds that carry one. Set from the lines_needed event. Omitted for bark, hint and mutter. Example: "despised".
+
+Must be one of:
+* "despised"
+* "distrusted"
+* "neutral"
+* "liked"
+* "adored"
+
+##### <a name="oneOf_i2_oneOf_i2_args_lines"></a>3.3.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines`
 
 **Title:** Lines
 
@@ -916,7 +945,7 @@ Must be one of:
 | -------------------------------------------------- | ----------- |
 | [lines items](#oneOf_i2_oneOf_i2_args_lines_items) | -           |
 
-###### <a name="oneOf_i2_oneOf_i2_args_lines_items"></a>3.3.5.4.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines > lines items
+###### <a name="oneOf_i2_oneOf_i2_args_lines_items"></a>3.3.5.5.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines > lines items
 
 |              |          |
 | ------------ | -------- |
@@ -2261,6 +2290,7 @@ Specific value: `"lines_needed"`
 | + [kind](#oneOf_i4_oneOf_i2_data_kind )   | No      | enum (of string) | No         | -          | Kind              |
 | + [phase](#oneOf_i4_oneOf_i2_data_phase ) | No      | enum (of string) | No         | -          | Phase             |
 | + [mood](#oneOf_i4_oneOf_i2_data_mood )   | No      | enum (of string) | No         | -          | Mood              |
+| - [band](#oneOf_i4_oneOf_i2_data_band )   | No      | enum (of string) | No         | -          | Band              |
 
 ##### <a name="oneOf_i4_oneOf_i2_data_kind"></a>5.3.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > kind`
 
@@ -2271,12 +2301,20 @@ Specific value: `"lines_needed"`
 | **Type**     | `enum (of string)` |
 | **Required** | Yes                |
 
-**Description:** Which kind of line the batch is for: "bark", "hint" or "mutter". Set by the mod. Example: "hint".
+**Description:** Which kind of line the batch is for, e.g. "bark", "hint" or "hurt". Set by the mod. Example: "hint".
 
 Must be one of:
 * "bark"
 * "hint"
 * "mutter"
+* "hurt"
+* "teleport"
+* "meeting_opening"
+* "meeting_status"
+* "meeting_village"
+* "meeting_bond"
+* "meeting_independence"
+* "meeting_closing"
 
 ##### <a name="oneOf_i4_oneOf_i2_data_phase"></a>5.3.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > phase`
 
@@ -2311,6 +2349,24 @@ Must be one of:
 * "calm"
 * "bored"
 * "irritated"
+
+##### <a name="oneOf_i4_oneOf_i2_data_band"></a>5.3.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > band`
+
+**Title:** Band
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | No                 |
+
+**Description:** How he feels about the player, as an affinity band, for the kinds that carry one. Set by the mod. Omitted for bark, hint and mutter. Example: "despised".
+
+Must be one of:
+* "despised"
+* "distrusted"
+* "neutral"
+* "liked"
+* "adored"
 
 ## <a name="oneOf_i5"></a>6. Property `Machiavillager bridge protocol > oneOf > Error`
 

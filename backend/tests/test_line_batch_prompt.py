@@ -5,6 +5,7 @@ from machiavillager.application.line_batch_prompt import (
     build_batch_prompt,
 )
 from machiavillager.application.prompt_builder import PROFANITY_RULES
+from machiavillager.domain.npc_state import affinity_words, register_words
 
 PERSONA = """\
 Shared intro about him.
@@ -25,6 +26,7 @@ def _build(
     language="pt-BR",
     profanity="mild",
     count=15,
+    band=None,
 ):
     return build_batch_prompt(
         PERSONA,
@@ -34,6 +36,7 @@ def _build(
         language=language,
         profanity=profanity,
         count=count,
+        band=band,
     )
 
 
@@ -189,3 +192,46 @@ def test_batch_rules_come_before_the_persona_and_the_profanity():
     assert system[0].startswith("Write 15 different lines")
     assert system[1].startswith("Shared intro about him.")
     assert system[2] == PROFANITY_RULES["mild"]
+
+
+@pytest.mark.parametrize("band", ["despised", "distrusted", "neutral", "liked", "adored"])
+def test_banded_kind_states_the_feeling_words_of_its_band(band):
+    value = {"despised": 10, "distrusted": 30, "neutral": 50, "liked": 70, "adored": 90}[band]
+    text = _system_text(_build(kind="hurt", band=band))
+
+    expected = f"How he feels about this player: {affinity_words(value)}. {register_words(value)}"
+    assert expected in text
+
+
+def test_despised_band_gets_the_rude_register_and_the_despise_words():
+    text = _system_text(_build(kind="meeting_bond", band="despised"))
+
+    assert "you despise them. Be openly rude to them" in text
+
+
+def test_bark_prompt_has_no_feeling_line():
+    assert "How he feels about this player" not in _system_text(_build(kind="bark"))
+
+
+@pytest.mark.parametrize(
+    ("kind", "rule"),
+    [
+        ("hurt", "The only brace allowed is {player}, at most once; write no other braces."),
+        ("teleport", "Write no braces at all."),
+        ("meeting_opening", "The only brace allowed is {player}; write no other braces."),
+        (
+            "meeting_village",
+            "The only braces allowed are {player}, {x} and {z}; write no other braces.",
+        ),
+        ("meeting_closing", "Write no braces at all."),
+    ],
+)
+def test_new_kinds_state_their_own_brace_rule(kind, rule):
+    assert rule in _system_text(_build(kind=kind))
+
+
+def test_meeting_village_needs_both_coordinates_on_every_line():
+    text = _system_text(_build(kind="meeting_village"))
+
+    assert "Include {x} and {z} in EVERY line" in text
+    assert "A line without {x} and {z} is wrong." in text

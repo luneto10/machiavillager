@@ -9,6 +9,7 @@ from machiavillager.domain.protocol.common import (
     MAX_RELATIONSHIP_SCORE,
     MIN_RELATIONSHIP_SCORE,
     ComeAnswer,
+    NpcBand,
     NpcMood,
     NpcPhase,
 )
@@ -21,6 +22,14 @@ AFFINITY_BANDS: Final[tuple[tuple[int, str], ...]] = (
     (79, "you like them"),
     (100, "you adore them"),
 )
+# A representative affinity inside each band, so a prompt can name a band with the band's words.
+BAND_SAMPLE_VALUES: Final[dict[NpcBand, int]] = {
+    "despised": 10,
+    "distrusted": 30,
+    "neutral": 50,
+    "liked": 70,
+    "adored": 90,
+}
 # How he talks to a player at each affinity band, same edges as AFFINITY_BANDS.
 REGISTER_BANDS: Final[tuple[tuple[int, str], ...]] = (
     (
@@ -89,6 +98,13 @@ MOOD_LABELS: Final[dict[NpcMood, str]] = {
     "bored": "bored",
     "irritated": "irritated",
 }
+
+
+def band_sample_value(band: NpcBand) -> int:
+    """A value inside one affinity band, for prompts that name the band instead of a number."""
+
+    # The mapping covers every NpcBand value; a missing key means the contract grew first.
+    return BAND_SAMPLE_VALUES[band]
 
 
 def affinity_words(value: int) -> str:

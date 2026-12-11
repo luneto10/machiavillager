@@ -65,8 +65,23 @@ ActionId = Annotated[str, StringConstraints(pattern=ACTION_ID_PATTERN)]
 EventId = Annotated[str, StringConstraints(pattern=EVENT_ID_PATTERN)]
 ConversationId = Annotated[str, StringConstraints(pattern=CONVERSATION_ID_PATTERN)]
 SpeakLine = Annotated[str, StringConstraints(min_length=1, max_length=MAX_LINE_LENGTH)]
-# A bark is a short call, a hint points somewhere, a mutter is said to himself.
-LineKind = Literal["bark", "hint", "mutter"]
+# A bark is a short call, a hint points somewhere, a mutter is said to himself. Hurt and teleport
+# are his reactions to the player; the meeting kinds are said in a meeting he summons.
+LineKind = Literal[
+    "bark",
+    "hint",
+    "mutter",
+    "hurt",
+    "teleport",
+    "meeting_opening",
+    "meeting_status",
+    "meeting_village",
+    "meeting_bond",
+    "meeting_independence",
+    "meeting_closing",
+]
+# The affinity band a pool is keyed by: the same five bands as AFFINITY_BANDS in npc_state.py.
+NpcBand = Literal["despised", "distrusted", "neutral", "liked", "adored"]
 # Braces are allowed only as the placeholders {player}, {x} and {z}, which the mod fills in before
 # it speaks. Any other brace would be spoken as is, so it is refused here.
 BatchLine = Annotated[

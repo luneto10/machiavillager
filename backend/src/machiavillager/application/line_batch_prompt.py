@@ -8,8 +8,9 @@ from machiavillager.application.prompt_builder import (
     PromptMessage,
     persona_for_phase,
 )
+from machiavillager.domain.npc_state import affinity_words, band_sample_value, register_words
 from machiavillager.domain.protocol import LineKind
-from machiavillager.domain.protocol.common import NpcMood, NpcPhase
+from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
 
 # The rules and the persona carry the whole request, so the user message only asks for it.
 BATCH_USER_MESSAGE: Final = "Write the lines."
@@ -45,6 +46,65 @@ KIND_RULES: Final[dict[LineKind, str]] = {
         "e.g. 'Gravel always falls on the one who digs.' "
         "Translate the idea into the target language; never copy the example."
     ),
+    "hurt": (
+        "Kind hurt: he has just been hit by this player and yells at them. "
+        "One very short reaction, at most 6 words. "
+        "Use {player} at most once, as a call or address, or not at all. "
+        "e.g. 'Ow, {player}! Watch it.' "
+        "Translate the idea into the target language; never copy the example. "
+        "Speak TO the player in the second person. Use {player} only as a call or address "
+        "(for example at the start followed by a comma, or at the end), never as the subject "
+        "of a sentence about them."
+    ),
+    "teleport": (
+        "Kind teleport: he has just teleported to catch up with the player, and says one very "
+        "short line, at most 6 words. Write no names and no placeholders. "
+        "e.g. 'Finally, I caught up.' "
+        "Translate the idea into the target language; never copy the example."
+    ),
+    "meeting_opening": (
+        "Kind meeting_opening: the greeting that opens a meeting he has summoned with this player. "
+        "Include {player} in EVERY line, as a call or address (for example at the start followed "
+        "by a comma). e.g. '{player}, sit down, we need to talk.' "
+        "Translate the idea into the target language; never copy the example. "
+        "Speak TO the player in the second person. Use {player} only as a call or address "
+        "(for example at the start followed by a comma, or at the end), never as the subject "
+        "of a sentence about them."
+    ),
+    "meeting_status": (
+        "Kind meeting_status: he tells the player what he has been up to lately, in the story "
+        "phase given by the persona. Write no names and no placeholders. "
+        "e.g. 'I have been counting seeds all week.' "
+        "Translate the idea into the target language; never copy the example."
+    ),
+    "meeting_village": (
+        "Kind meeting_village: he points out a village he found, during the meeting. Include {x} "
+        "and {z} in EVERY line; x and z are the village coordinates. "
+        "e.g. 'I found a village at {x}, {z}, worth a look.' "
+        "Translate the idea into the target language; never copy the example. "
+        "A line without {x} and {z} is wrong. "
+        "Write the coordinates as '{x}, {z}'. "
+        "Use {player} only as a call or address (for example at the start followed by a comma, "
+        "or at the end), never as the subject of a sentence about them."
+    ),
+    "meeting_bond": (
+        "Kind meeting_bond: one line about how he feels about this player. The feeling line below "
+        "sets it; follow it. Write no names and no placeholders. "
+        "e.g. 'Hm. I have my opinion of you.' "
+        "Translate the idea into the target language; never copy the example."
+    ),
+    "meeting_independence": (
+        "Kind meeting_independence: he says he does things on his own lately and needs no "
+        "babysitter. Write no names and no placeholders. "
+        "e.g. 'I dig my own holes now, thanks.' "
+        "Translate the idea into the target language; never copy the example."
+    ),
+    "meeting_closing": (
+        "Kind meeting_closing: he dismisses the player and ends the meeting. "
+        "Write no names and no placeholders. "
+        "e.g. 'That is all, you may go.' "
+        "Translate the idea into the target language; never copy the example."
+    ),
 }
 
 # The brace rule per kind: a mutter is told no braces at all, so no placeholder name reaches it.
@@ -52,6 +112,14 @@ BRACE_RULES: Final[dict[LineKind, str]] = {
     "bark": "The only brace allowed is {player}; write no other braces.",
     "hint": "The only braces allowed are {player}, {x} and {z}; write no other braces.",
     "mutter": "Write no braces at all.",
+    "hurt": "The only brace allowed is {player}, at most once; write no other braces.",
+    "teleport": "Write no braces at all.",
+    "meeting_opening": "The only brace allowed is {player}; write no other braces.",
+    "meeting_status": "Write no braces at all.",
+    "meeting_village": "The only braces allowed are {player}, {x} and {z}; write no other braces.",
+    "meeting_bond": "Write no braces at all.",
+    "meeting_independence": "Write no braces at all.",
+    "meeting_closing": "Write no braces at all.",
 }
 
 # The tone per mood, so each mood gets its own bite instead of one vague word.
@@ -66,6 +134,14 @@ MOOD_RULES: Final[dict[NpcMood, str]] = {
 }
 
 
+def _band_rule(band: NpcBand) -> str:
+    """The feeling line for one band, with the same words the chat prompt uses."""
+
+    # The band stands for a value the prompt never shows; its words carry the feeling instead.
+    value = band_sample_value(band)
+    return f"How he feels about this player: {affinity_words(value)}. {register_words(value)}"
+
+
 def build_batch_prompt(
     persona: str,
     kind: LineKind,
@@ -75,8 +151,12 @@ def build_batch_prompt(
     language: str,
     profanity: ProfanityLevel,
     count: int,
+    band: NpcBand | None = None,
 ) -> list[PromptMessage]:
     """Batch rules, the phase's persona and the profanity rule as system text, then the request."""
+
+    # Only a banded kind names a feeling; the other kinds get no such line.
+    feeling = f"{_band_rule(band)}\n" if band is not None else ""
 
     # Written as plain text: the model needs exact placeholders, so no format string is used.
     # The brace rule is the one the contract enforces, so the model sees it before it writes.
@@ -93,6 +173,7 @@ def build_batch_prompt(
         "The mood sets only the tone. The kind rule below always wins.\n"
         f"{KIND_RULES[kind]}\n"
         f"{BRACE_RULES[kind]}\n"
+        f"{feeling}"
         "Answer by calling deliver_lines once with the lines array, and nothing else."
     )
 

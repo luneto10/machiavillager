@@ -13,7 +13,7 @@ from pydantic_ai.models import Model
 from machiavillager.application.line_batch_prompt import build_batch_prompt
 from machiavillager.application.prompt_builder import ProfanityLevel
 from machiavillager.domain.protocol import LineKind
-from machiavillager.domain.protocol.common import NpcMood, NpcPhase
+from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
 from machiavillager.domain.text_clean import speakable
 from machiavillager.infrastructure.llm_writer import MODEL_RETRIES, Pair, build_chain
 from machiavillager.infrastructure.model_params import settings_for_label
@@ -91,17 +91,21 @@ class LlmBatchWriter:
             batch_size=settings.lines_batch_size,
         )
 
-    async def write_batch(self, kind: LineKind, phase: NpcPhase, mood: NpcMood) -> list[str]:
+    async def write_batch(
+        self, kind: LineKind, phase: NpcPhase, mood: NpcMood, band: NpcBand | None = None
+    ) -> list[str]:
         """Return the raw lines of one batch. [] when every model fails or none has a key."""
 
         try:
-            return await self._answer(kind, phase, mood)
+            return await self._answer(kind, phase, mood, band)
         except Exception as error:
             # Type name only: the error text can hold provider details.
             logger.warning("LLM batch failed, no lines written: %s", type(error).__name__)
             return []
 
-    async def _answer(self, kind: LineKind, phase: NpcPhase, mood: NpcMood) -> list[str]:
+    async def _answer(
+        self, kind: LineKind, phase: NpcPhase, mood: NpcMood, band: NpcBand | None
+    ) -> list[str]:
         """Try the batch models in order and return the first batch that answers."""
 
         # Without a model there is nothing to ask; from_settings already logged the skipped pairs.
@@ -116,6 +120,7 @@ class LlmBatchWriter:
             language=self._language,
             profanity=self._profanity,
             count=self._batch_size,
+            band=band,
         )
 
         # The rules are the system messages; the request is the last message, the user line.

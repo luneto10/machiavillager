@@ -25,6 +25,7 @@ from machiavillager.domain.protocol.common import (
     EventId,
     LineKind,
     ModelName,
+    NpcBand,
     NpcMood,
     NpcPhase,
     PlayerUuid,
@@ -196,12 +197,12 @@ class SuggestRelationshipAction(EnvelopeModel):
 
 
 class DeliverLinesArgs(ClosedModel):
-    """Arguments for deliver_lines: one key (kind, phase, mood) and a batch of lines for it."""
+    """Arguments for deliver_lines: one key (kind, phase, mood, band) and its batch of lines."""
 
     # The key first: the mod files the batch under these three values.
     kind: LineKind = Field(
         description=(
-            'Which kind of line the batch is for: "bark", "hint" or "mutter". Set from the '
+            'Which kind of line the batch is for, e.g. "bark", "hint" or "hurt". Set from the '
             'lines_needed event this answers. Example: "hint".'
         )
     )
@@ -216,6 +217,16 @@ class DeliverLinesArgs(ClosedModel):
             'How he feels for this batch. Set from the lines_needed event. Example: "bored".'
         )
     )
+    # Not Optional on purpose: explicit null is rejected, and the default None applies when absent.
+    # Only the kinds said with an affinity band carry it; the other kinds leave it out.
+    band: NpcBand = Field(
+        default=None,
+        description=(
+            "How he feels about the player, as an affinity band, for the kinds that carry one. "
+            "Set from the lines_needed event. Omitted for bark, hint and mutter. "
+            'Example: "despised".'
+        ),
+    )  # type: ignore[assignment]
 
     # The lines are checked here, so a stray brace is refused before the mod stores it.
     lines: list[BatchLine] = Field(

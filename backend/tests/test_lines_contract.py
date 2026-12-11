@@ -13,6 +13,8 @@ from machiavillager.domain.protocol import (
 LINES_EXAMPLES = (
     ("event_lines_needed.json", LinesNeededEvent),
     ("action_deliver_lines.json", DeliverLinesAction),
+    ("event_lines_needed_banded.json", LinesNeededEvent),
+    ("action_deliver_lines_banded.json", DeliverLinesAction),
 )
 
 
@@ -64,3 +66,39 @@ def test_unknown_kind_is_rejected():
 def test_lines_needed_with_a_bad_phase_is_rejected():
     with pytest.raises(ValidationError):
         LinesNeededData(kind="hint", phase="nope", mood="calm")
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "hurt",
+        "teleport",
+        "meeting_opening",
+        "meeting_status",
+        "meeting_village",
+        "meeting_bond",
+        "meeting_independence",
+        "meeting_closing",
+    ],
+)
+def test_new_line_kinds_are_accepted_by_the_contract(kind):
+    assert DeliverLinesArgs(**{**_args(["Hi."]), "kind": kind}).kind == kind
+
+
+@pytest.mark.parametrize("band", ["despised", "distrusted", "neutral", "liked", "adored"])
+def test_every_band_is_accepted_on_both_messages(band):
+    assert LinesNeededData(kind="hurt", phase="seeds", mood="calm", band=band).band == band
+    assert DeliverLinesArgs(**{**_args(["Hi."]), "band": band}).band == band
+
+
+def test_unknown_band_is_rejected_on_both_messages():
+    with pytest.raises(ValidationError):
+        LinesNeededData(kind="hurt", phase="seeds", mood="calm", band="hated")
+    with pytest.raises(ValidationError):
+        DeliverLinesArgs(**{**_args(["Hi."]), "band": "hated"})
+
+
+def test_band_may_be_left_out_but_not_sent_as_null():
+    assert LinesNeededData(kind="bark", phase="seeds", mood="calm").band is None
+    with pytest.raises(ValidationError):
+        LinesNeededData(kind="bark", phase="seeds", mood="calm", band=None)
