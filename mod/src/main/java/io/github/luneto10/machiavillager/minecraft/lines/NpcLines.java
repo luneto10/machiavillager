@@ -4,6 +4,7 @@ import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
+import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.lines.LineBank;
 import io.github.luneto10.machiavillager.domain.lines.LineKey;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
@@ -46,17 +47,12 @@ public final class NpcLines {
         this.source = new LineSource(new LineBank(StoryData.get(server).linePools()));
     }
 
-    /** A line for the dice-chosen moment, or empty when he stays silent. */
-    public Optional<String> take(LineKind kind, Phase phase, Mood mood) {
-        return take(kind, phase, mood, false);
-    }
-
     /**
      * A line for the moment, or empty when he stays silent. The global cap is checked first, so a refused speech
      * never uses up a line. A cached or fallback line counts as an unprompted speech. A forced line (dev) skips the
-     * cap and is not counted, so a dev test never delays the real dice.
+     * cap and is not counted, so a dev test never delays the real dice. Bark, hint and mutter pass AffinityBand.NONE.
      */
-    public Optional<String> take(LineKind kind, Phase phase, Mood mood, boolean forced) {
+    public Optional<String> take(LineKind kind, Phase phase, Mood mood, AffinityBand band, boolean forced) {
         long now = server.getTickCount();
         // Sampled before the cap check, so the outage clock sees every moment he could have spoken.
         boolean up = backendUp.getAsBoolean();
@@ -65,7 +61,7 @@ public final class NpcLines {
             return Optional.empty();
         }
 
-        LineKey key = new LineKey(kind, phase, mood);
+        LineKey key = new LineKey(kind, phase, mood, band);
         LineSource.Next next = source.next(key, up, fallbackAllowed, now, ThreadLocalRandom.current());
         if (next.askBackend()) {
             requestBatch(key);
@@ -81,6 +77,14 @@ public final class NpcLines {
         return next.template();
     }
 
+    /**
+     * A scripted line for a reaction or a meeting topic: the same pool and the same refill as {@link #take}, but it
+     * skips the speech cap and is not counted, since he did not choose to talk. Empty when the pool is empty.
+     */
+    public Optional<String> takeScripted(LineKind kind, Phase phase, Mood mood, AffinityBand band) {
+        return take(kind, phase, mood, band, true);
+    }
+
     /** Dev: empties every pool, in memory and in the saved story. Returns how many pools had lines. */
     public int clear() {
         int cleared = source.bank().clear();
@@ -92,13 +96,13 @@ public final class NpcLines {
      * Stores a batch the backend sent for one key. Invalid lines are dropped; a batch with too few valid lines is
      * refused and nothing is stored. Returns whether the batch was stored.
      */
-    public boolean deliver(LineKind kind, Phase phase, Mood mood, List<String> lines) {
+    public boolean deliver(LineKind kind, Phase phase, Mood mood, AffinityBand band, List<String> lines) {
         List<String> valid = LineRules.validLines(kind, lines);
         if (valid.size() < LineRules.MIN_VALID_LINES) {
             return false;
         }
 
-        source.bank().deliver(new LineKey(kind, phase, mood), valid);
+        source.bank().deliver(new LineKey(kind, phase, mood, band), valid);
         // Saved with the world, so the pools survive a restart without asking again.
         StoryData.get(server).setLinePools(source.bank().snapshot());
         Machiavillager.LOGGER.info("deliver_lines stored kind={} n={}", kind.wire(), valid.size());
@@ -126,12 +130,18 @@ public final class NpcLines {
                 Instant.now(),
                 key.kind().wire(),
                 lower(key.phase().name()),
-                lower(key.mood().name()));
+                lower(key.mood().name()),
+                bandOnWire(key));
         if (!sender.test(event)) {
             return;
         }
         Machiavillager.LOGGER.info("lines_needed sent kind={} phase={} mood={}",
                 event.kind(), event.phase(), event.mood());
+    }
+
+    // The band goes out only for the kinds that carry one; the backend refuses a band on the other kinds.
+    private static String bandOnWire(LineKey key) {
+        return key.kind().usesBand() ? key.band().wire().orElse(null) : null;
     }
 
     private static String lower(String name) {

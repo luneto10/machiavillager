@@ -57,7 +57,10 @@ public final class FallbackLines {
     private FallbackLines() {
     }
 
-    /** A random fallback line for the kind and phase, or empty when none exists (a hint in the partner phase). */
+    /**
+     * A random fallback line for the kind and phase, or empty when none exists: a hint in the partner phase, and
+     * every kind added after the first three, which stay silent while the backend is down.
+     */
     public static Optional<String> pick(LineKind kind, Phase phase, RandomGenerator random) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(phase, "phase");
@@ -75,6 +78,8 @@ public final class FallbackLines {
             case BARK -> BARKS.get(phase);
             case MUTTER -> MUTTERS.get(phase);
             case HINT -> phase == Phase.PARTNER ? List.of() : HINTS;
+            // The newer kinds have no English text: silence is better than a fallback in the wrong voice.
+            default -> List.of();
         };
     }
 }

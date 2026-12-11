@@ -1,6 +1,7 @@
 package io.github.luneto10.machiavillager.minecraft.meeting;
 
 import io.github.luneto10.machiavillager.domain.Barks;
+import io.github.luneto10.machiavillager.domain.lines.LineRules;
 import io.github.luneto10.machiavillager.domain.meeting.SummonAgenda;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 
 /** The spoken lines of a summoned meeting, one per agenda topic. Text only: no world access. */
@@ -32,19 +34,40 @@ public final class AgendaLines {
 
     private AgendaLines() {}
 
-    /** One line per topic, in agenda order. */
+    /**
+     * One line per topic, in agenda order. {@code pooled} gives the backend's line for a topic, if its pool has one;
+     * the written text below is the fallback while the pool is empty.
+     */
     public static List<String> render(
-            List<Topic> topics, String playerName, Phase phase, Optional<BlockPos> village, int affinity) {
+            List<Topic> topics,
+            String playerName,
+            Phase phase,
+            Optional<BlockPos> village,
+            int affinity,
+            Function<Topic, Optional<String>> pooled) {
         // Each topic becomes exactly one line, so the meeting reads the agenda as written.
         List<String> lines = new ArrayList<>();
         for (Topic topic : topics) {
-            lines.add(lineFor(topic, playerName, phase, village, affinity));
+            lines.add(lineFor(topic, playerName, phase, village, affinity, pooled));
         }
         return List.copyOf(lines);
     }
 
     private static String lineFor(
-            Topic topic, String playerName, Phase phase, Optional<BlockPos> village, int affinity) {
+            Topic topic,
+            String playerName,
+            Phase phase,
+            Optional<BlockPos> village,
+            int affinity,
+            Function<Topic, Optional<String>> pooled) {
+        // A village line needs a village to name; without one the pool is not asked and the written text speaks.
+        Optional<String> scripted =
+                topic == Topic.VILLAGE && village.isEmpty() ? Optional.empty() : pooled.apply(topic);
+        if (scripted.isPresent()) {
+            BlockPos at = village.orElse(BlockPos.ZERO);
+            return LineRules.fill(scripted.get(), playerName, at.getX(), at.getZ());
+        }
+
         // Exhaustive: a new topic must get its words before this compiles.
         return switch (topic) {
             case OPENING -> OPENING_LINES.pick(ThreadLocalRandom.current()).formatted(playerName);

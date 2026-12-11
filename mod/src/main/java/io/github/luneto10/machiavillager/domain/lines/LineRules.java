@@ -29,7 +29,9 @@ public final class LineRules {
 
     /**
      * True when the line is 1 to 160 characters, not blank, and uses only the placeholders its kind allows. A bark
-     * may use {player}; a mutter uses none; a hint must have {x} and {z} and may also have {player}.
+     * may use {player}; a mutter uses none; a hint must have {x} and {z} and may also have {player}. A hurt has at
+     * most one {player}; a meeting opening has {player}; a meeting village has {x} and {z}; the other new kinds
+     * use no placeholder at all.
      */
     public static boolean isValidLine(LineKind kind, String line) {
         Objects.requireNonNull(kind, "kind");
@@ -40,16 +42,32 @@ public final class LineRules {
 
         // Only the placeholders this kind owns are removed; a brace left over is a placeholder the kind may not use.
         String rest = switch (kind) {
-            case BARK -> line.replace(PLAYER, "");
-            case MUTTER -> line;
-            case HINT -> line.replace(PLAYER, "").replace(X, "").replace(Z, "");
+            case BARK, HURT, MEETING_OPENING -> line.replace(PLAYER, "");
+            case MUTTER, TELEPORT, MEETING_STATUS, MEETING_BOND, MEETING_INDEPENDENCE, MEETING_CLOSING -> line;
+            case HINT, MEETING_VILLAGE -> line.replace(PLAYER, "").replace(X, "").replace(Z, "");
         };
         if (rest.contains("{") || rest.contains("}")) {
             return false;
         }
 
-        // A hint without both coordinates cannot tell the player where the village is.
-        return kind != LineKind.HINT || (line.contains(X) && line.contains(Z));
+        return hasRequiredPlaceholders(kind, line);
+    }
+
+    // Checked after the braces: a line that passed them has only the placeholders the kind may use.
+    private static boolean hasRequiredPlaceholders(LineKind kind, String line) {
+        return switch (kind) {
+            // A hint or a village line without both coordinates cannot tell the player where the village is.
+            case HINT, MEETING_VILLAGE -> line.contains(X) && line.contains(Z);
+            case MEETING_OPENING -> line.contains(PLAYER);
+            // A hurt names the attacker at most once; more would read as a list of names.
+            case HURT -> countOf(line, PLAYER) <= 1;
+            default -> true;
+        };
+    }
+
+    // How many times the placeholder appears: the text removed by it, divided by its length.
+    private static int countOf(String line, String placeholder) {
+        return (line.length() - line.replace(placeholder, "").length()) / placeholder.length();
     }
 
     /** The valid lines, in their original order, at most {@link #MAX_LINES}. Invalid and null entries are skipped. */

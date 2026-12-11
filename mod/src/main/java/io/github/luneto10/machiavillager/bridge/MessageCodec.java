@@ -170,6 +170,7 @@ public final class MessageCodec {
                 string(args, "kind"),
                 string(args, "phase"),
                 string(args, "mood"),
+                optionalString(args, "band").orElse(null),
                 lines(args.getAsJsonArray("lines")),
                 object.get("timeout_ms").getAsInt());
     }
@@ -218,7 +219,8 @@ public final class MessageCodec {
                 OffsetDateTime.parse(string(object, "occurred_at")).toInstant(),
                 string(data, "kind"),
                 string(data, "phase"),
-                string(data, "mood"));
+                string(data, "mood"),
+                optionalString(data, "band").orElse(null));
     }
 
     private static DevModelEvent devModel(JsonObject object) {
@@ -371,6 +373,10 @@ public final class MessageCodec {
         args.addProperty("kind", deliver.kind());
         args.addProperty("phase", deliver.phase());
         args.addProperty("mood", deliver.mood());
+        // The band goes out only for the kinds that carry one; a null band is left out, never written.
+        if (deliver.band() != null) {
+            args.addProperty("band", deliver.band());
+        }
         args.add("lines", stringArray(deliver.lines()));
         json.add("args", args);
         json.addProperty("timeout_ms", deliver.timeoutMs());
@@ -398,6 +404,10 @@ public final class MessageCodec {
         data.addProperty("kind", event.kind());
         data.addProperty("phase", event.phase());
         data.addProperty("mood", event.mood());
+        // Same rule as the action: the band key is written only when there is one.
+        if (event.band() != null) {
+            data.addProperty("band", event.band());
+        }
         json.add("data", data);
         return json;
     }

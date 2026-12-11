@@ -5,6 +5,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 
 import io.github.luneto10.machiavillager.minecraft.behavior.NpcBrain;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.InteractionHand;
@@ -59,7 +60,8 @@ public class MachiavillagerEntity extends PathfinderMob {
         // brain is still null while the Mob constructor calls registerGoals(). The method references are only
         // invoked later, at tick time, when brain exists, so this is safe.
         goalSelector.addGoal(1, new MeetingGoal(this, this::brainMeetingPartner));
-        goalSelector.addGoal(2, new FollowPlayerGoal(this, FOLLOW_SPEED, this::brainFollowTarget, this::brainMayCatchUp));
+        goalSelector.addGoal(2, new FollowPlayerGoal(
+                this, FOLLOW_SPEED, this::brainFollowTarget, this::brainMayCatchUp, this::brainCatchUpLine));
         goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, STROLL_SPEED));
         goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, LOOK_DISTANCE));
         goalSelector.addGoal(5, new RandomLookAroundGoal(this));    }
@@ -74,6 +76,13 @@ public class MachiavillagerEntity extends PathfinderMob {
 
     private boolean brainMayCatchUp(PathfinderMob mob, Player player) {
         return brain != null && brain.mayCatchUpTo(player, mob);
+    }
+
+    // Empty while the pool is not ready; the goal then uses its hand-written line.
+    private Optional<String> brainCatchUpLine(Player player) {
+        return level() instanceof ServerLevel serverLevel && brain != null
+                ? brain.catchUpLine(serverLevel, player)
+                : Optional.empty();
     }
 
     /** True while a bridge speech is running. The brain makes no decision meanwhile. Server thread only. */
@@ -150,7 +159,7 @@ public class MachiavillagerEntity extends PathfinderMob {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         boolean hurt = super.hurtServer(level, source, amount);
         if (hurt && source.getEntity() instanceof Player player) {
-            brain.onHurtBy(level, player.getUUID());
+            brain.onHurtBy(this, level, player);
         }
         return hurt;
     }

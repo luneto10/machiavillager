@@ -10,7 +10,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class SavedLinePoolsTest {
-    private static final LineKey BARK = new LineKey(LineKind.BARK, Phase.SEEDS, Mood.CALM);
+    private static final LineKey BARK = new LineKey(LineKind.BARK, Phase.SEEDS, Mood.CALM, AffinityBand.NONE);
 
     @Test
     void validPool_loadsAsSaved() {
@@ -29,7 +29,7 @@ class SavedLinePoolsTest {
 
         assertEquals(List.of("Fine line."), pools.get(BARK));
         assertEquals(1, pools.size());
-        assertFalse(pools.containsKey(new LineKey(LineKind.BARK, Phase.SEEDS, Mood.IRRITATED)));
+        assertFalse(pools.containsKey(new LineKey(LineKind.BARK, Phase.SEEDS, Mood.IRRITATED, AffinityBand.NONE)));
     }
 
     @Test

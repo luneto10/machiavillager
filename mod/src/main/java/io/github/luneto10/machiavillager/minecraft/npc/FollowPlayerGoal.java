@@ -4,8 +4,10 @@ import io.github.luneto10.machiavillager.domain.Barks;
 import io.github.luneto10.machiavillager.domain.behavior.TeleportPolicy;
 import io.github.luneto10.machiavillager.domain.time.Countdown;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiPredicate;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -35,6 +37,8 @@ public class FollowPlayerGoal extends Goal {
     private final double speed;
     private final Supplier<Player> targetProvider;
     private final BiPredicate<PathfinderMob, Player> mayTeleport;
+    // The scripted line for a catch-up teleport; empty while the pool is not ready, so CATCH_UP_LINES speaks.
+    private final Function<Player, Optional<String>> scriptedCatchUp;
     private Player target;
     private final Countdown repathTimer;
 
@@ -42,11 +46,13 @@ public class FollowPlayerGoal extends Goal {
             PathfinderMob mob,
             double speed,
             Supplier<Player> targetProvider,
-            BiPredicate<PathfinderMob, Player> mayTeleport) {
+            BiPredicate<PathfinderMob, Player> mayTeleport,
+            Function<Player, Optional<String>> scriptedCatchUp) {
         this.mob = mob;
         this.speed = speed;
         this.targetProvider = targetProvider;
         this.mayTeleport = mayTeleport;
+        this.scriptedCatchUp = scriptedCatchUp;
         this.repathTimer = Countdown.every(adjustedTickDelay(REPATH_INTERVAL_TICKS));
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
@@ -81,7 +87,9 @@ public class FollowPlayerGoal extends Goal {
     public void tick() {
         if (mob.distanceToSqr(target) > CATCH_UP_DISTANCE_SQR && mayTeleport.test(mob, target)) {
             if (SafeTeleport.tryTeleportNear(mob, target)) {
-                NpcSpeech.say(mob, CATCH_UP_LINES.pick(ThreadLocalRandom.current()));
+                // The pooled line wins; the hand-written one keeps the first teleports from being silent.
+                NpcSpeech.say(mob, scriptedCatchUp.apply(target)
+                        .orElseGet(() -> CATCH_UP_LINES.pick(ThreadLocalRandom.current())));
                 repathTimer.expireNow();
                 return;
             }
