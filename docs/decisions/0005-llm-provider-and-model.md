@@ -169,7 +169,7 @@ it back as `deliver_lines`.
 - **Timeout and size:** 20 s per call (`MACHIAVILLAGER_LLM_BATCH_TIMEOUT_SECONDS`), 1500 output tokens,
   15 lines asked for by default (1 to 30).
 - **Caps:** 6 batches an hour (`MACHIAVILLAGER_LINES_BATCHES_PER_HOUR`). A key that got lines is not
-  written again for 1200 s; a key whose batch came back empty is retried after 120 s.
+  written again for 300 s; a key whose batch came back empty is retried after 120 s.
 - **Failures:** a model that errors or answers without the `deliver_lines` call falls through to the
   next one. When every model fails, nothing is sent and the next event for that key retries later.
 - **Checks:** each line is checked against the contract on its own. A line with a stray brace is

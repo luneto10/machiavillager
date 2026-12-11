@@ -16,8 +16,8 @@ public final class HitReaction {
     static final int INDEPENDENCE_GAIN = 2;
     // 10 min shared by everyone: at most +12 per hour from hits, however many friends punch him.
     static final long INDEPENDENCE_COOLDOWN_TICKS = 12_000;
-    // 10 s per attacker: he answers every hit, but at most one hurt line per attacker per 10 s.
-    static final long SPEECH_COOLDOWN_TICKS = 200;
+    // 3.5 s per attacker: he answers nearly every hit, but a flurry still gets one line per 3.5 s.
+    static final long SPEECH_COOLDOWN_TICKS = 70;
 
     private final PerPlayerCooldown affinityCooldown = new PerPlayerCooldown(AFFINITY_COOLDOWN_TICKS);
     private final Cooldown independenceCooldown = new Cooldown(INDEPENDENCE_COOLDOWN_TICKS);

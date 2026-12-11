@@ -63,7 +63,9 @@ KIND_RULES: Final[dict[LineKind, str]] = {
         "Translate the idea into the target language; never copy the example."
     ),
     "meeting_opening": (
-        "Kind meeting_opening: the greeting that opens a meeting he has summoned with this player. "
+        "Kind meeting_opening: the greeting that opens a meeting HE summoned with this player. "
+        "He called the meeting and the player came because he asked: never write as if the player "
+        "came to ask for something or to beg a favor. "
         "Include {player} in EVERY line, as a call or address (for example at the start followed "
         "by a comma). e.g. '{player}, sit down, we need to talk.' "
         "Translate the idea into the target language; never copy the example. "
@@ -141,11 +143,11 @@ SECRET_KINDS: Final[tuple[LineKind, ...]] = ("meeting_status", "meeting_independ
 SECRECY_RULES: Final[dict[NpcBand, str]] = {
     "despised": (
         "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
-        "He sneers, mocks, or says it is none of their business."
+        "He says plainly, in his own words, that it is none of their business."
     ),
     "distrusted": (
         "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
-        "He deflects, or says it is none of their business."
+        "He says plainly, in his own words, that he does not discuss it with them."
     ),
     "neutral": (
         "Secrecy: he stays vague. He may hint that something is going on, with no names, "
@@ -154,6 +156,20 @@ SECRECY_RULES: Final[dict[NpcBand, str]] = {
     "liked": ("Secrecy: he may hint at his plans in his own words, without the full details."),
     "adored": ("Secrecy: he may share his plans openly, as he would with family."),
 }
+
+
+# Meeting lines are drawn one per topic from separate pools, so each one has to stand on its own.
+MEETING_CLARITY: Final = (
+    "Clarity: the line must make sense on its own, as part of a short serious meeting he called. "
+    "Say something concrete and plain; no random jokes, no absurd comparisons, "
+    "no unrelated topics.\n"
+)
+
+# He cannot see the world in these prompts, so any claim about it would be made up.
+WORLD_RULE: Final = (
+    "Never state anything about the current weather, the time of day or his surroundings: "
+    "he cannot see them right now.\n"
+)
 
 
 def _secrecy_rule(kind: LineKind, band: NpcBand | None) -> str:
@@ -189,6 +205,7 @@ def build_batch_prompt(
     # Only a banded kind names a feeling; the other kinds get no such line.
     feeling = f"{_band_rule(band)}\n" if band is not None else ""
     secrecy = _secrecy_rule(kind, band)
+    clarity = MEETING_CLARITY if kind.startswith("meeting_") else ""
 
     # Written as plain text: the model needs exact placeholders, so no format string is used.
     # The brace rule is the one the contract enforces, so the model sees it before it writes.
@@ -207,6 +224,8 @@ def build_batch_prompt(
         f"{BRACE_RULES[kind]}\n"
         f"{feeling}"
         f"{secrecy}"
+        f"{clarity}"
+        f"{WORLD_RULE}"
         "Answer by calling deliver_lines once with the lines array, and nothing else."
     )
 

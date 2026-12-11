@@ -2,7 +2,9 @@ import pytest
 
 from machiavillager.application.line_batch_prompt import (
     BATCH_USER_MESSAGE,
+    MEETING_CLARITY,
     SECRECY_RULES,
+    WORLD_RULE,
     build_batch_prompt,
 )
 from machiavillager.application.prompt_builder import PROFANITY_RULES
@@ -261,3 +263,39 @@ def test_other_kinds_get_no_secrecy_rule(kind):
     band = None if kind in ("bark", "hint", "mutter") else "despised"
 
     assert "Secrecy:" not in _system_text(_build(kind=kind, band=band))
+
+
+def test_the_meeting_opening_says_he_called_the_meeting():
+    text = _system_text(_build(kind="meeting_opening", band="despised"))
+
+    assert "HE summoned" in text
+    assert "never write as if the player came to ask for something" in text
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "meeting_opening",
+        "meeting_status",
+        "meeting_village",
+        "meeting_bond",
+        "meeting_independence",
+        "meeting_closing",
+    ],
+)
+def test_every_meeting_kind_asks_for_plain_lines_that_stand_alone(kind):
+    assert MEETING_CLARITY in _system_text(_build(kind=kind, band="neutral"))
+
+
+@pytest.mark.parametrize("kind", ["bark", "hint", "mutter", "hurt", "teleport"])
+def test_the_other_kinds_get_no_meeting_clarity_rule(kind):
+    band = None if kind in ("bark", "hint", "mutter") else "neutral"
+
+    assert MEETING_CLARITY not in _system_text(_build(kind=kind, band=band))
+
+
+@pytest.mark.parametrize("kind", ["bark", "hurt", "teleport", "meeting_status", "mutter"])
+def test_no_kind_may_claim_weather_time_or_surroundings(kind):
+    band = None if kind in ("bark", "mutter") else "neutral"
+
+    assert WORLD_RULE in _system_text(_build(kind=kind, band=band))
