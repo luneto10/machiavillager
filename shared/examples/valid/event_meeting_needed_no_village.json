@@ -1,0 +1,1 @@
+{"v": 1, "type": "event", "event_id": "evt_01HZX8K2N4", "event": "meeting_needed", "occurred_at": "2026-10-18T12:05:00Z", "data": {"meeting_id": "meet_01HZX8K2N4", "player_name": "Ana", "phase": "partner", "mood": "irritated", "affinity": 12, "independence": 75, "topics": ["opening", "bond", "closing"]}}

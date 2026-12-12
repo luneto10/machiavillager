@@ -18,6 +18,7 @@ from machiavillager.domain.protocol import (
     ErrorCode,
     Hello,
     LinesNeededEvent,
+    MeetingNeededEvent,
     Message,
     PlayerChatEvent,
     Welcome,
@@ -141,5 +142,7 @@ async def serve(websocket: WebSocket, pending: "PendingRequests") -> None:
         # which never waits, so this loop keeps reading the statuses that follow.
         if message.type == "action_status":
             pending.resolve(message)
-        elif isinstance(message, (PlayerChatEvent, DevModelEvent, LinesNeededEvent)):
+        elif isinstance(
+            message, (PlayerChatEvent, DevModelEvent, LinesNeededEvent, MeetingNeededEvent)
+        ):
             await handle_event(message, websocket.app.state)

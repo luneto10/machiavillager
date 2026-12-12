@@ -1,0 +1,104 @@
+"""Builds the chat messages for one meeting script. Pure: no provider types, no I/O."""
+
+from typing import Final
+
+from machiavillager.application.line_batch_prompt import SECRECY_RULES, WORLD_RULE
+from machiavillager.application.prompt_builder import (
+    PROFANITY_RULES,
+    ProfanityLevel,
+    PromptMessage,
+    persona_for_phase,
+)
+from machiavillager.domain.npc_state import (
+    affinity_words,
+    band_for_affinity,
+    independence_words,
+    mood_words,
+    phase_words,
+    register_words,
+)
+from machiavillager.domain.protocol import MeetingNeededData
+from machiavillager.domain.protocol.common import MeetingTopic
+
+# The request carries the whole task, so the user message only asks for the talk.
+MEETING_USER_MESSAGE: Final = "Write the meeting."
+
+# One meaning per topic. The village meaning points at the numbers given in the facts block.
+TOPIC_MEANINGS: Final[dict[MeetingTopic, str]] = {
+    "opening": "he greets the player by name and opens the meeting.",
+    "status": "what he has been up to lately, fitting his phase.",
+    "village": "he points out the village and writes both of its numbers, x and z, as given.",
+    "bond": "how he feels about this player, as the feeling words above say.",
+    "independence": "he says he does things on his own lately and needs nobody.",
+    "closing": "he dismisses the player and ends the meeting.",
+}
+
+
+def build_meeting_prompt(
+    persona: str,
+    briefing: MeetingNeededData,
+    *,
+    language: str,
+    profanity: ProfanityLevel,
+) -> list[PromptMessage]:
+    """Meeting rules, the phase's persona, the profanity rule and the facts, then the request."""
+
+    # The count is in the rules, so the model writes one line per topic and no more.
+    count = len(briefing.topics)
+    secrecy = SECRECY_RULES[band_for_affinity(briefing.affinity)]
+
+    # Plain text on purpose: the placeholders and numbers must reach the model exactly as written.
+    rules = (
+        f"Write exactly {count} lines he says out loud, one per topic listed below, IN THAT ORDER, "
+        f"in the language with tag {language}.\n"
+        "Together the lines are ONE short, coherent, serious talk he gives to this player in a "
+        "meeting HE called. The player came because he asked: never write as if the player came "
+        "to ask for a favor.\n"
+        "Each line continues the previous one. No random jokes, no absurd comparisons, no "
+        "unrelated topics: concrete and plain.\n"
+        "Each line is at most 180 characters. Normal sentences with capital letters and "
+        "punctuation. No emoji, no stage directions, no written laughter.\n"
+        "Never use em dashes or en dashes; use commas or periods.\n"
+        "Address the player by the given name where it is natural.\n"
+        f"{WORLD_RULE}"
+        f"{secrecy} This secrecy rule wins over the topic meanings.\n"
+        "Answer by calling deliver_meeting once with the lines array, in topic order, and nothing "
+        "else."
+    )
+
+    # Same order as the chat and batch prompts: rules, persona, profanity; the facts come after.
+    return [
+        PromptMessage("system", rules),
+        PromptMessage("system", persona_for_phase(persona, briefing.phase)),
+        PromptMessage("system", PROFANITY_RULES[profanity]),
+        PromptMessage("system", _facts_block(briefing)),
+        PromptMessage("user", MEETING_USER_MESSAGE),
+    ]
+
+
+def _facts_block(briefing: MeetingNeededData) -> str:
+    """The real facts of the meeting, in words, and the topics in the order they are spoken."""
+
+    # Words for the feelings, never the numbers: the model must not be able to repeat them.
+    lines = [
+        f"Player: {briefing.player_name}.",
+        f"His phase: {phase_words(briefing.phase)}.",
+        f"His mood: {mood_words(briefing.mood)}.",
+        f"Toward this player: {affinity_words(briefing.affinity)}. "
+        f"{register_words(briefing.affinity)}",
+        f"His independence: {independence_words(briefing.independence)}.",
+    ]
+
+    # Only a meeting with a village carries its numbers, so none reaches the prompt otherwise.
+    if briefing.village is not None:
+        lines.append(
+            f"Village: x {briefing.village.x}, z {briefing.village.z}. "
+            "Write both numbers exactly as given."
+        )
+
+    lines.append("Topics, in order:")
+    lines.extend(
+        f"{index}. {topic}: {TOPIC_MEANINGS[topic]}"
+        for index, topic in enumerate(briefing.topics, start=1)
+    )
+    return "\n".join(lines)

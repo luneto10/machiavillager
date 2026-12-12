@@ -119,6 +119,9 @@ class Settings(BaseSettings):
     # A key whose last batch produced nothing is retried after this shorter wait.
     lines_retry_seconds: int = Field(default=120, ge=1)
 
+    # Meeting scripts allowed in any hour. Each one is one LLM call on the main chain.
+    meetings_per_hour: int = Field(default=12, ge=1)
+
     @field_validator("azure_base_url")
     @classmethod
     def _check_azure_base_url(cls, value: str | None) -> str | None:

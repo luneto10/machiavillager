@@ -48,6 +48,11 @@ MAX_FEELING_REASON_LENGTH: Final = 120
 # MAX_LINE_LENGTH, which limits speech.
 MAX_BATCH_LINES: Final = 30
 MAX_BATCH_LINE_LENGTH: Final = 160
+# A meeting is one short talk: one line per topic, written in one call and spoken in order.
+MAX_MEETING_ID_LENGTH: Final = 64
+MIN_MEETING_TOPICS: Final = 2
+MAX_MEETING_TOPICS: Final = 6
+MAX_MEETING_LINE_LENGTH: Final = 200
 # Block coordinates stay inside the vanilla world border and build height limits.
 MAX_HORIZONTAL_COORDINATE: Final = 30_000_000
 MAX_VERTICAL_COORDINATE: Final = 2_048
@@ -82,6 +87,11 @@ LineKind = Literal[
 ]
 # The affinity band a pool is keyed by: the same five bands as AFFINITY_BANDS in npc_state.py.
 NpcBand = Literal["despised", "distrusted", "neutral", "liked", "adored"]
+# The parts of a summoned meeting, in the order the talk can take. "village" only when he has one
+# to point out; the events model checks that, and the rules around opening and closing.
+MeetingTopic = Literal["opening", "status", "village", "bond", "independence", "closing"]
+MeetingId = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEETING_ID_LENGTH)]
+MeetingLine = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEETING_LINE_LENGTH)]
 # Braces are allowed only as the placeholders {player}, {x} and {z}, which the mod fills in before
 # it speaks. Any other brace would be spoken as is, so it is refused here.
 BatchLine = Annotated[

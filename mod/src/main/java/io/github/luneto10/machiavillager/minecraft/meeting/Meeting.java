@@ -4,9 +4,13 @@ import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.SummonBlocker;
+import io.github.luneto10.machiavillager.domain.bridge.EventIds;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingVillage;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.meeting.Briefing;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingRules;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.meeting.SummonAgenda;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.meeting.TopicLineKind;
@@ -20,7 +24,9 @@ import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
 import io.github.luneto10.machiavillager.minecraft.npc.SafeTeleport;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import io.github.luneto10.machiavillager.minecraft.world.VillageFinder;
+import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -60,6 +66,10 @@ public final class Meeting {
     private SpeechQueue queue = new SpeechQueue(List.of());
     // Set when he pulls the player; null during the warning, while the player has not moved yet.
     private ReturnPoint returnPoint;
+    // Names the talk the backend writes for this meeting; the same id goes out with the request and comes back.
+    private final String meetingId = MeetingScripts.newMeetingId();
+    // The topics asked for at the warning; the talk and the spoken agenda both follow them. Empty until the warning.
+    private List<Topic> agenda = List.of();
 
     private Meeting(UUID target, Mood mood) {
         this.target = target;
@@ -146,6 +156,8 @@ public final class Meeting {
         if (ticksInState == FIRST_TICK) {
             Notices.show(player, new NoticePayload(
                     NoticeStyle.SUMMON, SUMMON_TITLE, SUMMON_BODY, MeetingRules.WARNING_TICKS));
+            // Asked once, now: the warning is the only wait, so the talk can arrive before he speaks.
+            requestTalk(player, data, villages);
         }
 
         // Once a second: a fight or a flight that starts during the warning cancels the summons.
@@ -189,26 +201,60 @@ public final class Meeting {
         return true;
     }
 
-    private void startAgenda(ServerPlayer player, StoryData data, VillageFinder villages) {
-        // Read once, so the whole agenda talks about the same facts.
+    // Builds the agenda once and asks the backend for the whole talk. Nothing is waited for: a link that is down
+    // means no talk, and the meeting keeps its fallback lines.
+    private void requestTalk(ServerPlayer player, StoryData data, VillageFinder villages) {
         Phase phase = data.progress().phase();
         Optional<BlockPos> village = villages.lastKnown();
         int affinity = data.relationships().affinityOf(target);
         int independence = data.relationships().independence();
 
-        // The domain decides which topics come up; the text layer only words them.
-        List<Topic> topics = SummonAgenda.build(
-                new Briefing(phase, village.isPresent(), affinity, independence));
+        // The domain decides which topics come up; the same topics are asked for and later spoken.
+        agenda = SummonAgenda.build(new Briefing(phase, village.isPresent(), affinity, independence));
+        MeetingNeededEvent event = new MeetingNeededEvent(
+                EventIds.newEventId(),
+                Instant.now(),
+                meetingId,
+                player.getPlainTextName(),
+                lower(phase.name()),
+                lower(mood.name()),
+                affinity,
+                independence,
+                agenda,
+                village.map(at -> new MeetingVillage(at.getX(), at.getZ())).orElse(null));
+        // Registered only once the request is queued, so a talk is never awaited for a meeting nobody asked.
+        if (BridgeLifecycle.requestMeeting(event)) {
+            BridgeLifecycle.meetingScripts().ifPresent(talks -> talks.expect(meetingId, agenda));
+            // Logged by id and topic count only, never the text.
+            Machiavillager.LOGGER.info("meeting_needed sent id={} topics={}", meetingId, agenda.size());
+        }
+    }
+
+    private void startAgenda(ServerPlayer player, StoryData data, VillageFinder villages) {
+        // Read once, so the whole agenda talks about the same facts.
+        Phase phase = data.progress().phase();
+        Optional<BlockPos> village = villages.lastKnown();
+        int affinity = data.relationships().affinityOf(target);
+
+        // A talk that arrived in time is used once; one that comes later finds no id and is dropped.
+        List<String> script = BridgeLifecycle.meetingScripts()
+                .flatMap(talks -> talks.take(meetingId))
+                .orElse(List.of());
         // Each topic may speak a pooled line in his band of the affinity; a pool that is not ready leaves the text.
         AffinityBand band = AffinityBand.of(affinity);
         queue = new SpeechQueue(AgendaLines.render(
-                topics,
+                agenda,
                 player.getPlainTextName(),
                 phase,
                 village,
                 affinity,
+                script,
                 topic -> BridgeLifecycle.lines().flatMap(lines -> lines.takeScripted(
                         TopicLineKind.of(topic), phase, mood, band))));
+    }
+
+    private static String lower(String name) {
+        return name.toLowerCase(Locale.ROOT);
     }
 
     private boolean tickMeeting(PathfinderMob npc, ServerPlayer player, StoryData data) {

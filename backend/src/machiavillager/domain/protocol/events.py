@@ -1,4 +1,4 @@
-"""Events the mod reports to the backend: player_chat, dev_model (dev only), and lines_needed.
+"""Events the mod reports to the backend: player_chat, dev_model, lines_needed, meeting_needed.
 
 New events go in this file, then add them to the ModEvent union below and to the Message union in
 __init__.py.
@@ -11,9 +11,11 @@ from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 from machiavillager.domain.protocol.common import (
     MAX_CHAT_TEXT_LENGTH,
     MAX_HORIZONTAL_COORDINATE,
+    MAX_MEETING_TOPICS,
     MAX_NEARBY_PLAYERS,
     MAX_RELATIONSHIP_SCORE,
     MAX_VERTICAL_COORDINATE,
+    MIN_MEETING_TOPICS,
     MIN_RELATIONSHIP_SCORE,
     ChatAddress,
     ClosedModel,
@@ -23,6 +25,8 @@ from machiavillager.domain.protocol.common import (
     EnvelopeModel,
     EventId,
     LineKind,
+    MeetingId,
+    MeetingTopic,
     ModelName,
     NpcBand,
     NpcMood,
@@ -284,8 +288,116 @@ class LinesNeededEvent(EnvelopeModel):
     data: LinesNeededData = Field(description="The key the batch is for. See LinesNeededData.")
 
 
+class MeetingVillage(ClosedModel):
+    """The village he points out in a meeting: the block coordinates of its place."""
+
+    x: int = Field(
+        ge=-MAX_HORIZONTAL_COORDINATE,
+        le=MAX_HORIZONTAL_COORDINATE,
+        description="The village's block x coordinate. Set by the mod. Example: 120.",
+    )
+    z: int = Field(
+        ge=-MAX_HORIZONTAL_COORDINATE,
+        le=MAX_HORIZONTAL_COORDINATE,
+        description="The village's block z coordinate. Set by the mod. Example: -340.",
+    )
+
+
+class MeetingNeededData(ClosedModel):
+    """Payload for meeting_needed: he summoned a player, and the backend writes the whole talk."""
+
+    meeting_id: MeetingId = Field(
+        description=(
+            "Chosen by the mod, 1 to 64 characters, unique per meeting. The backend echoes it "
+            'back in deliver_meeting. Example: "meet_01HZX8K2M9".'
+        )
+    )
+    player_name: PlayerName = Field(
+        description='The summoned player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
+    )
+    phase: NpcPhase = Field(
+        description=(
+            'Which stage of his plan he is in. Set by the mod, lowercased. Example: "seeds".'
+        )
+    )
+    mood: NpcMood = Field(
+        description='How he feels right now. Set by the mod, lowercased. Example: "calm".'
+    )
+    affinity: int = Field(
+        ge=MIN_RELATIONSHIP_SCORE,
+        le=MAX_RELATIONSHIP_SCORE,
+        description=(
+            "How much he likes this player, from 0 (despises) to 100 (adores). Set by the mod. "
+            "Example: 37."
+        ),
+    )
+    independence: int = Field(
+        ge=MIN_RELATIONSHIP_SCORE,
+        le=MAX_RELATIONSHIP_SCORE,
+        description=(
+            "How far he has broken away from his loyal partner role, from 0 (loyal) to 100 "
+            "(answers to no one). Set by the mod. Example: 63."
+        ),
+    )
+    topics: list[MeetingTopic] = Field(
+        min_length=MIN_MEETING_TOPICS,
+        max_length=MAX_MEETING_TOPICS,
+        description=(
+            "The parts of the talk, in the order they are spoken. Between 2 and 6 items, no "
+            'repeats. Starts with "opening", ends with "closing". "village" is listed only when '
+            'village is set. Example: ["opening", "status", "closing"].'
+        ),
+    )
+    # Not Optional on purpose: explicit null is rejected, and the default None applies when absent.
+    # Required when "village" is in topics, refused otherwise: the model validator below checks it.
+    village: MeetingVillage = Field(
+        default=None,
+        description=(
+            'The village he points out, as x and z. Required when "village" is in topics, and '
+            'omitted otherwise. Explicit null is rejected. Example: {"x": 120, "z": -340}.'
+        ),
+    )  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _topics_fit_the_talk(self) -> "MeetingNeededData":
+        # A JSON Schema cannot tie two fields together, so these rules live in the model only.
+        if self.topics[0] != "opening" or self.topics[-1] != "closing":
+            raise ValueError('topics must start with "opening" and end with "closing"')
+        if len(set(self.topics)) != len(self.topics):
+            raise ValueError("topics must not repeat")
+        has_village_topic = "village" in self.topics
+        if has_village_topic and self.village is None:
+            raise ValueError('village is required when "village" is in topics')
+        if self.village is not None and not has_village_topic:
+            raise ValueError('village must be omitted when "village" is not in topics')
+        return self
+
+
+class MeetingNeededEvent(EnvelopeModel):
+    """Mod says he summoned a player to a meeting. The backend answers with deliver_meeting."""
+
+    type: Literal["event"] = Field(description='Message kind. Always "event".')
+    event_id: EventId = Field(
+        description=(
+            "Generated by the mod: evt_ followed by 8 to 32 letters or digits. Unique per event. "
+            "Example: evt_01HZX8K2M9."
+        )
+    )
+    event: Literal["meeting_needed"] = Field(
+        description='Name of the event. "meeting_needed" asks for the lines of one meeting.'
+    )
+    occurred_at: AwareDatetime = Field(
+        description=(
+            "When the mod sent the event, from the mod's clock, in UTC with the Z suffix. "
+            "Example: 2026-10-18T12:00:00Z."
+        )
+    )
+    data: MeetingNeededData = Field(description="The meeting. See MeetingNeededData.")
+
+
 # Every event has type "event", so they are told apart by their event name. The outer union in
 # __init__.py discriminates on type first, then this union discriminates on event.
 ModEvent = Annotated[
-    PlayerChatEvent | DevModelEvent | LinesNeededEvent, Field(discriminator="event")
+    PlayerChatEvent | DevModelEvent | LinesNeededEvent | MeetingNeededEvent,
+    Field(discriminator="event"),
 ]

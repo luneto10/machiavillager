@@ -50,14 +50,24 @@
       - [3.3.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines`](#oneOf_i2_oneOf_i2_args_lines)
         - [3.3.5.5.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines > lines items](#oneOf_i2_oneOf_i2_args_lines_items)
     - [3.3.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > timeout_ms`](#oneOf_i2_oneOf_i2_timeout_ms)
-  - [3.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction`](#oneOf_i2_oneOf_i3)
-    - [3.4.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > v`](#oneOf_i2_oneOf_i3_v)
-    - [3.4.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > type`](#oneOf_i2_oneOf_i3_type)
-    - [3.4.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > request_id`](#oneOf_i2_oneOf_i3_request_id)
-    - [3.4.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > action`](#oneOf_i2_oneOf_i3_action)
-    - [3.4.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args`](#oneOf_i2_oneOf_i3_args)
-      - [3.4.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args > player`](#oneOf_i2_oneOf_i3_args_player)
-    - [3.4.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > timeout_ms`](#oneOf_i2_oneOf_i3_timeout_ms)
+  - [3.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction`](#oneOf_i2_oneOf_i3)
+    - [3.4.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > v`](#oneOf_i2_oneOf_i3_v)
+    - [3.4.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > type`](#oneOf_i2_oneOf_i3_type)
+    - [3.4.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > request_id`](#oneOf_i2_oneOf_i3_request_id)
+    - [3.4.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > action`](#oneOf_i2_oneOf_i3_action)
+    - [3.4.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > args`](#oneOf_i2_oneOf_i3_args)
+      - [3.4.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > args > meeting_id`](#oneOf_i2_oneOf_i3_args_meeting_id)
+      - [3.4.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > args > lines`](#oneOf_i2_oneOf_i3_args_lines)
+        - [3.4.5.2.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > args > lines > lines items](#oneOf_i2_oneOf_i3_args_lines_items)
+    - [3.4.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > timeout_ms`](#oneOf_i2_oneOf_i3_timeout_ms)
+  - [3.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction`](#oneOf_i2_oneOf_i4)
+    - [3.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > v`](#oneOf_i2_oneOf_i4_v)
+    - [3.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > type`](#oneOf_i2_oneOf_i4_type)
+    - [3.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > request_id`](#oneOf_i2_oneOf_i4_request_id)
+    - [3.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > action`](#oneOf_i2_oneOf_i4_action)
+    - [3.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args`](#oneOf_i2_oneOf_i4_args)
+      - [3.5.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args > player`](#oneOf_i2_oneOf_i4_args_player)
+    - [3.5.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > timeout_ms`](#oneOf_i2_oneOf_i4_timeout_ms)
 - [4. Property `Machiavillager bridge protocol > oneOf > ActionStatus`](#oneOf_i3)
   - [4.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted`](#oneOf_i3_oneOf_i0)
     - [4.1.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted > v`](#oneOf_i3_oneOf_i0_v)
@@ -138,6 +148,24 @@
       - [5.3.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > phase`](#oneOf_i4_oneOf_i2_data_phase)
       - [5.3.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > mood`](#oneOf_i4_oneOf_i2_data_mood)
       - [5.3.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > band`](#oneOf_i4_oneOf_i2_data_band)
+  - [5.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent`](#oneOf_i4_oneOf_i3)
+    - [5.4.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > v`](#oneOf_i4_oneOf_i3_v)
+    - [5.4.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > type`](#oneOf_i4_oneOf_i3_type)
+    - [5.4.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > event_id`](#oneOf_i4_oneOf_i3_event_id)
+    - [5.4.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > event`](#oneOf_i4_oneOf_i3_event)
+    - [5.4.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > occurred_at`](#oneOf_i4_oneOf_i3_occurred_at)
+    - [5.4.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data`](#oneOf_i4_oneOf_i3_data)
+      - [5.4.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > meeting_id`](#oneOf_i4_oneOf_i3_data_meeting_id)
+      - [5.4.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > player_name`](#oneOf_i4_oneOf_i3_data_player_name)
+      - [5.4.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > phase`](#oneOf_i4_oneOf_i3_data_phase)
+      - [5.4.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > mood`](#oneOf_i4_oneOf_i3_data_mood)
+      - [5.4.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > affinity`](#oneOf_i4_oneOf_i3_data_affinity)
+      - [5.4.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > independence`](#oneOf_i4_oneOf_i3_data_independence)
+      - [5.4.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics`](#oneOf_i4_oneOf_i3_data_topics)
+        - [5.4.6.7.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics > topics items](#oneOf_i4_oneOf_i3_data_topics_items)
+      - [5.4.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village`](#oneOf_i4_oneOf_i3_data_village)
+        - [5.4.6.8.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > x`](#oneOf_i4_oneOf_i3_data_village_x)
+        - [5.4.6.8.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > z`](#oneOf_i4_oneOf_i3_data_village_z)
 - [6. Property `Machiavillager bridge protocol > oneOf > Error`](#oneOf_i5)
   - [6.1. Property `Machiavillager bridge protocol > oneOf > Error > v`](#oneOf_i5_v)
   - [6.2. Property `Machiavillager bridge protocol > oneOf > Error > type`](#oneOf_i5_type)
@@ -345,7 +373,8 @@ Specific value: `1`
 | [SpeakAction](#oneOf_i2_oneOf_i0)               |
 | [SuggestRelationshipAction](#oneOf_i2_oneOf_i1) |
 | [DeliverLinesAction](#oneOf_i2_oneOf_i2)        |
-| [ComeToAction](#oneOf_i2_oneOf_i3)              |
+| [DeliverMeetingAction](#oneOf_i2_oneOf_i3)      |
+| [ComeToAction](#oneOf_i2_oneOf_i4)              |
 
 ### <a name="oneOf_i2_oneOf_i0"></a>3.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > SpeakAction`
 
@@ -974,29 +1003,29 @@ Must be one of:
 | **Minimum**  | &ge; 100    |
 | **Maximum**  | &le; 120000 |
 
-### <a name="oneOf_i2_oneOf_i3"></a>3.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction`
+### <a name="oneOf_i2_oneOf_i3"></a>3.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction`
 
-**Title:** ComeToAction
+**Title:** DeliverMeetingAction
 
-|                           |                      |
-| ------------------------- | -------------------- |
-| **Type**                  | `object`             |
-| **Required**              | No                   |
-| **Additional properties** | Not allowed          |
-| **Defined in**            | #/$defs/ComeToAction |
+|                           |                              |
+| ------------------------- | ---------------------------- |
+| **Type**                  | `object`                     |
+| **Required**              | No                           |
+| **Additional properties** | Not allowed                  |
+| **Defined in**            | #/$defs/DeliverMeetingAction |
 
-**Description:** Backend asks him to go to a player who called him. The mod checks the same rule again.
+**Description:** Backend delivers the whole talk of one meeting. The mod checks it and may reject it.
 
-| Property                                       | Pattern | Type    | Deprecated | Definition            | Title/Description |
-| ---------------------------------------------- | ------- | ------- | ---------- | --------------------- | ----------------- |
-| + [v](#oneOf_i2_oneOf_i3_v )                   | No      | const   | No         | -                     | V                 |
-| + [type](#oneOf_i2_oneOf_i3_type )             | No      | const   | No         | -                     | Type              |
-| + [request_id](#oneOf_i2_oneOf_i3_request_id ) | No      | string  | No         | -                     | Request Id        |
-| + [action](#oneOf_i2_oneOf_i3_action )         | No      | const   | No         | -                     | Action            |
-| + [args](#oneOf_i2_oneOf_i3_args )             | No      | object  | No         | In #/$defs/ComeToArgs | ComeToArgs        |
-| + [timeout_ms](#oneOf_i2_oneOf_i3_timeout_ms ) | No      | integer | No         | -                     | Timeout Ms        |
+| Property                                       | Pattern | Type    | Deprecated | Definition                    | Title/Description  |
+| ---------------------------------------------- | ------- | ------- | ---------- | ----------------------------- | ------------------ |
+| + [v](#oneOf_i2_oneOf_i3_v )                   | No      | const   | No         | -                             | V                  |
+| + [type](#oneOf_i2_oneOf_i3_type )             | No      | const   | No         | -                             | Type               |
+| + [request_id](#oneOf_i2_oneOf_i3_request_id ) | No      | string  | No         | -                             | Request Id         |
+| + [action](#oneOf_i2_oneOf_i3_action )         | No      | const   | No         | -                             | Action             |
+| + [args](#oneOf_i2_oneOf_i3_args )             | No      | object  | No         | In #/$defs/DeliverMeetingArgs | DeliverMeetingArgs |
+| + [timeout_ms](#oneOf_i2_oneOf_i3_timeout_ms ) | No      | integer | No         | -                             | Timeout Ms         |
 
-#### <a name="oneOf_i2_oneOf_i3_v"></a>3.4.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > v`
+#### <a name="oneOf_i2_oneOf_i3_v"></a>3.4.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > v`
 
 **Title:** V
 
@@ -1009,7 +1038,7 @@ Must be one of:
 
 Specific value: `1`
 
-#### <a name="oneOf_i2_oneOf_i3_type"></a>3.4.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > type`
+#### <a name="oneOf_i2_oneOf_i3_type"></a>3.4.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > type`
 
 **Title:** Type
 
@@ -1022,7 +1051,7 @@ Specific value: `1`
 
 Specific value: `"action"`
 
-#### <a name="oneOf_i2_oneOf_i3_request_id"></a>3.4.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > request_id`
+#### <a name="oneOf_i2_oneOf_i3_request_id"></a>3.4.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > request_id`
 
 **Title:** Request Id
 
@@ -1037,7 +1066,168 @@ Specific value: `"action"`
 | --------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | **Must match regular expression** | ```^act_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eact_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
 
-#### <a name="oneOf_i2_oneOf_i3_action"></a>3.4.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > action`
+#### <a name="oneOf_i2_oneOf_i3_action"></a>3.4.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > action`
+
+**Title:** Action
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the allowlisted action. "deliver_meeting" gives the lines of one meeting; the mod speaks them in order instead of the pools.
+
+Specific value: `"deliver_meeting"`
+
+#### <a name="oneOf_i2_oneOf_i3_args"></a>3.4.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > args`
+
+**Title:** DeliverMeetingArgs
+
+|                           |                            |
+| ------------------------- | -------------------------- |
+| **Type**                  | `object`                   |
+| **Required**              | Yes                        |
+| **Additional properties** | Not allowed                |
+| **Defined in**            | #/$defs/DeliverMeetingArgs |
+
+**Description:** Arguments for deliver_meeting. See DeliverMeetingArgs.
+
+| Property                                            | Pattern | Type            | Deprecated | Definition | Title/Description |
+| --------------------------------------------------- | ------- | --------------- | ---------- | ---------- | ----------------- |
+| + [meeting_id](#oneOf_i2_oneOf_i3_args_meeting_id ) | No      | string          | No         | -          | Meeting Id        |
+| + [lines](#oneOf_i2_oneOf_i3_args_lines )           | No      | array of string | No         | -          | Lines             |
+
+##### <a name="oneOf_i2_oneOf_i3_args_meeting_id"></a>3.4.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > args > meeting_id`
+
+**Title:** Meeting Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** The meeting this talk is for, echoed from the meeting_needed event. Set from that event. Example: "meet_01HZX8K2M9".
+
+| Restrictions   |    |
+| -------------- | -- |
+| **Min length** | 1  |
+| **Max length** | 64 |
+
+##### <a name="oneOf_i2_oneOf_i3_args_lines"></a>3.4.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > args > lines`
+
+**Title:** Lines
+
+|              |                   |
+| ------------ | ----------------- |
+| **Type**     | `array of string` |
+| **Required** | Yes               |
+
+**Description:** The talk, one line per topic of the meeting, in the same order as the topics. Between 2 and 6 lines, each between 1 and 200 characters. Example: ["Sit down, Luciano.", "I have been counting seeds all week."].
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | 2                  |
+| **Max items**        | 6                  |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                    | Description |
+| -------------------------------------------------- | ----------- |
+| [lines items](#oneOf_i2_oneOf_i3_args_lines_items) | -           |
+
+###### <a name="oneOf_i2_oneOf_i3_args_lines_items"></a>3.4.5.2.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > args > lines > lines items
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+
+| Restrictions   |     |
+| -------------- | --- |
+| **Min length** | 1   |
+| **Max length** | 200 |
+
+#### <a name="oneOf_i2_oneOf_i3_timeout_ms"></a>3.4.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > timeout_ms`
+
+**Title:** Timeout Ms
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How long the mod may take before the action is reported as failed with reason timeout, in milliseconds. Between 100 and 120000. Example: 30000.
+
+| Restrictions |             |
+| ------------ | ----------- |
+| **Minimum**  | &ge; 100    |
+| **Maximum**  | &le; 120000 |
+
+### <a name="oneOf_i2_oneOf_i4"></a>3.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction`
+
+**Title:** ComeToAction
+
+|                           |                      |
+| ------------------------- | -------------------- |
+| **Type**                  | `object`             |
+| **Required**              | No                   |
+| **Additional properties** | Not allowed          |
+| **Defined in**            | #/$defs/ComeToAction |
+
+**Description:** Backend asks him to go to a player who called him. The mod checks the same rule again.
+
+| Property                                       | Pattern | Type    | Deprecated | Definition            | Title/Description |
+| ---------------------------------------------- | ------- | ------- | ---------- | --------------------- | ----------------- |
+| + [v](#oneOf_i2_oneOf_i4_v )                   | No      | const   | No         | -                     | V                 |
+| + [type](#oneOf_i2_oneOf_i4_type )             | No      | const   | No         | -                     | Type              |
+| + [request_id](#oneOf_i2_oneOf_i4_request_id ) | No      | string  | No         | -                     | Request Id        |
+| + [action](#oneOf_i2_oneOf_i4_action )         | No      | const   | No         | -                     | Action            |
+| + [args](#oneOf_i2_oneOf_i4_args )             | No      | object  | No         | In #/$defs/ComeToArgs | ComeToArgs        |
+| + [timeout_ms](#oneOf_i2_oneOf_i4_timeout_ms ) | No      | integer | No         | -                     | Timeout Ms        |
+
+#### <a name="oneOf_i2_oneOf_i4_v"></a>3.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i2_oneOf_i4_type"></a>3.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "action".
+
+Specific value: `"action"`
+
+#### <a name="oneOf_i2_oneOf_i4_request_id"></a>3.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > request_id`
+
+**Title:** Request Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the backend: act_ followed by 16 random hex characters. Unique per action; every action_status for this action echoes it. Example: act_3fa9c01b7e2d4f60.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^act_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eact_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i2_oneOf_i4_action"></a>3.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > action`
 
 **Title:** Action
 
@@ -1050,7 +1240,7 @@ Specific value: `"action"`
 
 Specific value: `"come_to"`
 
-#### <a name="oneOf_i2_oneOf_i3_args"></a>3.4.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args`
+#### <a name="oneOf_i2_oneOf_i4_args"></a>3.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args`
 
 **Title:** ComeToArgs
 
@@ -1065,9 +1255,9 @@ Specific value: `"come_to"`
 
 | Property                                    | Pattern | Type   | Deprecated | Definition | Title/Description |
 | ------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
-| + [player](#oneOf_i2_oneOf_i3_args_player ) | No      | string | No         | -          | Player            |
+| + [player](#oneOf_i2_oneOf_i4_args_player ) | No      | string | No         | -          | Player            |
 
-##### <a name="oneOf_i2_oneOf_i3_args_player"></a>3.4.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args > player`
+##### <a name="oneOf_i2_oneOf_i4_args_player"></a>3.5.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args > player`
 
 **Title:** Player
 
@@ -1083,7 +1273,7 @@ Specific value: `"come_to"`
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Must match regular expression** | ```^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$``` [Test](https://regex101.com/?regex=%5E%5B0-9a-fA-F%5D%7B8%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B12%7D%24) |
 
-#### <a name="oneOf_i2_oneOf_i3_timeout_ms"></a>3.4.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > timeout_ms`
+#### <a name="oneOf_i2_oneOf_i4_timeout_ms"></a>3.5.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > timeout_ms`
 
 **Title:** Timeout Ms
 
@@ -1637,11 +1827,12 @@ Specific value: `"interrupted"`
 | **Required**              | No               |
 | **Additional properties** | Any type allowed |
 
-| One of(Option)                         |
-| -------------------------------------- |
-| [PlayerChatEvent](#oneOf_i4_oneOf_i0)  |
-| [DevModelEvent](#oneOf_i4_oneOf_i1)    |
-| [LinesNeededEvent](#oneOf_i4_oneOf_i2) |
+| One of(Option)                           |
+| ---------------------------------------- |
+| [PlayerChatEvent](#oneOf_i4_oneOf_i0)    |
+| [DevModelEvent](#oneOf_i4_oneOf_i1)      |
+| [LinesNeededEvent](#oneOf_i4_oneOf_i2)   |
+| [MeetingNeededEvent](#oneOf_i4_oneOf_i3) |
 
 ### <a name="oneOf_i4_oneOf_i0"></a>5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent`
 
@@ -2367,6 +2558,305 @@ Must be one of:
 * "neutral"
 * "liked"
 * "adored"
+
+### <a name="oneOf_i4_oneOf_i3"></a>5.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent`
+
+**Title:** MeetingNeededEvent
+
+|                           |                            |
+| ------------------------- | -------------------------- |
+| **Type**                  | `object`                   |
+| **Required**              | No                         |
+| **Additional properties** | Not allowed                |
+| **Defined in**            | #/$defs/MeetingNeededEvent |
+
+**Description:** Mod says he summoned a player to a meeting. The backend answers with deliver_meeting.
+
+| Property                                         | Pattern | Type   | Deprecated | Definition                   | Title/Description |
+| ------------------------------------------------ | ------- | ------ | ---------- | ---------------------------- | ----------------- |
+| + [v](#oneOf_i4_oneOf_i3_v )                     | No      | const  | No         | -                            | V                 |
+| + [type](#oneOf_i4_oneOf_i3_type )               | No      | const  | No         | -                            | Type              |
+| + [event_id](#oneOf_i4_oneOf_i3_event_id )       | No      | string | No         | -                            | Event Id          |
+| + [event](#oneOf_i4_oneOf_i3_event )             | No      | const  | No         | -                            | Event             |
+| + [occurred_at](#oneOf_i4_oneOf_i3_occurred_at ) | No      | string | No         | -                            | Occurred At       |
+| + [data](#oneOf_i4_oneOf_i3_data )               | No      | object | No         | In #/$defs/MeetingNeededData | MeetingNeededData |
+
+#### <a name="oneOf_i4_oneOf_i3_v"></a>5.4.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i4_oneOf_i3_type"></a>5.4.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "event".
+
+Specific value: `"event"`
+
+#### <a name="oneOf_i4_oneOf_i3_event_id"></a>5.4.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > event_id`
+
+**Title:** Event Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the mod: evt_ followed by 8 to 32 letters or digits. Unique per event. Example: evt_01HZX8K2M9.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^evt_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eevt_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i4_oneOf_i3_event"></a>5.4.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > event`
+
+**Title:** Event
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the event. "meeting_needed" asks for the lines of one meeting.
+
+Specific value: `"meeting_needed"`
+
+#### <a name="oneOf_i4_oneOf_i3_occurred_at"></a>5.4.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > occurred_at`
+
+**Title:** Occurred At
+
+|              |             |
+| ------------ | ----------- |
+| **Type**     | `string`    |
+| **Required** | Yes         |
+| **Format**   | `date-time` |
+
+**Description:** When the mod sent the event, from the mod's clock, in UTC with the Z suffix. Example: 2026-10-18T12:00:00Z.
+
+#### <a name="oneOf_i4_oneOf_i3_data"></a>5.4.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data`
+
+**Title:** MeetingNeededData
+
+|                           |                           |
+| ------------------------- | ------------------------- |
+| **Type**                  | `object`                  |
+| **Required**              | Yes                       |
+| **Additional properties** | Not allowed               |
+| **Defined in**            | #/$defs/MeetingNeededData |
+
+**Description:** The meeting. See MeetingNeededData.
+
+| Property                                                | Pattern | Type                      | Deprecated | Definition                | Title/Description |
+| ------------------------------------------------------- | ------- | ------------------------- | ---------- | ------------------------- | ----------------- |
+| + [meeting_id](#oneOf_i4_oneOf_i3_data_meeting_id )     | No      | string                    | No         | -                         | Meeting Id        |
+| + [player_name](#oneOf_i4_oneOf_i3_data_player_name )   | No      | string                    | No         | -                         | Player Name       |
+| + [phase](#oneOf_i4_oneOf_i3_data_phase )               | No      | enum (of string)          | No         | -                         | Phase             |
+| + [mood](#oneOf_i4_oneOf_i3_data_mood )                 | No      | enum (of string)          | No         | -                         | Mood              |
+| + [affinity](#oneOf_i4_oneOf_i3_data_affinity )         | No      | integer                   | No         | -                         | Affinity          |
+| + [independence](#oneOf_i4_oneOf_i3_data_independence ) | No      | integer                   | No         | -                         | Independence      |
+| + [topics](#oneOf_i4_oneOf_i3_data_topics )             | No      | array of enum (of string) | No         | -                         | Topics            |
+| - [village](#oneOf_i4_oneOf_i3_data_village )           | No      | object                    | No         | In #/$defs/MeetingVillage | MeetingVillage    |
+
+##### <a name="oneOf_i4_oneOf_i3_data_meeting_id"></a>5.4.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > meeting_id`
+
+**Title:** Meeting Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Chosen by the mod, 1 to 64 characters, unique per meeting. The backend echoes it back in deliver_meeting. Example: "meet_01HZX8K2M9".
+
+| Restrictions   |    |
+| -------------- | -- |
+| **Min length** | 1  |
+| **Max length** | 64 |
+
+##### <a name="oneOf_i4_oneOf_i3_data_player_name"></a>5.4.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > player_name`
+
+**Title:** Player Name
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** The summoned player's in-game name, 1 to 16 characters. Example: "Luciano".
+
+| Restrictions                      |                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| **Min length**                    | 1                                                                                   |
+| **Max length**                    | 16                                                                                  |
+| **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
+
+##### <a name="oneOf_i4_oneOf_i3_data_phase"></a>5.4.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > phase`
+
+**Title:** Phase
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** Which stage of his plan he is in. Set by the mod, lowercased. Example: "seeds".
+
+Must be one of:
+* "partner"
+* "seeds"
+* "proposal"
+* "regime"
+* "war"
+
+##### <a name="oneOf_i4_oneOf_i3_data_mood"></a>5.4.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > mood`
+
+**Title:** Mood
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** How he feels right now. Set by the mod, lowercased. Example: "calm".
+
+Must be one of:
+* "calm"
+* "bored"
+* "irritated"
+
+##### <a name="oneOf_i4_oneOf_i3_data_affinity"></a>5.4.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > affinity`
+
+**Title:** Affinity
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How much he likes this player, from 0 (despises) to 100 (adores). Set by the mod. Example: 37.
+
+| Restrictions |          |
+| ------------ | -------- |
+| **Minimum**  | &ge; 0   |
+| **Maximum**  | &le; 100 |
+
+##### <a name="oneOf_i4_oneOf_i3_data_independence"></a>5.4.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > independence`
+
+**Title:** Independence
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How far he has broken away from his loyal partner role, from 0 (loyal) to 100 (answers to no one). Set by the mod. Example: 63.
+
+| Restrictions |          |
+| ------------ | -------- |
+| **Minimum**  | &ge; 0   |
+| **Maximum**  | &le; 100 |
+
+##### <a name="oneOf_i4_oneOf_i3_data_topics"></a>5.4.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics`
+
+**Title:** Topics
+
+|              |                             |
+| ------------ | --------------------------- |
+| **Type**     | `array of enum (of string)` |
+| **Required** | Yes                         |
+
+**Description:** The parts of the talk, in the order they are spoken. Between 2 and 6 items, no repeats. Starts with "opening", ends with "closing". "village" is listed only when village is set. Example: ["opening", "status", "closing"].
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | 2                  |
+| **Max items**        | 6                  |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                      | Description |
+| ---------------------------------------------------- | ----------- |
+| [topics items](#oneOf_i4_oneOf_i3_data_topics_items) | -           |
+
+###### <a name="oneOf_i4_oneOf_i3_data_topics_items"></a>5.4.6.7.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics > topics items
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | No                 |
+
+Must be one of:
+* "opening"
+* "status"
+* "village"
+* "bond"
+* "independence"
+* "closing"
+
+##### <a name="oneOf_i4_oneOf_i3_data_village"></a>5.4.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village`
+
+**Title:** MeetingVillage
+
+|                           |                        |
+| ------------------------- | ---------------------- |
+| **Type**                  | `object`               |
+| **Required**              | No                     |
+| **Additional properties** | Not allowed            |
+| **Defined in**            | #/$defs/MeetingVillage |
+
+**Description:** The village he points out, as x and z. Required when "village" is in topics, and omitted otherwise. Explicit null is rejected. Example: {"x": 120, "z": -340}.
+
+| Property                                  | Pattern | Type    | Deprecated | Definition | Title/Description |
+| ----------------------------------------- | ------- | ------- | ---------- | ---------- | ----------------- |
+| + [x](#oneOf_i4_oneOf_i3_data_village_x ) | No      | integer | No         | -          | X                 |
+| + [z](#oneOf_i4_oneOf_i3_data_village_z ) | No      | integer | No         | -          | Z                 |
+
+###### <a name="oneOf_i4_oneOf_i3_data_village_x"></a>5.4.6.8.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > x`
+
+**Title:** X
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** The village's block x coordinate. Set by the mod. Example: 120.
+
+| Restrictions |                |
+| ------------ | -------------- |
+| **Minimum**  | &ge; -30000000 |
+| **Maximum**  | &le; 30000000  |
+
+###### <a name="oneOf_i4_oneOf_i3_data_village_z"></a>5.4.6.8.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > z`
+
+**Title:** Z
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** The village's block z coordinate. Set by the mod. Example: -340.
+
+| Restrictions |                |
+| ------------ | -------------- |
+| **Minimum**  | &ge; -30000000 |
+| **Maximum**  | &le; 30000000  |
 
 ## <a name="oneOf_i5"></a>6. Property `Machiavillager bridge protocol > oneOf > Error`
 

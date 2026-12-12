@@ -3,6 +3,7 @@ package io.github.luneto10.machiavillager.domain.bridge;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import java.util.ArrayList;
 import java.util.List;
 import java.time.Instant;
@@ -58,6 +59,36 @@ class ProtocolRecordsTest {
     void errorCode_wireNamesMatchTheContract() {
         assertEquals("bad_message", BridgeError.Code.BAD_MESSAGE.wireName());
         assertEquals("unsupported_protocol", BridgeError.Code.UNSUPPORTED_PROTOCOL.wireName());
+    }
+
+    @Test
+    void meetingNeeded_villageIsRequiredWhenTheTalkNamesIt() {
+        assertThrows(IllegalArgumentException.class,
+                () -> meeting(List.of(Topic.OPENING, Topic.VILLAGE, Topic.CLOSING), null));
+    }
+
+    @Test
+    void meetingNeeded_villageIsRefusedWhenTheTalkDoesNotNameIt() {
+        assertThrows(IllegalArgumentException.class,
+                () -> meeting(List.of(Topic.OPENING, Topic.CLOSING), new MeetingVillage(120, -340)));
+    }
+
+    @Test
+    void meetingNeeded_talkMustStartWithOpeningAndEndWithClosing() {
+        assertThrows(IllegalArgumentException.class, () -> meeting(List.of(Topic.STATUS, Topic.CLOSING), null));
+        assertThrows(IllegalArgumentException.class, () -> meeting(List.of(Topic.OPENING, Topic.STATUS), null));
+    }
+
+    @Test
+    void meetingNeeded_talkHasTwoToSixDistinctTopics() {
+        assertThrows(IllegalArgumentException.class, () -> meeting(List.of(Topic.OPENING), null));
+        assertThrows(IllegalArgumentException.class,
+                () -> meeting(List.of(Topic.OPENING, Topic.STATUS, Topic.STATUS, Topic.CLOSING), null));
+    }
+
+    private static MeetingNeededEvent meeting(List<Topic> topics, MeetingVillage village) {
+        return new MeetingNeededEvent("evt_0123456789abcdef", Instant.EPOCH, "meet_0123456789abcdef", "Luciano",
+                "seeds", "calm", 50, 0, topics, village);
     }
 
     @Test

@@ -1,0 +1,1 @@
+{"v": 1, "type": "event", "event_id": "evt_01HZX8K2M9", "event": "meeting_needed", "occurred_at": "2026-10-18T12:00:00Z", "data": {"meeting_id": "meet_01HZX8K2M9", "player_name": "Luciano", "phase": "seeds", "mood": "calm", "affinity": 62, "independence": 40, "topics": ["opening", "status", "village", "bond", "independence", "closing"], "village": {"x": 120, "z": -340}}}

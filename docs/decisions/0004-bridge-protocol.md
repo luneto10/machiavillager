@@ -213,6 +213,32 @@ Unknown fields are rejected, never silently ignored.
 - **Not enforced in the schema:** a new kind without a band, or a band on an old kind, passes the
   contract. The batch is then written without the feeling line, so the mod must send the band.
 
+### 17. Meeting script: one talk, one call
+
+- **Decision:** when he summons a player, the mod sends `meeting_needed` with the topics of the talk
+  in the order they are spoken. The backend writes the whole talk in one LLM call and answers with
+  `deliver_meeting`: one line per topic, in the same order.
+- **Event `meeting_needed`:** `data` holds `meeting_id` (1 to 64 characters, chosen by the mod and
+  echoed back), `player_name`, `phase`, `mood`, `affinity` and `independence` (0 to 100 each, for
+  this player), `topics` (2 to 6 of `opening`, `status`, `village`, `bond`, `independence`,
+  `closing`; it starts with `opening`, ends with `closing` and never repeats) and `village` (`x` and
+  `z`). `village` is required when `village` is in `topics` and refused otherwise. That rule is in
+  the model, not in the JSON Schema, so the generated invalid cases do not cover it.
+- **Action `deliver_meeting`:** `args` holds `meeting_id` (echoed) and `lines` (2 to 6 strings, 1 to
+  200 characters each, one per topic, in order). It follows the same status and timeout rules as
+  `deliver_lines`.
+- **Checks before sending:** the count equals the number of topics; each line is cleaned (emoji and
+  dashes) and is still 1 to 200 characters; no line holds `{` or `}`; the village line holds the
+  exact decimal `x` and `z`. A script that fails any check is dropped whole and nothing is sent.
+- **Limits:** one script in flight per `meeting_id`. `MACHIAVILLAGER_MEETINGS_PER_HOUR` (default 12)
+  counts every attempt, failed ones too.
+- **Fallback ladder (mod):** the backend's script first; if none arrives in time, the per-topic
+  pools; the written text is the last rung. Nothing about a meeting is stored in memory or the DB.
+- **Why:** lines drawn from one pool per topic did not form a talk. One call keeps the lines
+  connected, and it costs one request per meeting.
+- **Not in the contract:** the model that writes the talk and the rules it follows. Those live in
+  the backend and in ADR 0005.
+
 ## Consequences
 
 - The bridge has its own thread and queue and hands work to the server thread with `server.execute`.

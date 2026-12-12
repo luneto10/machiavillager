@@ -22,6 +22,14 @@ AFFINITY_BANDS: Final[tuple[tuple[int, str], ...]] = (
     (79, "you like them"),
     (100, "you adore them"),
 )
+# The band names, in the same order as AFFINITY_BANDS, so the edges map to the names by position.
+AFFINITY_BAND_NAMES: Final[tuple[NpcBand, ...]] = (
+    "despised",
+    "distrusted",
+    "neutral",
+    "liked",
+    "adored",
+)
 # A representative affinity inside each band, so a prompt can name a band with the band's words.
 BAND_SAMPLE_VALUES: Final[dict[NpcBand, int]] = {
     "despised": 10,
@@ -114,6 +122,19 @@ def affinity_words(value: int) -> str:
     return _band_words(value, AFFINITY_BANDS)
 
 
+def band_for_affinity(value: int) -> NpcBand:
+    """The affinity band of one value: the same edges as the affinity words."""
+
+    # Checked first, so a wrong number never silently gets a band.
+    _check_score(value)
+
+    # The first band whose upper bound covers the value, as _band_words does for the words.
+    for (upper_bound, _), band in zip(AFFINITY_BANDS, AFFINITY_BAND_NAMES, strict=True):
+        if value <= upper_bound:
+            return band
+    raise AssertionError("bands do not cover the score range")
+
+
 def register_words(value: int) -> str:
     """Tell him how to talk to one player, given his affinity for them."""
 
@@ -163,12 +184,18 @@ def mood_words(mood: NpcMood) -> str:
     return MOOD_LABELS[mood]
 
 
+def _check_score(value: int) -> None:
+    """Refuse a score outside the shared 0..100 scale."""
+
+    if not MIN_RELATIONSHIP_SCORE <= value <= MAX_RELATIONSHIP_SCORE:
+        raise ValueError(f"score must be {MIN_RELATIONSHIP_SCORE}..{MAX_RELATIONSHIP_SCORE}")
+
+
 def _band_words(value: int, bands: tuple[tuple[int, str], ...]) -> str:
     """Return the words of the first band whose upper bound covers the value."""
 
     # Reject out-of-range input before the lookup, so a wrong number never silently gets a band.
-    if not MIN_RELATIONSHIP_SCORE <= value <= MAX_RELATIONSHIP_SCORE:
-        raise ValueError(f"score must be {MIN_RELATIONSHIP_SCORE}..{MAX_RELATIONSHIP_SCORE}")
+    _check_score(value)
 
     # Bands are ordered by upper bound, so the first match is the right one.
     for upper_bound, words in bands:
