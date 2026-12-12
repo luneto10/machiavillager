@@ -183,6 +183,11 @@ with the chat path's timeout and reply cap; a model that fails or times out hand
 one in that chain. A meeting is capped by `MACHIAVILLAGER_MEETINGS_PER_HOUR` (default 12). See ADR
 0004, section 17, for the contract.
 
+The reply to the closing question (ADR 0004, section 18) uses the same main chain, with the same
+fallback and timeout. It is one call per reply, capped by `MACHIAVILLAGER_MEETING_REPLIES_PER_HOUR`
+(default 24). The model only classifies the player's answer and writes one line; it never changes
+the player's stance.
+
 ## Tone
 
 

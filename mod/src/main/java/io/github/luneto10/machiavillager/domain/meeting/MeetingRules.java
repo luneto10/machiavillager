@@ -2,8 +2,8 @@ package io.github.luneto10.machiavillager.domain.meeting;
 
 /** Rules that shape one summoned meeting. Constants only, so the tuning lives in one place. */
 public final class MeetingRules {
-    /** Safety cap: a meeting never lasts longer than 2 minutes. */
-    public static final int MAX_MEETING_TICKS = 2_400;
+    /** Safety cap: a meeting never lasts longer than 2 minutes and 30 seconds (talk, the question wait and the reply wait). */
+    public static final int MAX_MEETING_TICKS = 3_000;
 
     /** Walking farther than this from him ends the meeting early, in blocks. */
     public static final double LEAVE_DISTANCE = 16.0;

@@ -1,0 +1,1 @@
+{"v": 1, "type": "event", "event_id": "evt_01HZX8K2N6", "event": "meeting_needed", "occurred_at": "2026-10-18T12:10:00Z", "data": {"meeting_id": "meet_01HZX8K2N6", "player_name": "Luciano", "phase": "regime", "mood": "calm", "affinity": 71, "independence": 30, "stance": "ally", "topics": ["opening", "status", "question", "closing"]}}

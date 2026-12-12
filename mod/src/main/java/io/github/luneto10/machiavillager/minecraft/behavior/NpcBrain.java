@@ -392,6 +392,8 @@ public final class NpcBrain {
         StoryData data = StoryData.get(level.getServer());
         // Re-checked during the warning; the cooldown is passed as ready, since this summons already spent it.
         Supplier<Optional<SummonBlocker>> blocker = () -> summonBlocker(npc, level, target);
+        // A reply may change his mood; the brain owns the mood, so it takes the change here, once.
+        meeting.takeMoodChange().ifPresent(this::setMood);
         if (!meeting.tick(npc, level, data, villages, blocker)) {
             markSummonEnded(data, target, meeting.pulled(), level.getGameTime());
             meeting = null;

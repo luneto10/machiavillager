@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import io.github.luneto10.machiavillager.domain.behavior.ComeAnswer;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
 import io.github.luneto10.machiavillager.domain.bridge.Addressed;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
@@ -47,7 +48,7 @@ class MessageCodecTest {
 
     private static PlayerChatEvent chatEvent(Optional<NpcSnapshot> npc) {
         return new PlayerChatEvent(EVENT, Instant.parse("2026-10-18T12:00:00Z"), PLAYER, "Luciano", "hi",
-                Addressed.NAME, Optional.empty(), npc);
+                Addressed.NAME, Optional.empty(), npc, Optional.empty());
     }
 
     private static NpcSnapshot snapshot() {
@@ -369,7 +370,7 @@ class MessageCodecTest {
             "{\"v\":1,\"type\":\"event\",\"event_id\":\"evt_01HZX8K2M9\",\"event\":\"meeting_needed\","
                     + "\"occurred_at\":\"2026-10-18T12:00:00Z\",\"data\":{\"meeting_id\":\"meet_01HZX8K2M9\","
                     + "\"player_name\":\"Luciano\",\"phase\":\"seeds\",\"mood\":\"calm\",\"affinity\":62,"
-                    + "\"independence\":40,\"topics\":[\"opening\",\"status\",\"village\",\"bond\",\"independence\","
+                    + "\"independence\":40,\"stance\":\"undecided\",\"topics\":[\"opening\",\"status\",\"village\",\"bond\",\"independence\","
                     + "\"closing\"],\"village\":{\"x\":120,\"z\":-340}}}";
     private static final String DELIVER_MEETING =
             "{\"v\":1,\"type\":\"action\",\"request_id\":\"act_01HZX8K2M9\",\"action\":\"deliver_meeting\","
@@ -393,7 +394,7 @@ class MessageCodecTest {
     @Test
     void encode_omitsVillageWhenTheTalkDoesNotNameIt() {
         MeetingNeededEvent event = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                "meet_01HZX8K2M9", "Ana", "partner", "irritated", 12, 75,
+                "meet_01HZX8K2M9", "Ana", "partner", "irritated", 12, 75, Stance.UNDECIDED,
                 List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING), null);
 
         assertFalse(MessageCodec.encode(event).contains("village"));

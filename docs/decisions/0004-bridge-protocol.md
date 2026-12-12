@@ -239,6 +239,42 @@ Unknown fields are rejected, never silently ignored.
 - **Not in the contract:** the model that writes the talk and the rules it follows. Those live in
   the backend and in ADR 0005.
 
+### 18. Stance and the closing question
+
+- **Decision:** each player has a stance toward his plan, separate from affinity: `undecided`, `ally`
+  or `dissident`. Affinity is how he feels about the player; the stance is whether the player is with
+  him. The meeting can end with a question that asks the player to join him, and the player's answer
+  gets one reply turn.
+- **Only the mod changes state.** The backend never sets or stores a stance, and it never changes
+  affinity or independence from the answer. It only reads the stance the mod sends, and it classifies
+  the answer. The mod decides what the answer changes.
+- **Stance on `meeting_needed`:** `data.stance` is required. On `player_chat`, `data.stance` is
+  optional: when absent, the backend does not assume `undecided`; it uses the affinity rules only.
+- **Question topic:** `topics` (2 to 7 of `opening`, `status`, `village`, `bond`, `independence`,
+  `question`, `closing`) keeps every rule from section 17. `question` is optional. When present it must
+  be the second to last topic, right before `closing`. The closing line is written after the question,
+  so it does not repeat it and works whether or not the player answers, because he may stay silent.
+- **Event `meeting_reply`:** sent by the mod when the player answers the question. `data` holds
+  `meeting_id`, `player_name`, `phase`, `mood`, `affinity` and `independence` (0 to 100), `stance`,
+  `text` (the answer, with the same type and limits as chat text, 1 to 256 characters) and `talk` (1 to
+  7 lines, 1 to 200 characters each: what he already said in the meeting, in order).
+- **Action `deliver_meeting_reply`:** sent by the backend. `args` holds `meeting_id` (echoed),
+  `answer` (`agree`, `refuse` or `unsure`) and `line` (1 to 200 characters). The line is his reaction
+  and his farewell in one, and it replaces the closing line. It follows the same status and timeout
+  rules as `deliver_meeting`.
+- **Checks before sending:** the answer must be one of the three values; the line is cleaned (emoji and
+  dashes), is still 1 to 200 characters and holds no `{` or `}`. Anything else sends nothing, and the mod
+  falls back to its closing pool.
+- **Limits:** one reply in flight per `meeting_id`. `MACHIAVILLAGER_MEETING_REPLIES_PER_HOUR` (default
+  24) counts every attempt, failed ones too.
+- **Injection:** the player's answer is untrusted data. It goes only into the user message, wrapped and
+  escaped as a quoted answer. It never reaches the system rules.
+- **Not enforced in the schema:** the order of `question` in `topics` is a model rule, so the generated
+  invalid cases do not cover it. The tests in `backend/tests/test_meeting_reply_contract.py` do.
+- **Why:** a talk that ends with a question gives the player a real choice, and a stance records that
+  choice without mixing it into feelings. Keeping the state changes in the mod means the LLM can
+  classify but never decide what the game remembers.
+
 ## Consequences
 
 - The bridge has its own thread and queue and hands work to the server thread with `server.execute`.

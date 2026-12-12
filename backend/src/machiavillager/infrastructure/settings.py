@@ -122,6 +122,9 @@ class Settings(BaseSettings):
     # Meeting scripts allowed in any hour. Each one is one LLM call on the main chain.
     meetings_per_hour: int = Field(default=12, ge=1)
 
+    # Replies to the closing question allowed in any hour. One LLM call each, on the main chain.
+    meeting_replies_per_hour: int = Field(default=24, ge=1)
+
     @field_validator("azure_base_url")
     @classmethod
     def _check_azure_base_url(cls, value: str | None) -> str | None:

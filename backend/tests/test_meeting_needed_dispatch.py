@@ -67,6 +67,7 @@ def _meeting_event() -> MeetingNeededEvent:
             mood="calm",
             affinity=62,
             independence=40,
+            stance="undecided",
             topics=["opening", "closing"],
         ),
     )

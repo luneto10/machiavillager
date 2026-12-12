@@ -29,6 +29,8 @@ public final class AgendaLines {
     private static final String BOND_COLD_LINE = "We need to talk about your attitude. Later. In writing.";
     private static final String INDEPENDENCE_LINE =
             "I've been doing things on my own lately. I don't need a babysitter.";
+    // Fixed text only: the question has no pool, so this is what the player hears in every case.
+    private static final String QUESTION_LINE = "Will you stand with me, or against me?";
     private static final Barks CLOSING_LINES = new Barks(
             "That's all. You may go. For now.",
             "Meeting adjourned. Tell no one.");
@@ -80,6 +82,7 @@ public final class AgendaLines {
             case VILLAGE -> villageLine(village);
             case BOND -> affinity >= SummonAgenda.CLOSE_BOND_AFFINITY ? BOND_CLOSE_LINE : BOND_COLD_LINE;
             case INDEPENDENCE -> INDEPENDENCE_LINE;
+            case QUESTION -> QUESTION_LINE;
             case CLOSING -> CLOSING_LINES.pick(ThreadLocalRandom.current());
         };
     }

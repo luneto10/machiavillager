@@ -14,6 +14,7 @@ from starlette.datastructures import State
 from machiavillager.api.bridge.ids import new_request_id
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
+from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.handle_player_chat import HandlePlayerChat, reply_action
 from machiavillager.application.ports import BridgeUnavailable, GameBridge
 from machiavillager.domain.protocol import (
@@ -23,6 +24,7 @@ from machiavillager.domain.protocol import (
     DevModelEvent,
     LinesNeededEvent,
     MeetingNeededEvent,
+    MeetingReplyEvent,
     ModEvent,
     PlayerChatEvent,
     SpeakAction,
@@ -58,6 +60,13 @@ async def handle_event(event: ModEvent, app_state: State) -> None:
         logger.info("meeting_needed event_id=%s topics=%d", event.event_id, len(event.data.topics))
         if app_state.handle_meeting_needed is not None:
             _spawn(_deliver_meeting(app_state.handle_meeting_needed, event))
+        return
+
+    # A reply to the closing question is written in the background too, as the talk is.
+    if isinstance(event, MeetingReplyEvent):
+        logger.info("meeting_reply event_id=%s talk=%d", event.event_id, len(event.data.talk))
+        if app_state.handle_meeting_reply is not None:
+            _spawn(_deliver_meeting_reply(app_state.handle_meeting_reply, event))
         return
 
     # Ids and the address only: the chat text itself is never logged at INFO.
@@ -116,6 +125,14 @@ async def _deliver_meeting(handler: HandleMeetingNeeded, event: MeetingNeededEve
     except Exception as error:
         # Only the type name, as for chat: the error text can hold player words or provider details.
         logger.warning("meeting script failed: %s", type(error).__name__)
+
+
+async def _deliver_meeting_reply(handler: HandleMeetingReply, event: MeetingReplyEvent) -> None:
+    try:
+        await handler(event)
+    except Exception as error:
+        # Only the type name: the error text can hold player words or provider details.
+        logger.warning("meeting reply failed: %s", type(error).__name__)
 
 
 def echo_action(event: PlayerChatEvent) -> SpeakAction:

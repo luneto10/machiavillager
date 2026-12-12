@@ -61,6 +61,16 @@ public final class SpeechQueue {
         pending.clear();
     }
 
+    /** Lines not yet said. */
+    public int remaining() {
+        return pending.size();
+    }
+
+    /** True while the line on screen still has reading time left. */
+    public boolean reading() {
+        return waitTicks > 0;
+    }
+
     /** Lines said so far. */
     public int spoken() {
         return spoken;

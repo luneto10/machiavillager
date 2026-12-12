@@ -12,6 +12,7 @@ from machiavillager.domain.protocol.common import (
     NpcBand,
     NpcMood,
     NpcPhase,
+    Stance,
 )
 
 # Each band is (highest value it covers, words). Checked in order; together they cover 0..100.
@@ -88,6 +89,12 @@ DIMENSION_NAMES: Final[dict[str, str]] = {
     "minecraft:the_nether": "the Nether",
     "minecraft:the_end": "the End",
 }
+# Where the player stands on his plan, in words. The model never sees the stance as a value.
+STANCE_WORDS: Final[dict[Stance, str]] = {
+    "undecided": "has not decided",
+    "ally": "is with him",
+    "dissident": "refused him",
+}
 # What he does if the speaker asks him to come. The mod decided it; the model only says it.
 COME_RULES: Final[dict[ComeAnswer, str]] = {
     "comes": "you go to them: agree in your own words and set come to true",
@@ -133,6 +140,24 @@ def band_for_affinity(value: int) -> NpcBand:
         if value <= upper_bound:
             return band
     raise AssertionError("bands do not cover the score range")
+
+
+def secrecy_band(affinity: int, stance: Stance | None) -> NpcBand:
+    """The band whose secrecy rule applies: an ally hears the plan, a dissident hears none of it."""
+
+    # The stance decides only when it is known and not undecided; otherwise feelings decide.
+    if stance == "ally":
+        return "adored"
+    if stance == "dissident":
+        return "despised"
+    return band_for_affinity(affinity)
+
+
+def stance_words(stance: Stance) -> str:
+    """Tell where the player stands on his plan, in words."""
+
+    # The mapping covers every Stance value; a missing key means the contract grew first.
+    return STANCE_WORDS[stance]
 
 
 def register_words(value: int) -> str:

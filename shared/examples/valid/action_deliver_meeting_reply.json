@@ -1,0 +1,1 @@
+{"v": 1, "type": "action", "request_id": "act_01HZX8K2N7", "action": "deliver_meeting_reply", "args": {"meeting_id": "meet_01HZX8K2N6", "answer": "agree", "line": "Good. Then keep up, and do not be late."}, "timeout_ms": 30000}

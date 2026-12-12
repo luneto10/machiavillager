@@ -11,9 +11,10 @@ from machiavillager.domain.npc_state import (
     mood_words,
     phase_words,
     register_words,
+    stance_words,
 )
 from machiavillager.domain.protocol import NpcSnapshot
-from machiavillager.domain.protocol.common import ChatAddress
+from machiavillager.domain.protocol.common import ChatAddress, Stance
 
 # Fixed rules are privileged: the persona and the players can never override them.
 PHASE_HEADING_PREFIX: Final = "## Phase: "
@@ -134,6 +135,7 @@ def build_prompt(
     *,
     profanity: ProfanityLevel = "mild",
     addressed: ChatAddress = "name",
+    stance: Stance | None = None,
 ) -> list[PromptMessage]:
     """Assemble rules, persona, profanity, state and dialogue, in reading order."""
 
@@ -146,7 +148,7 @@ def build_prompt(
         PromptMessage("system", FIXED_RULES),
         PromptMessage("system", persona_for_phase(persona, phase)),
         PromptMessage("system", PROFANITY_RULES[profanity]),
-        PromptMessage("system", _state_block(speaker, npc, addressed)),
+        PromptMessage("system", _state_block(speaker, npc, addressed, stance)),
     ]
 
     # Dialogue keeps its original order, so the model reads the thread as it happened.
@@ -158,7 +160,9 @@ def build_prompt(
     return messages
 
 
-def _state_block(speaker: str, npc: NpcSnapshot | None, addressed: ChatAddress) -> str:
+def _state_block(
+    speaker: str, npc: NpcSnapshot | None, addressed: ChatAddress, stance: Stance | None
+) -> str:
     """Describe his state in words for the system prompt."""
 
     # Overheard speech adds the silence rule and private chat says it is private; the rest add none.
@@ -166,9 +170,12 @@ def _state_block(speaker: str, npc: NpcSnapshot | None, addressed: ChatAddress) 
     if addressed == "private":
         overheard = [PRIVATE_LINE]
 
+    # The stance is said only when the mod sent it; otherwise the plan is not mentioned.
+    plan = [f"Toward his plan: {stance_words(stance)}"] if stance is not None else []
+
     # Without game state the model is told to stay vague, instead of inventing numbers.
     if npc is None:
-        return "\n".join(["Game state unknown right now; stay vague about it.", *overheard])
+        return "\n".join(["Game state unknown right now; stay vague about it.", *plan, *overheard])
 
     # Names are listed as they are; "nobody" keeps the line present when no one is near.
     nearby = ", ".join(npc.nearby_players) or "nobody"
@@ -178,6 +185,7 @@ def _state_block(speaker: str, npc: NpcSnapshot | None, addressed: ChatAddress) 
             f"Mood: {mood_words(npc.mood)}",
             f"With {speaker}: {affinity_words(npc.affinity)}",
             f"How to treat {speaker}: {register_words(npc.affinity)}",
+            *plan,
             f"Independence: {independence_words(npc.independence)}",
             f"Nearby: {nearby}",
             f"Where you are: {dimension_words(npc.dimension)}",

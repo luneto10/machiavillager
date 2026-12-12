@@ -1,8 +1,10 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import java.util.ArrayList;
 import java.util.List;
@@ -80,15 +82,28 @@ class ProtocolRecordsTest {
     }
 
     @Test
-    void meetingNeeded_talkHasTwoToSixDistinctTopics() {
+    void meetingNeeded_talkHasTwoToSevenDistinctTopics() {
         assertThrows(IllegalArgumentException.class, () -> meeting(List.of(Topic.OPENING), null));
         assertThrows(IllegalArgumentException.class,
                 () -> meeting(List.of(Topic.OPENING, Topic.STATUS, Topic.STATUS, Topic.CLOSING), null));
+        assertThrows(IllegalArgumentException.class, () -> meeting(List.of(Topic.OPENING, Topic.STATUS,
+                Topic.VILLAGE, Topic.BOND, Topic.INDEPENDENCE, Topic.STATUS, Topic.CLOSING), null));
+    }
+
+    @Test
+    void meetingNeeded_questionIsAllowedSecondToLast() {
+        assertDoesNotThrow(() -> meeting(List.of(Topic.OPENING, Topic.STATUS, Topic.QUESTION, Topic.CLOSING), null));
+    }
+
+    @Test
+    void meetingNeeded_questionIsRefusedAnywhereElse() {
+        assertThrows(IllegalArgumentException.class,
+                () -> meeting(List.of(Topic.OPENING, Topic.QUESTION, Topic.STATUS, Topic.CLOSING), null));
     }
 
     private static MeetingNeededEvent meeting(List<Topic> topics, MeetingVillage village) {
         return new MeetingNeededEvent("evt_0123456789abcdef", Instant.EPOCH, "meet_0123456789abcdef", "Luciano",
-                "seeds", "calm", 50, 0, topics, village);
+                "seeds", "calm", 50, 0, Stance.UNDECIDED, topics, village);
     }
 
     @Test
