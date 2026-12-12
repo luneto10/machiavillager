@@ -163,14 +163,22 @@
     },
     "DeliverLinesArgs": {
       "additionalProperties": false,
-      "description": "Arguments for deliver_lines: one key (kind, phase, mood) and a batch of lines for it.",
+      "description": "Arguments for deliver_lines: one key (kind, phase, mood, band) and its batch of lines.",
       "properties": {
         "kind": {
-          "description": "Which kind of line the batch is for: \"bark\", \"hint\" or \"mutter\". Set from the lines_needed event this answers. Example: \"hint\".",
+          "description": "Which kind of line the batch is for, e.g. \"bark\", \"hint\" or \"hurt\". Set from the lines_needed event this answers. Example: \"hint\".",
           "enum": [
             "bark",
             "hint",
-            "mutter"
+            "mutter",
+            "hurt",
+            "teleport",
+            "meeting_opening",
+            "meeting_status",
+            "meeting_village",
+            "meeting_bond",
+            "meeting_independence",
+            "meeting_closing"
           ],
           "title": "Kind",
           "type": "string"
@@ -195,6 +203,18 @@
             "irritated"
           ],
           "title": "Mood",
+          "type": "string"
+        },
+        "band": {
+          "description": "How he feels about the player, as an affinity band, for the kinds that carry one. Set from the lines_needed event. Omitted for bark, hint and mutter. Example: \"despised\".",
+          "enum": [
+            "despised",
+            "distrusted",
+            "neutral",
+            "liked",
+            "adored"
+          ],
+          "title": "Band",
           "type": "string"
         },
         "lines": {
@@ -482,11 +502,19 @@
       "description": "Payload for lines_needed: the mod asks for a batch of lines for one key.",
       "properties": {
         "kind": {
-          "description": "Which kind of line the batch is for: \"bark\", \"hint\" or \"mutter\". Set by the mod. Example: \"hint\".",
+          "description": "Which kind of line the batch is for, e.g. \"bark\", \"hint\" or \"hurt\". Set by the mod. Example: \"hint\".",
           "enum": [
             "bark",
             "hint",
-            "mutter"
+            "mutter",
+            "hurt",
+            "teleport",
+            "meeting_opening",
+            "meeting_status",
+            "meeting_village",
+            "meeting_bond",
+            "meeting_independence",
+            "meeting_closing"
           ],
           "title": "Kind",
           "type": "string"
@@ -511,6 +539,18 @@
             "irritated"
           ],
           "title": "Mood",
+          "type": "string"
+        },
+        "band": {
+          "description": "How he feels about the player, as an affinity band, for the kinds that carry one. Set by the mod. Omitted for bark, hint and mutter. Example: \"despised\".",
+          "enum": [
+            "despised",
+            "distrusted",
+            "neutral",
+            "liked",
+            "adored"
+          ],
+          "title": "Band",
           "type": "string"
         }
       },

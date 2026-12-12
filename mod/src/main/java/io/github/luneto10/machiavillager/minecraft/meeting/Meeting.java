@@ -1,16 +1,20 @@
 package io.github.luneto10.machiavillager.minecraft.meeting;
 
 import io.github.luneto10.machiavillager.Machiavillager;
+import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.SummonBlocker;
+import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.meeting.Briefing;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingRules;
 import io.github.luneto10.machiavillager.domain.meeting.SummonAgenda;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
+import io.github.luneto10.machiavillager.domain.meeting.TopicLineKind;
 import io.github.luneto10.machiavillager.domain.speech.SpeechQueue;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticePayload;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticeStyle;
+import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.notice.Notices;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
 import io.github.luneto10.machiavillager.minecraft.npc.SafeTeleport;
@@ -45,6 +49,8 @@ public final class Meeting {
     private enum State { WARNING, MEETING }
 
     private final UUID target;
+    // His mood when the summons began; the agenda lines are said in it.
+    private final Mood mood;
     private State state = State.WARNING;
     // Ticks spent in the current state; reset whenever the state changes.
     private int ticksInState;
@@ -55,13 +61,14 @@ public final class Meeting {
     // Set when he pulls the player; null during the warning, while the player has not moved yet.
     private ReturnPoint returnPoint;
 
-    private Meeting(UUID target) {
+    private Meeting(UUID target, Mood mood) {
         this.target = target;
+        this.mood = mood;
     }
 
-    /** A new meeting with this player. Nothing happens until the first tick. */
-    public static Meeting start(UUID target) {
-        return new Meeting(Objects.requireNonNull(target, "target"));
+    /** A new meeting with this player, in this mood. Nothing happens until the first tick. */
+    public static Meeting start(UUID target, Mood mood) {
+        return new Meeting(Objects.requireNonNull(target, "target"), Objects.requireNonNull(mood, "mood"));
     }
 
     /** The player this meeting is about. */
@@ -192,8 +199,16 @@ public final class Meeting {
         // The domain decides which topics come up; the text layer only words them.
         List<Topic> topics = SummonAgenda.build(
                 new Briefing(phase, village.isPresent(), affinity, independence));
+        // Each topic may speak a pooled line in his band of the affinity; a pool that is not ready leaves the text.
+        AffinityBand band = AffinityBand.of(affinity);
         queue = new SpeechQueue(AgendaLines.render(
-                topics, player.getPlainTextName(), phase, village, affinity));
+                topics,
+                player.getPlainTextName(),
+                phase,
+                village,
+                affinity,
+                topic -> BridgeLifecycle.lines().flatMap(lines -> lines.takeScripted(
+                        TopicLineKind.of(topic), phase, mood, band))));
     }
 
     private boolean tickMeeting(PathfinderMob npc, ServerPlayer player, StoryData data) {

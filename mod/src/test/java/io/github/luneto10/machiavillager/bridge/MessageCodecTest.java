@@ -2,6 +2,8 @@ package io.github.luneto10.machiavillager.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -253,9 +255,58 @@ class MessageCodecTest {
     @Test
     void encode_writesLinesNeededInTheExampleShape() {
         LinesNeededEvent event = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                "hint", "seeds", "bored");
+                "hint", "seeds", "bored", null);
 
         assertEquals(JsonParser.parseString(LINES_NEEDED), JsonParser.parseString(MessageCodec.encode(event)));
+    }
+
+    // The banded examples as the shared folder writes them: a hurt, and a deliver_lines for the same key.
+    private static final String BANDED_LINES_NEEDED =
+            "{\"v\":1,\"type\":\"event\",\"event_id\":\"evt_01HZX8K2M9\",\"event\":\"lines_needed\","
+                    + "\"occurred_at\":\"2026-10-18T12:00:00Z\",\"data\":{\"kind\":\"hurt\",\"phase\":\"seeds\","
+                    + "\"mood\":\"irritated\",\"band\":\"despised\"}}";
+    private static final String BANDED_DELIVER_LINES =
+            "{\"v\":1,\"type\":\"action\",\"request_id\":\"act_01HZX8K2M9\",\"action\":\"deliver_lines\","
+                    + "\"args\":{\"kind\":\"hurt\",\"phase\":\"seeds\",\"mood\":\"irritated\",\"band\":\"despised\","
+                    + "\"lines\":[\"{player}, that hurt, you pile of gravel!\"]},\"timeout_ms\":30000}";
+
+    @Test
+    void decode_readsBandOnLinesNeededEvent() {
+        LinesNeededEvent event = (LinesNeededEvent) MessageCodec.decode(BANDED_LINES_NEEDED);
+
+        assertEquals("despised", event.band());
+    }
+
+    @Test
+    void encode_writesBandOnLinesNeededWhenThereIsOne() {
+        LinesNeededEvent event = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "hurt", "seeds", "irritated", "despised");
+
+        assertEquals(JsonParser.parseString(BANDED_LINES_NEEDED), JsonParser.parseString(MessageCodec.encode(event)));
+    }
+
+    @Test
+    void encode_omitsBandOnLinesNeededWhenThereIsNone() {
+        LinesNeededEvent event = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "hint", "seeds", "bored", null);
+
+        assertFalse(MessageCodec.encode(event).contains("band"));
+    }
+
+    @Test
+    void decode_readsBandOnDeliverLines_andEncodeRoundTripsIt() {
+        DeliverLinesAction deliver = (DeliverLinesAction) MessageCodec.decode(BANDED_DELIVER_LINES);
+
+        assertEquals("despised", deliver.band());
+        assertEquals(JsonParser.parseString(BANDED_DELIVER_LINES), JsonParser.parseString(MessageCodec.encode(deliver)));
+    }
+
+    @Test
+    void decode_deliverLinesWithoutBand_hasNullBand_andEncodeOmitsIt() {
+        DeliverLinesAction deliver = (DeliverLinesAction) MessageCodec.decode(DELIVER_LINES);
+
+        assertNull(deliver.band());
+        assertFalse(MessageCodec.encode(deliver).contains("band"));
     }
 
     // Both suggestion examples as the backend writes them: a loss of affinity, then a gain.

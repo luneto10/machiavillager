@@ -1,0 +1,1 @@
+{"v": 1, "type": "action", "request_id": "act_01HZX8K2M9", "action": "deliver_lines", "args": {"kind": "hurt", "phase": "seeds", "mood": "irritated", "band": "despised", "lines": ["{player}, that hurt, you pile of gravel!", "Ow! Watch where you swing, {player}."]}, "timeout_ms": 30000}

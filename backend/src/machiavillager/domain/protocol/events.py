@@ -24,6 +24,7 @@ from machiavillager.domain.protocol.common import (
     EventId,
     LineKind,
     ModelName,
+    NpcBand,
     NpcMood,
     NpcPhase,
     PlayerName,
@@ -234,7 +235,7 @@ class LinesNeededData(ClosedModel):
     # The three fields name one pool; the backend answers with lines for exactly this key.
     kind: LineKind = Field(
         description=(
-            'Which kind of line the batch is for: "bark", "hint" or "mutter". Set by the mod. '
+            'Which kind of line the batch is for, e.g. "bark", "hint" or "hurt". Set by the mod. '
             'Example: "hint".'
         )
     )
@@ -247,6 +248,15 @@ class LinesNeededData(ClosedModel):
     mood: NpcMood = Field(
         description=('How he feels for this batch. Set by the mod, lowercased. Example: "bored".')
     )
+    # Not Optional on purpose: explicit null is rejected, and the default None applies when absent.
+    # Only the kinds said with an affinity band carry it; the mod leaves it out for the other kinds.
+    band: NpcBand = Field(
+        default=None,
+        description=(
+            "How he feels about the player, as an affinity band, for the kinds that carry one. "
+            'Set by the mod. Omitted for bark, hint and mutter. Example: "despised".'
+        ),
+    )  # type: ignore[assignment]
 
 
 class LinesNeededEvent(EnvelopeModel):

@@ -8,9 +8,10 @@ import java.util.Objects;
  * mod does not fill them here.
  *
  * @param requestId the action id the status messages will reference
- * @param kind the line kind on the wire: bark, hint or mutter
+ * @param kind the line kind on the wire, such as bark or hurt
  * @param phase the story phase on the wire
  * @param mood the mood on the wire
+ * @param band the affinity band on the wire, or null when absent
  * @param lines the lines, one to thirty; copied so the caller cannot change them later
  * @param timeoutMs how long the mod may take before giving up
  */
@@ -19,6 +20,7 @@ public record DeliverLinesAction(
         String kind,
         String phase,
         String mood,
+        String band,
         List<String> lines,
         int timeoutMs) implements BridgeMessage {
 

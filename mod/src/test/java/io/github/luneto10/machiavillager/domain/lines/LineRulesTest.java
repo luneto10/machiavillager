@@ -73,4 +73,39 @@ class LineRulesTest {
     void fill_doesNotRefillAPlayerNameThatLooksLikeAPlaceholder() {
         assertEquals("hi {x}", LineRules.fill("hi {player}", "{x}", 1, 2));
     }
+
+    @Test
+    void hurt_acceptsAtMostOnePlayer_andRefusesCoordinates() {
+        assertTrue(LineRules.isValidLine(LineKind.HURT, "{player}, that hurt!"));
+        assertTrue(LineRules.isValidLine(LineKind.HURT, "Ow, watch it."));
+        assertFalse(LineRules.isValidLine(LineKind.HURT, "{player} and {player}, stop!"));
+        assertFalse(LineRules.isValidLine(LineKind.HURT, "{x}, that hurt!"));
+    }
+
+    @Test
+    void meetingOpening_needsPlayer_andRefusesCoordinates() {
+        assertTrue(LineRules.isValidLine(LineKind.MEETING_OPENING, "{player}, sit."));
+        assertFalse(LineRules.isValidLine(LineKind.MEETING_OPENING, "Sit down."));
+        assertFalse(LineRules.isValidLine(LineKind.MEETING_OPENING, "{player} at {z}"));
+    }
+
+    @Test
+    void meetingVillage_needsBothCoordinates() {
+        assertTrue(LineRules.isValidLine(LineKind.MEETING_VILLAGE, "The village at {x}, {z}."));
+        assertTrue(LineRules.isValidLine(LineKind.MEETING_VILLAGE, "{player}: the village at {x}, {z}."));
+        assertFalse(LineRules.isValidLine(LineKind.MEETING_VILLAGE, "The village at {x}."));
+    }
+
+    @Test
+    void teleportAndPlainMeetingKinds_refuseEveryBrace() {
+        for (LineKind kind : List.of(
+                LineKind.TELEPORT,
+                LineKind.MEETING_STATUS,
+                LineKind.MEETING_BOND,
+                LineKind.MEETING_INDEPENDENCE,
+                LineKind.MEETING_CLOSING)) {
+            assertTrue(LineRules.isValidLine(kind, "Plain words."), kind.toString());
+            assertFalse(LineRules.isValidLine(kind, "{player} wait!"), kind.toString());
+        }
+    }
 }

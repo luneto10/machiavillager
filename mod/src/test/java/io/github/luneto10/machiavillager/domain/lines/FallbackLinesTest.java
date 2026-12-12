@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 
 class FallbackLinesTest {
     private static final int DRAWS = 200;
+    // The kinds that have English fallbacks; the newer kinds stay silent while the backend is down.
+    private static final List<LineKind> OLD_KINDS = List.of(LineKind.BARK, LineKind.HINT, LineKind.MUTTER);
     // Words that would make the early, friendly chatter sound like his scheming.
     private static final List<String> SCHEMING_WORDS =
             List.of("emerald", "empire", "ambition", "crown", "power", "rule");
@@ -20,7 +22,7 @@ class FallbackLinesTest {
     @Test
     void everyFallbackLine_passesTheRulesOfItsKind_forEveryPhase() {
         Random random = new Random(7);
-        for (LineKind kind : LineKind.values()) {
+        for (LineKind kind : OLD_KINDS) {
             for (Phase phase : Phase.values()) {
                 for (int i = 0; i < DRAWS; i++) {
                     Optional<String> line = FallbackLines.pick(kind, phase, random);
@@ -34,7 +36,7 @@ class FallbackLinesTest {
     @Test
     void everyAvailableKey_hasAtLeastTwoDistinctLines() {
         Random random = new Random(7);
-        for (LineKind kind : LineKind.values()) {
+        for (LineKind kind : OLD_KINDS) {
             for (Phase phase : Phase.values()) {
                 Set<String> seen = new HashSet<>();
                 for (int i = 0; i < DRAWS; i++) {
@@ -64,5 +66,17 @@ class FallbackLinesTest {
     @Test
     void partnerHint_isEmpty() {
         assertTrue(FallbackLines.pick(LineKind.HINT, Phase.PARTNER, new Random(7)).isEmpty());
+    }
+
+    @Test
+    void newerKinds_haveNoFallback_soTheyStaySilentWhileTheBackendIsDown() {
+        Random random = new Random(7);
+        for (LineKind kind : LineKind.values()) {
+            if (!OLD_KINDS.contains(kind)) {
+                for (Phase phase : Phase.values()) {
+                    assertTrue(FallbackLines.pick(kind, phase, random).isEmpty(), kind + " " + phase);
+                }
+            }
+        }
     }
 }

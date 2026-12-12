@@ -111,10 +111,10 @@ class Settings(BaseSettings):
     lines_batch_size: int = Field(default=15, ge=1, le=MAX_BATCH_LINES)
 
     # Batch calls allowed in any hour, so a busy server cannot drain the provider budget.
-    lines_batches_per_hour: int = Field(default=6, ge=1)
+    lines_batches_per_hour: int = Field(default=30, ge=1)
 
     # A key that got a batch is not asked again for this long.
-    lines_refresh_seconds: int = Field(default=1200, ge=1)
+    lines_refresh_seconds: int = Field(default=300, ge=1)
 
     # A key whose last batch produced nothing is retried after this shorter wait.
     lines_retry_seconds: int = Field(default=120, ge=1)

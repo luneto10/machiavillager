@@ -13,7 +13,7 @@ class LineKeyTest {
 
     @Test
     void id_isLowercaseKindPhaseMood_andRoundTrips() {
-        LineKey key = new LineKey(LineKind.HINT, Phase.SEEDS, Mood.BORED);
+        LineKey key = new LineKey(LineKind.HINT, Phase.SEEDS, Mood.BORED, AffinityBand.NONE);
 
         assertEquals("hint:seeds:bored", key.id());
         assertEquals(Optional.of(key), LineKey.fromId(key.id()));
@@ -40,6 +40,28 @@ class LineKeyTest {
 
     @Test
     void constructor_refusesNullPart() {
-        assertThrows(NullPointerException.class, () -> new LineKey(null, Phase.PARTNER, Mood.CALM));
+        assertThrows(NullPointerException.class, () -> new LineKey(null, Phase.PARTNER, Mood.CALM, AffinityBand.NONE));
+    }
+
+    @Test
+    void oldThreePartIds_stillLoad_withNoBand() {
+        assertEquals(
+                Optional.of(new LineKey(LineKind.HINT, Phase.SEEDS, Mood.BORED, AffinityBand.NONE)),
+                LineKey.fromId("hint:seeds:bored"));
+    }
+
+    @Test
+    void bandedKey_idHasFourParts_andRoundTrips() {
+        LineKey key = new LineKey(LineKind.HURT, Phase.SEEDS, Mood.CALM, AffinityBand.DESPISED);
+
+        assertEquals("hurt:seeds:calm:despised", key.id());
+        assertEquals(Optional.of(key), LineKey.fromId(key.id()));
+    }
+
+    @Test
+    void fromId_refusesUnknownBand_andNoneAsAWireName() {
+        assertTrue(LineKey.fromId("hurt:seeds:calm:cheerful").isEmpty());
+        assertTrue(LineKey.fromId("hurt:seeds:calm:none").isEmpty());
+        assertTrue(LineKey.fromId("hurt:seeds:calm:").isEmpty());
     }
 }

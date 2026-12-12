@@ -11,6 +11,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Situation;
 import io.github.luneto10.machiavillager.domain.behavior.SummonBlocker;
 import io.github.luneto10.machiavillager.domain.behavior.TeleportPolicy;
+import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.lines.LineRules;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingRules;
@@ -176,16 +177,48 @@ public final class NpcBrain {
                 "Machiavillager independence {} -> {} ({})", before, after, playersNear ? "company" : "alone");
     }
 
-    /** Being hit lowers his affinity for the attacker and raises his independence, within rate limits. */
-    public void onHurtBy(ServerLevel level, UUID attacker) {
+    /**
+     * Being hit lowers his affinity for the attacker and raises his independence, within rate limits. He answers
+     * every hit with a hurt line, whether or not the affinity dropped, at most once per speech cooldown per attacker.
+     * The band is read after the hit is applied. A pool with no line yet is waited for, not skipped.
+     */
+    public void onHurtBy(PathfinderMob npc, ServerLevel level, Player attacker) {
+        UUID attackerId = attacker.getUUID();
+        long now = level.getGameTime();
+        // Asked before the hit is applied, so the speech cooldown is its own and never depends on the affinity loss.
+        boolean mayReact = hitReaction.mayReact(attackerId, now);
         StoryData data = StoryData.get(level.getServer());
-        data.setRelationships(hitReaction.apply(data.relationships(), attacker, level.getGameTime()));
+        data.setRelationships(hitReaction.apply(data.relationships(), attackerId, now));
         Relationships after = data.relationships();
+        int affinityAfter = after.affinityOf(attackerId);
         Machiavillager.LOGGER.info(
                 "Machiavillager was hit by {}: affinity {}, independence {}",
-                attacker,
-                after.affinityOf(attacker),
+                attackerId,
+                affinityAfter,
                 after.independence());
+        if (mayReact) {
+            sayHurt(npc, level, attacker, affinityAfter);
+        }
+    }
+
+    // A scripted reaction: an empty pool waits for its batch; the waiter drops out silently if he is gone by then.
+    private void sayHurt(PathfinderMob npc, ServerLevel level, Player attacker, int affinity) {
+        String name = attacker.getName().getString();
+        BridgeLifecycle.lines().ifPresent(lines -> lines.takeScriptedOrWait(
+                LineKind.HURT, currentPhase(level), mood, AffinityBand.of(affinity), template -> {
+                    // Checked again here: the batch may arrive after he died or was removed.
+                    if (npc.isAlive() && !npc.isRemoved()) {
+                        NpcSpeech.say(npc, LineRules.fill(template, name, 0, 0));
+                    }
+                }));
+    }
+
+    /** The scripted catch-up line for this player, in his band of the affinity. Empty while the pool is not ready. */
+    public Optional<String> catchUpLine(ServerLevel level, Player player) {
+        int affinity = StoryData.get(level.getServer()).relationships().affinityOf(player.getUUID());
+        return BridgeLifecycle.lines()
+                .flatMap(lines -> lines.takeScripted(
+                        LineKind.TELEPORT, currentPhase(level), mood, AffinityBand.of(affinity)));
     }
 
     private void decide(PathfinderMob npc, ServerLevel level) {
@@ -349,7 +382,7 @@ public final class NpcBrain {
         }
 
         // The cooldown is marked when the meeting ends, depending on whether he really pulled the player.
-        meeting = Meeting.start(target);
+        meeting = Meeting.start(target, mood);
         Machiavillager.LOGGER.info("Machiavillager summons {}", nameOf(target, level));
     }
 
@@ -437,7 +470,7 @@ public final class NpcBrain {
         if (listener == null || lines.isEmpty()) {
             return;
         }
-        lines.get().take(LineKind.BARK, currentPhase(level), mood, forced).ifPresent(template ->
+        lines.get().take(LineKind.BARK, currentPhase(level), mood, AffinityBand.NONE, forced).ifPresent(template ->
                 NpcSpeech.say(npc, LineRules.fill(template, listener.getPlainTextName(), 0, 0)));
     }
 
@@ -460,7 +493,7 @@ public final class NpcBrain {
         }
 
         // Taken only once a village is known, so a line is never used up on a hint that cannot name one.
-        lines.get().take(LineKind.HINT, currentPhase(level), mood, forced).ifPresent(template -> {
+        lines.get().take(LineKind.HINT, currentPhase(level), mood, AffinityBand.NONE, forced).ifPresent(template -> {
             BlockPos at = village.get();
             NpcSpeech.say(npc, LineRules.fill(template, listener.getPlainTextName(), at.getX(), at.getZ()));
         });
@@ -469,7 +502,7 @@ public final class NpcBrain {
     /** Mutters one line for the current story phase. Only players within whisper range overhear it. */
     private void mutter(PathfinderMob npc, ServerLevel level, boolean forced) {
         BridgeLifecycle.lines()
-                .flatMap(lines -> lines.take(LineKind.MUTTER, currentPhase(level), mood, forced))
+                .flatMap(lines -> lines.take(LineKind.MUTTER, currentPhase(level), mood, AffinityBand.NONE, forced))
                 .ifPresent(line -> NpcSpeech.whisper(npc, line));
     }
 

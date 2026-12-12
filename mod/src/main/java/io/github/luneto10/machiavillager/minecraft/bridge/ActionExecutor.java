@@ -10,6 +10,7 @@ import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
+import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.speech.SpeechQueue;
 import io.github.luneto10.machiavillager.domain.speech.SpeechRules;
@@ -130,17 +131,19 @@ public final class ActionExecutor {
     }
 
     /**
-     * A batch of lines from the backend for one kind, phase and mood. It is stored, never spoken here. Unknown
-     * spellings or too few valid lines are refused as invalid_lines. Server thread only.
+     * A batch of lines from the backend for one kind, phase, mood and band. It is stored, never spoken here.
+     * Unknown spellings, a band that does not match the kind, or too few valid lines are refused as invalid_lines.
+     * Server thread only.
      */
     public void deliverLines(DeliverLinesAction action) {
         String id = action.requestId();
         Optional<LineKind> kind = LineKind.fromWire(action.kind());
         Optional<Phase> phase = wireValue(Phase.class, action.phase());
         Optional<Mood> mood = wireValue(Mood.class, action.mood());
-        // Short-circuit on purpose: the values are read only once all three are known.
-        if (kind.isEmpty() || phase.isEmpty() || mood.isEmpty()
-                || !lines.deliver(kind.get(), phase.get(), mood.get(), action.lines())) {
+        Optional<AffinityBand> band = kind.flatMap(known -> bandFor(known, action.band()));
+        // Short-circuit on purpose: the values are read only once all of them are known.
+        if (kind.isEmpty() || phase.isEmpty() || mood.isEmpty() || band.isEmpty()
+                || !lines.deliver(kind.get(), phase.get(), mood.get(), band.get(), action.lines())) {
             reject(id, INVALID_LINES);
             return;
         }
@@ -267,6 +270,14 @@ public final class ActionExecutor {
     private boolean takeRateLimit() {
         long now = server.getTickCount();
         return unpromptedCooldown.map(cooldown -> cooldown.tryUse(now)).orElse(true);
+    }
+
+    // The band a batch is filed under. A kind with a band must name one; a kind without one must not name any.
+    private static Optional<AffinityBand> bandFor(LineKind kind, String wire) {
+        if (kind.usesBand() != (wire != null)) {
+            return Optional.empty();
+        }
+        return wire == null ? Optional.of(AffinityBand.NONE) : AffinityBand.fromWire(wire);
     }
 
     // The enum constant with this wire name (lowercase on the wire), or empty when there is none.

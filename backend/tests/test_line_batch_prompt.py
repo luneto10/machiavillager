@@ -2,9 +2,13 @@ import pytest
 
 from machiavillager.application.line_batch_prompt import (
     BATCH_USER_MESSAGE,
+    MEETING_CLARITY,
+    SECRECY_RULES,
+    WORLD_RULE,
     build_batch_prompt,
 )
 from machiavillager.application.prompt_builder import PROFANITY_RULES
+from machiavillager.domain.npc_state import affinity_words, register_words
 
 PERSONA = """\
 Shared intro about him.
@@ -25,6 +29,7 @@ def _build(
     language="pt-BR",
     profanity="mild",
     count=15,
+    band=None,
 ):
     return build_batch_prompt(
         PERSONA,
@@ -34,6 +39,7 @@ def _build(
         language=language,
         profanity=profanity,
         count=count,
+        band=band,
     )
 
 
@@ -189,3 +195,107 @@ def test_batch_rules_come_before_the_persona_and_the_profanity():
     assert system[0].startswith("Write 15 different lines")
     assert system[1].startswith("Shared intro about him.")
     assert system[2] == PROFANITY_RULES["mild"]
+
+
+@pytest.mark.parametrize("band", ["despised", "distrusted", "neutral", "liked", "adored"])
+def test_banded_kind_states_the_feeling_words_of_its_band(band):
+    value = {"despised": 10, "distrusted": 30, "neutral": 50, "liked": 70, "adored": 90}[band]
+    text = _system_text(_build(kind="hurt", band=band))
+
+    expected = f"How he feels about this player: {affinity_words(value)}. {register_words(value)}"
+    assert expected in text
+
+
+def test_despised_band_gets_the_rude_register_and_the_despise_words():
+    text = _system_text(_build(kind="meeting_bond", band="despised"))
+
+    assert "you despise them. Be openly rude to them" in text
+
+
+def test_bark_prompt_has_no_feeling_line():
+    assert "How he feels about this player" not in _system_text(_build(kind="bark"))
+
+
+@pytest.mark.parametrize(
+    ("kind", "rule"),
+    [
+        ("hurt", "The only brace allowed is {player}, at most once; write no other braces."),
+        ("teleport", "Write no braces at all."),
+        ("meeting_opening", "The only brace allowed is {player}; write no other braces."),
+        (
+            "meeting_village",
+            "The only braces allowed are {player}, {x} and {z}; write no other braces.",
+        ),
+        ("meeting_closing", "Write no braces at all."),
+    ],
+)
+def test_new_kinds_state_their_own_brace_rule(kind, rule):
+    assert rule in _system_text(_build(kind=kind))
+
+
+def test_meeting_village_needs_both_coordinates_on_every_line():
+    text = _system_text(_build(kind="meeting_village"))
+
+    assert "Include {x} and {z} in EVERY line" in text
+    assert "A line without {x} and {z} is wrong." in text
+
+
+@pytest.mark.parametrize("kind", ["meeting_status", "meeting_independence"])
+@pytest.mark.parametrize("band", ["despised", "distrusted", "neutral", "liked", "adored"])
+def test_plan_kinds_carry_the_secrecy_rule_of_their_band(kind, band):
+    text = _system_text(_build(kind=kind, band=band))
+
+    assert SECRECY_RULES[band] in text
+    assert "This secrecy rule wins over the kind rule above." in text
+
+
+@pytest.mark.parametrize("band", ["despised", "distrusted"])
+def test_he_reveals_nothing_to_someone_he_despises_or_distrusts(band):
+    text = _system_text(_build(kind="meeting_status", band=band))
+
+    assert "reveals nothing about his plans" in text
+
+
+@pytest.mark.parametrize(
+    "kind", ["bark", "hint", "mutter", "hurt", "teleport", "meeting_opening", "meeting_bond"]
+)
+def test_other_kinds_get_no_secrecy_rule(kind):
+    band = None if kind in ("bark", "hint", "mutter") else "despised"
+
+    assert "Secrecy:" not in _system_text(_build(kind=kind, band=band))
+
+
+def test_the_meeting_opening_says_he_called_the_meeting():
+    text = _system_text(_build(kind="meeting_opening", band="despised"))
+
+    assert "HE summoned" in text
+    assert "never write as if the player came to ask for something" in text
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "meeting_opening",
+        "meeting_status",
+        "meeting_village",
+        "meeting_bond",
+        "meeting_independence",
+        "meeting_closing",
+    ],
+)
+def test_every_meeting_kind_asks_for_plain_lines_that_stand_alone(kind):
+    assert MEETING_CLARITY in _system_text(_build(kind=kind, band="neutral"))
+
+
+@pytest.mark.parametrize("kind", ["bark", "hint", "mutter", "hurt", "teleport"])
+def test_the_other_kinds_get_no_meeting_clarity_rule(kind):
+    band = None if kind in ("bark", "hint", "mutter") else "neutral"
+
+    assert MEETING_CLARITY not in _system_text(_build(kind=kind, band=band))
+
+
+@pytest.mark.parametrize("kind", ["bark", "hurt", "teleport", "meeting_status", "mutter"])
+def test_no_kind_may_claim_weather_time_or_surroundings(kind):
+    band = None if kind in ("bark", "mutter") else "neutral"
+
+    assert WORLD_RULE in _system_text(_build(kind=kind, band=band))

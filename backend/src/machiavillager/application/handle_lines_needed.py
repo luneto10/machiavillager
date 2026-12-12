@@ -6,7 +6,7 @@ import time
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Final
+from typing import Any, Final
 
 from pydantic import ValidationError
 
@@ -21,7 +21,7 @@ from machiavillager.domain.protocol import (
     LinesNeededEvent,
     Succeeded,
 )
-from machiavillager.domain.protocol.common import NpcMood, NpcPhase
+from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +30,8 @@ HOUR_SECONDS: Final = 3600.0
 # A batch with fewer valid lines is not sent: a thin pool is not worth a delivery.
 MIN_VALID_LINES: Final = 5
 
-# The pool a batch is filed under: one kind, one phase and one mood.
-LineKey = tuple[LineKind, NpcPhase, NpcMood]
+# The pool a batch is filed under: one kind, one phase, one mood and the band, if the kind has one.
+LineKey = tuple[LineKind, NpcPhase, NpcMood, NpcBand | None]
 
 
 # Punctuation that may follow {player} directly when it is a call: "{player}, ..." or "...!".
@@ -85,6 +85,17 @@ def _is_fragment(line: str) -> bool:
     return stripped[:1].islower() and not any(p in stripped for p in PLACEHOLDERS)
 
 
+# The kinds that name nobody: they carry no braces, so no placeholder reaches the mod's speech.
+BRACELESS_KINDS: Final[tuple[LineKind, ...]] = (
+    "mutter",
+    "teleport",
+    "meeting_status",
+    "meeting_bond",
+    "meeting_independence",
+    "meeting_closing",
+)
+
+
 def fits_kind(kind: LineKind, line: str) -> bool:
     """Whether a line uses only the placeholders its kind allows, with {player} as an address."""
 
@@ -92,20 +103,47 @@ def fits_kind(kind: LineKind, line: str) -> bool:
     if not _is_whole_sentence(line):
         return False
 
-    # Bark and hint are spoken as whole sentences, so a lowercase start with no name is a fragment.
-    if kind in ("bark", "hint") and _is_fragment(line):
+    # Mutter is said to himself, so it may start lowercase; every other kind is spoken to someone.
+    if kind != "mutter" and _is_fragment(line):
         return False
 
     # A bark calls one player, so the village coordinates have no place in it.
     if kind == "bark":
         return "{x}" not in line and "{z}" not in line and _player_is_address(line)
 
-    # A mutter names nobody, so it carries no braces at all.
-    if kind == "mutter":
+    # A line that names nobody carries no braces at all.
+    if kind in BRACELESS_KINDS:
         return "{" not in line and "}" not in line
 
-    # A hint without its coordinates tells the player nothing useful.
+    # Hurt names him at most once; the meeting opening names him, as a greeting does.
+    if kind == "hurt":
+        return (
+            line.count("{player}") <= 1
+            and "{x}" not in line
+            and "{z}" not in line
+            and _player_is_address(line)
+        )
+    if kind == "meeting_opening":
+        return (
+            "{player}" in line
+            and "{x}" not in line
+            and "{z}" not in line
+            and _player_is_address(line)
+        )
+
+    # A hint, or a village he points out, without its coordinates tells the player nothing useful.
     return "{x}" in line and "{z}" in line and _player_is_address(line)
+
+
+def _batch_args(key: LineKey, lines: list[str]) -> DeliverLinesArgs:
+    """The deliver_lines args for one key and its lines. A kind with no band leaves the band out."""
+
+    kind, phase, mood, band = key
+    # The contract refuses an explicit null, so the band is set only when the kind has one.
+    fields: dict[str, Any] = {"kind": kind, "phase": phase, "mood": mood, "lines": lines}
+    if band is not None:
+        fields["band"] = band
+    return DeliverLinesArgs(**fields)
 
 
 @dataclass(frozen=True)
@@ -143,7 +181,7 @@ class HandleLinesNeeded:
         self._attempts: deque[float] = deque()
 
     async def __call__(self, event: LinesNeededEvent) -> None:
-        key: LineKey = (event.data.kind, event.data.phase, event.data.mood)
+        key: LineKey = (event.data.kind, event.data.phase, event.data.mood, event.data.band)
         now = self._clock()
 
         # Attempts older than an hour stop counting toward the cap before it is checked.
@@ -192,8 +230,8 @@ class HandleLinesNeeded:
     async def _deliver(self, key: LineKey) -> bool:
         """Write one batch and send it. True when the mod was sent lines."""
 
-        kind, phase, mood = key
-        raw = await self._writer.write_batch(kind, phase, mood)
+        kind, phase, mood, band = key
+        raw = await self._writer.write_batch(kind, phase, mood, band)
         lines = self._checked_lines(key, raw)
 
         # A thin batch counts as an empty attempt, so the short retry wait applies.
@@ -207,7 +245,7 @@ class HandleLinesNeeded:
             type="action",
             request_id=self._new_request_id(),
             action="deliver_lines",
-            args=DeliverLinesArgs(kind=kind, phase=phase, mood=mood, lines=lines),
+            args=_batch_args(key, lines),
             timeout_ms=MAX_TIMEOUT_MS,
         )
         try:
@@ -228,7 +266,7 @@ class HandleLinesNeeded:
     def _checked_lines(self, key: LineKey, raw: list[str]) -> list[str]:
         """Keep the lines the contract and their kind accept, at most the batch limit."""
 
-        kind, phase, mood = key
+        kind = key[0]
 
         # Each line is checked alone, so one bad line is dropped and the rest of the batch is kept.
         kept: list[str] = []
@@ -236,7 +274,7 @@ class HandleLinesNeeded:
         kind_failed = 0
         for line in raw:
             try:
-                DeliverLinesArgs(kind=kind, phase=phase, mood=mood, lines=[line])
+                _batch_args(key, [line])
             except ValidationError:
                 contract_failed += 1
                 continue

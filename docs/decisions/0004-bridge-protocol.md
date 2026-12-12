@@ -195,6 +195,24 @@ Unknown fields are rejected, never silently ignored.
 - **Not loaded:** he is found only while his chunk is loaded. Until #57 keeps a chunk ticket around him,
   an `@m` line while he is unloaded gets a fixed "out of reach" line from the mod and no event.
 
+### 16. More line kinds, and an optional affinity band
+
+- **Decision:** `kind` gains eight values for the reactions and the summoned meeting: `hurt`,
+  `teleport`, `meeting_opening`, `meeting_status`, `meeting_village`, `meeting_bond`,
+  `meeting_independence` and `meeting_closing`. Each is written and checked like the older kinds,
+  with its own placeholder rule in the backend (`{player}` at most once for `hurt`, `{player}` on
+  every line for `meeting_opening`, `{x}` and `{z}` on every line for `meeting_village`, and no
+  braces for the rest).
+- **The band:** `lines_needed` and `deliver_lines` take an optional `band`, one of `despised`,
+  `distrusted`, `neutral`, `liked` or `adored`, the same five bands as the affinity words. The
+  mod sends it for the eight new kinds and leaves it out for `bark`, `hint` and `mutter`. The
+  backend echoes it back unchanged, and the pool is filed under the full key, so each band keeps
+  its own lines. An explicit `null` is refused, as for the other optional fields.
+- **Why:** the lines for one kind should match how he feels about the player. The backend turns the
+  band into the same words the chat prompt uses, never into a number.
+- **Not enforced in the schema:** a new kind without a band, or a band on an old kind, passes the
+  contract. The batch is then written without the feeling line, so the mod must send the band.
+
 ## Consequences
 
 - The bridge has its own thread and queue and hands work to the server thread with `server.execute`.

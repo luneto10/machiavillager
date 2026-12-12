@@ -9,11 +9,13 @@ import java.util.Objects;
  *
  * @param eventId the event id, prefixed evt_
  * @param occurredAt when the mod asked, in UTC
- * @param kind the line kind on the wire: bark, hint or mutter
+ * @param kind the line kind on the wire, such as bark or hurt
  * @param phase the story phase on the wire
  * @param mood the mood on the wire
+ * @param band the affinity band on the wire, or null when the kind has none (bark, hint, mutter)
  */
-public record LinesNeededEvent(String eventId, Instant occurredAt, String kind, String phase, String mood)
+public record LinesNeededEvent(
+        String eventId, Instant occurredAt, String kind, String phase, String mood, String band)
         implements BridgeMessage {
 
     /** Null checks only: the schema holds the allowed spellings. */

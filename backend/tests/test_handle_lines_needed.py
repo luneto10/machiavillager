@@ -41,10 +41,12 @@ class FakeBatchWriter:
     ) -> None:
         self._answers = list(answers or [])
         self._gate = gate
-        self.calls: list[tuple[str, str, str]] = []
+        self.calls: list[tuple[str, str, str, str | None]] = []
 
-    async def write_batch(self, kind: str, phase: str, mood: str) -> list[str]:
-        self.calls.append((kind, phase, mood))
+    async def write_batch(
+        self, kind: str, phase: str, mood: str, band: str | None = None
+    ) -> list[str]:
+        self.calls.append((kind, phase, mood, band))
         if self._gate is not None:
             await self._gate.wait()
         if not self._answers:
@@ -107,14 +109,19 @@ def _event(
     phase: str = "seeds",
     mood: str = "bored",
     event_id: str = "evt_test00000001",
+    band: str | None = None,
 ) -> LinesNeededEvent:
+    fields = {"kind": kind, "phase": phase, "mood": mood}
+    # Only a banded kind sends its band; an absent band is left out, never sent as null.
+    if band is not None:
+        fields["band"] = band
     return LinesNeededEvent(
         v=PROTOCOL_VERSION,
         type="event",
         event_id=event_id,
         event="lines_needed",
         occurred_at=datetime(2026, 10, 26, 12, 0, tzinfo=UTC),
-        data=LinesNeededData(kind=kind, phase=phase, mood=mood),
+        data=LinesNeededData(**fields),
     )
 
 
@@ -327,7 +334,7 @@ def test_sends_one_action_with_the_key_and_the_lines():
 
     _run(_handler(writer, bridge, FakeClock()), _event())
 
-    assert writer.calls == [("hint", "seeds", "bored")]
+    assert writer.calls == [("hint", "seeds", "bored", None)]
     assert len(bridge.actions) == 1
     action = bridge.actions[0]
     assert action.action == "deliver_lines"
@@ -474,6 +481,71 @@ def test_same_key_already_being_written_is_skipped(caplog):
 
     assert len(writer.calls) == 1
     assert "lines_needed skipped: in_flight" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("kind", "line"),
+    [
+        ("hurt", "{player}, that hurt!"),
+        ("hurt", "Ow! Watch it, {player}."),
+        ("hurt", "Ow, that hurt a lot."),
+        ("meeting_opening", "{player}, sit down, we need to talk."),
+        ("meeting_village", "I found a village at {x}, {z}, worth a look."),
+        ("teleport", "Finally, I caught up."),
+        ("meeting_status", "I have been counting seeds all week."),
+        ("meeting_bond", "Hm. I have my opinion of you."),
+        ("meeting_independence", "I dig my own holes now, thanks."),
+        ("meeting_closing", "That is all, you may go."),
+    ],
+)
+def test_new_kinds_accept_the_placeholders_they_allow(kind, line):
+    assert fits_kind(kind, line)
+
+
+@pytest.mark.parametrize(
+    ("kind", "line"),
+    [
+        # Hurt names him at most once, and never with coordinates.
+        ("hurt", "{player} and {player} again!"),
+        ("hurt", "Ow, {player} at {x}, {z}!"),
+        # He is addressed, never spoken about as the subject.
+        ("hurt", "{player} hit the wall hard."),
+        ("meeting_opening", "Sit down, {player} is the subject."),
+        # A meeting opening with no player to open to is not a greeting.
+        ("meeting_opening", "Sit down, we need to talk."),
+        # A village without its coordinates tells the player nothing.
+        ("meeting_village", "I found a village, worth a look."),
+        # The kinds that name nobody carry no braces at all.
+        ("teleport", "Finally, {player}, I caught up."),
+        ("meeting_status", "I have been counting seeds for {player}."),
+        ("meeting_closing", "That is all, {x}."),
+    ],
+)
+def test_new_kinds_reject_the_placeholders_they_forbid(kind, line):
+    assert not fits_kind(kind, line)
+
+
+def test_band_reaches_the_writer_and_is_echoed_in_deliver_lines():
+    writer = FakeBatchWriter([PLAIN_LINES])
+    bridge = FakeBridge()
+
+    _run(
+        _handler(writer, bridge, FakeClock()),
+        _event(kind="hurt", mood="irritated", band="despised"),
+    )
+
+    assert writer.calls == [("hurt", "seeds", "irritated", "despised")]
+    assert bridge.actions[0].args.band == "despised"
+
+
+def test_the_same_kind_in_another_band_is_a_separate_pool():
+    writer = FakeBatchWriter([PLAIN_LINES, PLAIN_LINES])
+    handler = _handler(writer, FakeBridge(), FakeClock())
+
+    _run(handler, _event(kind="hurt", band="despised"))
+    _run(handler, _event(kind="hurt", band="adored", event_id="evt_test00000002"))
+
+    assert [call[3] for call in writer.calls] == ["despised", "adored"]
 
 
 def test_no_mod_connected_is_logged_and_counts_as_an_empty_attempt(caplog):
