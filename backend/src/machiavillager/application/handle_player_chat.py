@@ -269,6 +269,7 @@ class HandlePlayerChat:
             npc,
             profanity=self._profanity,
             addressed=event.data.addressed,
+            stance=event.data.stance,
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
