@@ -1,6 +1,7 @@
 package io.github.luneto10.machiavillager.minecraft.bridge;
 
 import io.github.luneto10.machiavillager.domain.behavior.ComeAnswer;
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.behavior.Hearing;
 import io.github.luneto10.machiavillager.domain.bridge.Addressed;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
@@ -50,6 +51,8 @@ public final class PlayerChatReporter {
         }
 
         NpcSnapshot snapshot = snapshot(server, level, npc, sender, cameRecently);
+        // The stance is sent only when one was saved for this player; an unanswered player has none to send.
+        Optional<Stance> stance = StoryData.get(server).relationships().storedStance(sender.getUUID());
         return Optional.of(new PlayerChatEvent(
                 EventIds.newEventId(),
                 Instant.now(),
@@ -58,7 +61,8 @@ public final class PlayerChatReporter {
                 text,
                 addressed,
                 Optional.empty(),
-                Optional.of(snapshot)));
+                Optional.of(snapshot),
+                stance));
     }
 
     // Phase and independence come from the story, mood from the brain, affinity toward this speaker.

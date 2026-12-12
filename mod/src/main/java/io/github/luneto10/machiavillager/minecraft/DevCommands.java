@@ -10,7 +10,9 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.luneto10.machiavillager.bridge.BridgeClient;
 import io.github.luneto10.machiavillager.bridge.BridgeStatusText;
+import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeState;
@@ -63,6 +65,7 @@ import net.minecraft.world.phys.Vec3;
 
  *   <li>{@code brain set phase <partner|seeds|proposal|regime|war>}: put him in a phase, resetting the ratchet (dev).</li>
  *   <li>{@code brain set mood <calm|bored|irritated>}: change his mood (dev).</li>
+ *   <li>{@code brain set stance <ally|dissident|undecided>}: set your stance on his plan (dev).</li>
  *   <li>{@code ai models}: list the models the backend offered in its welcome (dev, operators).</li>
  *   <li>{@code ai model <name>}: ask the backend to answer with this model; tab completes the list (dev, operators).</li>
  *   <li>{@code ai model reset}: go back to the backend's default model (dev, operators).</li>
@@ -368,7 +371,25 @@ public final class DevCommands {
             phase.then(Commands.literal(value.name().toLowerCase(Locale.ROOT))
                     .executes(context -> runSetPhase(context, value)));
         }
-        return set.then(mood).then(phase);
+        // One literal per stance, named as on the wire: "brain set stance ally".
+        var stance = Commands.literal("stance");
+        for (Stance value : Stance.values()) {
+            stance.then(Commands.literal(value.wireName())
+                    .executes(context -> runSetStance(context, value)));
+        }
+        return set.then(mood).then(phase).then(stance);
+    }
+
+    // Sets the typing player's stance on his plan, with no streak. Written to the saved relationships.
+    private static int runSetStance(CommandContext<CommandSourceStack> context, Stance value)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        UUID playerId = source.getPlayerOrException().getUUID();
+        StoryData data = StoryData.get(source.getServer());
+        data.setCommitment(playerId, new Commitment(value, 0));
+        String message = "Stance is now " + data.stanceOf(playerId).wireName() + ".";
+        source.sendSuccess(() -> Component.literal(message), false);
+        return 1;
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Integer> valueArgument(

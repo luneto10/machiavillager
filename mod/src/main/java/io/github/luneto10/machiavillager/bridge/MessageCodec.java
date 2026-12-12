@@ -9,6 +9,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import io.github.luneto10.machiavillager.domain.behavior.ComeAnswer;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
 import io.github.luneto10.machiavillager.domain.bridge.Addressed;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeError;
@@ -16,6 +17,9 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingAnswer;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
@@ -145,6 +149,8 @@ public final class MessageCodec {
             case "deliver_lines" -> deliverLines(object);
             // The whole talk of a meeting, one line per topic.
             case "deliver_meeting" -> deliverMeeting(object);
+            // The one line he says after the player's answer, which replaces the closing line.
+            case "deliver_meeting_reply" -> deliverMeetingReply(object);
             case "come_to" -> comeTo(object);
             default -> throw new DecodeException("unknown action");
         };
@@ -191,6 +197,17 @@ public final class MessageCodec {
                 object.get("timeout_ms").getAsInt());
     }
 
+    // The meeting, the answer and the one line he says next.
+    private static DeliverMeetingReplyAction deliverMeetingReply(JsonObject object) {
+        JsonObject args = object.getAsJsonObject("args");
+        return new DeliverMeetingReplyAction(
+                string(object, REQUEST_ID),
+                string(args, "meeting_id"),
+                answer(string(args, "answer")),
+                string(args, "line"),
+                object.get("timeout_ms").getAsInt());
+    }
+
     private static SpeakAction speakAction(JsonObject object) {
         JsonObject args = object.getAsJsonObject("args");
         return new SpeakAction(
@@ -224,6 +241,7 @@ public final class MessageCodec {
             case "dev_model" -> devModel(object);
             case "lines_needed" -> linesNeeded(object);
             case "meeting_needed" -> meetingNeeded(object);
+            case "meeting_reply" -> meetingReply(object);
             default -> playerChat(object);
         };
     }
@@ -254,11 +272,38 @@ public final class MessageCodec {
                     string(data, "mood"),
                     data.get("affinity").getAsInt(),
                     data.get("independence").getAsInt(),
+                    stance(string(data, "stance")),
                     topics(data.getAsJsonArray("topics")),
                     optionalVillage(data));
         } catch (IllegalArgumentException broken) {
             throw new DecodeException(broken.getMessage());
         }
+    }
+
+    // The mod writes this event; decoding it keeps the contract examples round-tripping.
+    private static MeetingReplyEvent meetingReply(JsonObject object) {
+        JsonObject data = object.getAsJsonObject("data");
+        return new MeetingReplyEvent(
+                string(object, EVENT_ID),
+                OffsetDateTime.parse(string(object, "occurred_at")).toInstant(),
+                string(data, "meeting_id"),
+                string(data, "player_name"),
+                string(data, "phase"),
+                string(data, "mood"),
+                data.get("affinity").getAsInt(),
+                data.get("independence").getAsInt(),
+                stance(string(data, "stance")),
+                string(data, "text"),
+                lines(data.getAsJsonArray("talk")));
+    }
+
+    // The schema holds the spellings, so every name maps to a stance or an answer.
+    private static Stance stance(String wire) {
+        return Stance.fromWire(wire).orElseThrow(() -> new DecodeException("unknown stance"));
+    }
+
+    private static MeetingAnswer answer(String wire) {
+        return MeetingAnswer.fromWire(wire).orElseThrow(() -> new DecodeException("unknown answer"));
     }
 
     // The schema holds the spellings, so every entry names a topic.
@@ -298,7 +343,13 @@ public final class MessageCodec {
                 string(data, "text"),
                 Addressed.fromWire(string(data, "addressed")),
                 optionalString(object, CONVERSATION_ID),
-                optionalNpc(data));
+                optionalNpc(data),
+                optionalStance(data));
+    }
+
+    // Optional: a player_chat without a stance omits the key; the schema refuses an explicit null.
+    private static Optional<Stance> optionalStance(JsonObject data) {
+        return data.has("stance") ? Optional.of(stance(string(data, "stance"))) : Optional.empty();
     }
 
     // Optional: a player_chat without his state still decodes, with no npc.
@@ -348,7 +399,9 @@ public final class MessageCodec {
             case DevModelEvent event -> devModelJson(event);
             case LinesNeededEvent event -> linesNeededJson(event);
             case MeetingNeededEvent event -> meetingNeededJson(event);
+            case MeetingReplyEvent event -> meetingReplyJson(event);
             case DeliverMeetingAction deliver -> deliverMeetingJson(deliver);
+            case DeliverMeetingReplyAction deliver -> deliverMeetingReplyJson(deliver);
             case BridgeError error -> errorJson(error);
         };
     }
@@ -483,6 +536,7 @@ public final class MessageCodec {
         data.addProperty("mood", event.mood());
         data.addProperty("affinity", event.affinity());
         data.addProperty("independence", event.independence());
+        data.addProperty("stance", event.stance().wireName());
         data.add("topics", topicsJson(event.topics()));
         // Same rule as the band: the village key is written only when there is one, never as null.
         if (event.village() != null) {
@@ -491,6 +545,26 @@ public final class MessageCodec {
             village.addProperty("z", event.village().z());
             data.add("village", village);
         }
+        json.add("data", data);
+        return json;
+    }
+
+    // The meeting_reply event: the player's answer with the facts of the meeting and the talk so far.
+    private static JsonObject meetingReplyJson(MeetingReplyEvent event) {
+        JsonObject json = envelope("event");
+        json.addProperty(EVENT_ID, event.eventId());
+        json.addProperty("event", "meeting_reply");
+        json.addProperty("occurred_at", event.occurredAt().toString());
+        JsonObject data = new JsonObject();
+        data.addProperty("meeting_id", event.meetingId());
+        data.addProperty("player_name", event.playerName());
+        data.addProperty("phase", event.phase());
+        data.addProperty("mood", event.mood());
+        data.addProperty("affinity", event.affinity());
+        data.addProperty("independence", event.independence());
+        data.addProperty("stance", event.stance().wireName());
+        data.addProperty("text", event.text());
+        data.add("talk", stringArray(event.talk()));
         json.add("data", data);
         return json;
     }
@@ -512,6 +586,20 @@ public final class MessageCodec {
         JsonObject args = new JsonObject();
         args.addProperty("meeting_id", deliver.meetingId());
         args.add("lines", stringArray(deliver.lines()));
+        json.add("args", args);
+        json.addProperty("timeout_ms", deliver.timeoutMs());
+        return json;
+    }
+
+    // The deliver_meeting_reply action: the meeting, how the answer was read, and the line he says next.
+    private static JsonObject deliverMeetingReplyJson(DeliverMeetingReplyAction deliver) {
+        JsonObject json = envelope("action");
+        json.addProperty(REQUEST_ID, deliver.requestId());
+        json.addProperty("action", "deliver_meeting_reply");
+        JsonObject args = new JsonObject();
+        args.addProperty("meeting_id", deliver.meetingId());
+        args.addProperty("answer", deliver.answer().wireName());
+        args.addProperty("line", deliver.line());
         json.add("args", args);
         json.addProperty("timeout_ms", deliver.timeoutMs());
         return json;
@@ -559,6 +647,8 @@ public final class MessageCodec {
         data.addProperty("addressed", event.addressed().wireName());
         // His state is optional: a player_chat sent without it omits the key entirely.
         event.npc().ifPresent(npc -> data.add("npc", npcJson(npc)));
+        // The stance is written only when it is known: an unknown one is left out, never null.
+        event.stance().ifPresent(stance -> data.addProperty("stance", stance.wireName()));
         json.add("data", data);
         event.conversationId().ifPresent(id -> json.addProperty(CONVERSATION_ID, id));
         return json;

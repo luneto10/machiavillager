@@ -75,7 +75,7 @@ public final class MeetingScripts {
     }
 
     // A blank line says nothing, and a long one does not fit the speech. Measured in characters, not UTF-16 units.
-    private static boolean validLine(String line) {
+    public static boolean validLine(String line) {
         if (line.isBlank() || line.codePointCount(0, line.length()) > MAX_LINE_LENGTH) {
             return false;
         }

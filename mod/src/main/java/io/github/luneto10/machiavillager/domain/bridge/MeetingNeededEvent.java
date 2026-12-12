@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import java.time.Instant;
 import java.util.List;
@@ -17,7 +18,9 @@ import java.util.Objects;
  * @param mood the mood on the wire
  * @param affinity how much he likes the player, 0 to 100
  * @param independence how far he has broken away, 0 to 100
- * @param topics the parts of the talk, in order: 2 to 6, starts with opening, ends with closing, no repeats
+ * @param stance where the player stands on his plan
+ * @param topics the parts of the talk, in order: 2 to 7, starts with opening, ends with closing, no repeats;
+ *     the question, when present, is second to last
  * @param village the village he points out, required exactly when the topics name it; null otherwise
  */
 public record MeetingNeededEvent(
@@ -29,11 +32,12 @@ public record MeetingNeededEvent(
         String mood,
         int affinity,
         int independence,
+        Stance stance,
         List<Topic> topics,
         MeetingVillage village) implements BridgeMessage {
 
     private static final int MIN_TOPICS = 2;
-    private static final int MAX_TOPICS = 6;
+    private static final int MAX_TOPICS = 7;
 
     /** Null checks, a copy of the topics, then the topic and village rules. The schema bounds the text and numbers. */
     public MeetingNeededEvent {
@@ -43,10 +47,11 @@ public record MeetingNeededEvent(
         Objects.requireNonNull(playerName, "player_name");
         Objects.requireNonNull(phase, "phase");
         Objects.requireNonNull(mood, "mood");
+        Objects.requireNonNull(stance, "stance");
         topics = List.copyOf(Objects.requireNonNull(topics, "topics"));
         // The talk needs a few parts, and the wire refuses anything else, so the mod must not send it.
         if (topics.size() < MIN_TOPICS || topics.size() > MAX_TOPICS) {
-            throw new IllegalArgumentException("topics must hold 2 to 6 parts");
+            throw new IllegalArgumentException("topics must hold 2 to 7 parts");
         }
         // A talk always opens with a greeting and closes the meeting, so both ends are fixed.
         if (topics.get(0) != Topic.OPENING || topics.get(topics.size() - 1) != Topic.CLOSING) {
@@ -55,6 +60,11 @@ public record MeetingNeededEvent(
         // A part is spoken once, so a repeat would make the talk say it twice.
         if (topics.stream().distinct().count() != topics.size()) {
             throw new IllegalArgumentException("topics must not repeat");
+        }
+        // The question, when asked, is the part right before the closing line, so the closing still ends the talk.
+        int question = topics.indexOf(Topic.QUESTION);
+        if (question >= 0 && question != topics.size() - 2) {
+            throw new IllegalArgumentException("question must be second to last");
         }
         // The village is named only when the talk names it, and then it has to be given.
         if (topics.contains(Topic.VILLAGE) != (village != null)) {

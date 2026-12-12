@@ -3,6 +3,7 @@ package io.github.luneto10.machiavillager.domain.behavior;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -20,16 +21,41 @@ public final class Relationships {
     private static final int NO_INDEPENDENCE = 0;
 
     private final Map<UUID, Integer> affinities;
+    private final Map<UUID, Commitment> commitments;
     private final int independence;
 
-    private Relationships(Map<UUID, Integer> affinities, int independence) {
+    private Relationships(Map<UUID, Integer> affinities, Map<UUID, Commitment> commitments, int independence) {
         this.affinities = Map.copyOf(affinities);
+        this.commitments = Map.copyOf(commitments);
         this.independence = independence;
     }
 
     /** No players known yet, independence 0. */
     public static Relationships initial() {
-        return new Relationships(Map.of(), NO_INDEPENDENCE);
+        return new Relationships(Map.of(), Map.of(), NO_INDEPENDENCE);
+    }
+
+    /** The stance and opposing streak toward the player; undecided with no streak when unknown. */
+    public Commitment commitmentOf(UUID player) {
+        return commitments.getOrDefault(Objects.requireNonNull(player, "player"), Commitment.initial());
+    }
+
+    /** The stance saved for the player, or empty when no answer was ever saved for them. */
+    public Optional<Stance> storedStance(UUID player) {
+        return Optional.ofNullable(commitments.get(Objects.requireNonNull(player, "player")))
+                .map(Commitment::stance);
+    }
+
+    /** All known commitments, immutable. */
+    public Map<UUID, Commitment> commitments() {
+        return commitments;
+    }
+
+    /** Returns a new object with the player's commitment set. */
+    public Relationships withCommitment(UUID player, Commitment commitment) {
+        Map<UUID, Commitment> updated = new HashMap<>(commitments);
+        updated.put(Objects.requireNonNull(player, "player"), Objects.requireNonNull(commitment, "commitment"));
+        return new Relationships(affinities, updated, independence);
     }
 
     /** Affinity toward the player, or {@link #DEFAULT_AFFINITY} when unknown. */
@@ -46,24 +72,30 @@ public final class Relationships {
         return independence;
     }
 
-    /** Rebuilds a saved state. Values are clamped to [0, 100], like the other methods. */
+    /** Rebuilds a saved state with no commitments yet. Values are clamped to [0, 100], like the other methods. */
     public static Relationships restored(Map<UUID, Integer> affinities, int independence) {
+        return restored(affinities, Map.of(), independence);
+    }
+
+    /** Rebuilds a saved state. Values are clamped to [0, 100], like the other methods. */
+    public static Relationships restored(
+            Map<UUID, Integer> affinities, Map<UUID, Commitment> commitments, int independence) {
         Map<UUID, Integer> clamped = new HashMap<>();
         affinities.forEach((player, value) ->
                 clamped.put(Objects.requireNonNull(player, "player"), clamp(value)));
-        return new Relationships(clamped, clamp(independence));
+        return new Relationships(clamped, commitments, clamp(independence));
     }
 
     /** Returns a new object with the player's affinity set, clamped to [0, 100]. */
     public Relationships withAffinity(UUID player, int value) {
         Map<UUID, Integer> updated = new HashMap<>(affinities);
         updated.put(Objects.requireNonNull(player, "player"), clamp(value));
-        return new Relationships(updated, independence);
+        return new Relationships(updated, commitments, independence);
     }
 
     /** Returns a new object with independence set, clamped to [0, 100]. */
     public Relationships withIndependence(int value) {
-        return new Relationships(affinities, clamp(value));
+        return new Relationships(affinities, commitments, clamp(value));
     }
 
     /** Companion behavior toward this player is allowed only while affinity > independence. */

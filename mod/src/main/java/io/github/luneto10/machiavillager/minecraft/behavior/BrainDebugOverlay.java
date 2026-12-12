@@ -169,7 +169,8 @@ final class BrainDebugOverlay {
         boolean cares = relationships.caresAbout(playerId);
         String heart = cares ? CARES_MARK : "";
         bar.setName(Component.literal("You" + SEPARATOR + "affinity " + affinity
-                + SEPARATOR + "independence " + relationships.independence() + heart));
+                + SEPARATOR + "independence " + relationships.independence()
+                + SEPARATOR + relationships.commitmentOf(playerId).stance().wireName() + heart));
         bar.setProgress((float) affinity / Relationships.MAX);
         bar.setColor(cares ? BossEvent.BossBarColor.PINK : BossEvent.BossBarColor.BLUE);
     }

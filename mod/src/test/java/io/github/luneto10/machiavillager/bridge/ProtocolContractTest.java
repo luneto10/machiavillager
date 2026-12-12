@@ -10,6 +10,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.luneto10.machiavillager.domain.behavior.ComeAnswer;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.Addressed;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
@@ -99,7 +100,8 @@ class ProtocolContractTest {
                 Addressed.NAME,
                 Optional.empty(),
                 Optional.of(new NpcSnapshot(Phase.SEEDS, Mood.BORED, 37, 63, List.of("Luciano", "Ana"),
-                        "minecraft:overworld", 120, 64, -340, ComeAnswer.COMES)));
+                        "minecraft:overworld", 120, 64, -340, ComeAnswer.COMES)),
+                Optional.of(Stance.ALLY));
 
         List<String> errors = SCHEMA.errors(MessageCodec.encode(event));
 
