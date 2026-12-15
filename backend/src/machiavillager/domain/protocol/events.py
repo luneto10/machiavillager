@@ -35,6 +35,7 @@ from machiavillager.domain.protocol.common import (
     NpcPhase,
     PlayerName,
     PlayerUuid,
+    Scheme,
     Stance,
 )
 
@@ -158,6 +159,17 @@ class PlayerChatData(ClosedModel):
             "Where this player stands on his plan. Set by the mod when it knows. Optional: without "
             'it the backend uses the affinity rules only. "undecided", "ally" or "dissident". '
             'Explicit null is rejected. Example: "ally".'
+        ),
+    )  # type: ignore[assignment]
+
+    # Optional on purpose: absent means the mod did not say, so the plan is not mentioned.
+    # Explicit null is rejected, and the default None applies when absent.
+    scheme: Scheme = Field(
+        default=None,
+        description=(
+            "How the Emerald Empire is built here. Set by the mod when it knows. Optional: "
+            'without it the plan is not mentioned. "legion", "emerald_bank" or "the_order". '
+            'Explicit null is rejected. Example: "legion".'
         ),
     )  # type: ignore[assignment]
 
@@ -360,6 +372,16 @@ class MeetingNeededData(ClosedModel):
             '"ally": is with him; "dissident": refused him. Example: "undecided".'
         )
     )
+    # Optional, but required when "question" is in topics: the model validator below checks it.
+    # Explicit null is rejected, and the default None applies when absent.
+    scheme: Scheme = Field(
+        default=None,
+        description=(
+            "How the Emerald Empire is built in this world. Set by the mod when it knows. Required "
+            'when "question" is in topics, so the question can name his post. "legion", '
+            '"emerald_bank" or "the_order". Explicit null is rejected. Example: "legion".'
+        ),
+    )  # type: ignore[assignment]
     topics: list[MeetingTopic] = Field(
         min_length=MIN_MEETING_TOPICS,
         max_length=MAX_MEETING_TOPICS,
@@ -395,6 +417,11 @@ class MeetingNeededData(ClosedModel):
         # A JSON Schema cannot place one value relative to another, so this rule lives here too.
         if "question" in self.topics and self.topics[-2] != "question":
             raise ValueError('"question" must be the second to last topic, right before "closing"')
+        # The question is asked only once the plan has a target village, and it names a post.
+        if "question" in self.topics and self.village is None:
+            raise ValueError('village is required when "question" is in topics')
+        if "question" in self.topics and self.scheme is None:
+            raise ValueError('scheme is required when "question" is in topics')
         return self
 
 
@@ -457,6 +484,16 @@ class MeetingReplyData(ClosedModel):
     stance: Stance = Field(
         description=('Where the player stands on his plan. Set by the mod. Example: "undecided".')
     )
+    # Optional: absent means the mod did not say, so the plan is not mentioned in the reaction.
+    # Explicit null is rejected, and the default None applies when absent.
+    scheme: Scheme = Field(
+        default=None,
+        description=(
+            "How the Emerald Empire is built here. Set by the mod when it knows. Optional: "
+            'without it the plan is not mentioned. "legion", "emerald_bank" or "the_order". '
+            'Explicit null is rejected. Example: "legion".'
+        ),
+    )  # type: ignore[assignment]
     text: ChatText = Field(
         description=(
             "The player's answer to the closing question, 1 to 256 characters. Set by the mod. "

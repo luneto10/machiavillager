@@ -18,23 +18,21 @@ from machiavillager.domain.npc_state import (
     secrecy_band,
     stance_words,
 )
+from machiavillager.domain.plan import SCHEME_ROLES, plan_facts, shown_scheme
 from machiavillager.domain.protocol import MeetingNeededData
-from machiavillager.domain.protocol.common import MeetingTopic
+from machiavillager.domain.protocol.common import MeetingTopic, Scheme
 
 # The request carries the whole task, so the user message only asks for the talk.
 MEETING_USER_MESSAGE: Final = "Write the meeting."
 
 # One meaning per topic. The village meaning points at the numbers given in the facts block.
+# The status and the question change with the plan, so _topic_meaning words them.
 TOPIC_MEANINGS: Final[dict[MeetingTopic, str]] = {
     "opening": "he greets the player by name and opens the meeting.",
     "status": "what he has been up to lately, fitting his phase.",
     "village": "he points out the village and writes both of its numbers, x and z, as given.",
     "bond": "how he feels about this player, as the feeling words above say.",
     "independence": "he says he does things on his own lately and needs nobody.",
-    "question": (
-        "he asks the player, plainly and in one sentence ending with a question mark, whether "
-        "they join him in his plan."
-    ),
     # The closing is said after the question, so it must not repeat it, and it must work whether or
     # not the player answered: the player may stay silent.
     "closing": (
@@ -56,6 +54,9 @@ def build_meeting_prompt(
     # The count is in the rules, so the model writes one line per topic and no more.
     count = len(briefing.topics)
     secrecy = SECRECY_RULES[secrecy_band(briefing.affinity, briefing.stance)]
+
+    # The plan is shown only to the bands that may hear it; the rule above wins over the topics.
+    shown = shown_scheme(briefing.scheme, briefing.affinity, briefing.stance)
 
     # Plain text on purpose: the placeholders and numbers must reach the model exactly as written.
     rules = (
@@ -81,12 +82,29 @@ def build_meeting_prompt(
         PromptMessage("system", rules),
         PromptMessage("system", persona_for_phase(persona, briefing.phase)),
         PromptMessage("system", PROFANITY_RULES[profanity]),
-        PromptMessage("system", _facts_block(briefing)),
+        PromptMessage("system", _facts_block(briefing, shown)),
         PromptMessage("user", MEETING_USER_MESSAGE),
     ]
 
 
-def _facts_block(briefing: MeetingNeededData) -> str:
+def _topic_meaning(topic: MeetingTopic, briefing: MeetingNeededData, shown: Scheme | None) -> str:
+    """What one topic means for this talk. The question always names the post of the scheme."""
+
+    # The question is always asked with its post; the secrecy rule above still wins over it.
+    if topic == "question":
+        role = SCHEME_ROLES[briefing.scheme]
+        return (
+            "he asks the player, plainly and in one sentence ending with a question mark, whether "
+            f"they join him in the Emerald Empire as the {role}, named in the language of the talk."
+        )
+
+    # The status talks about the plan only when the plan line is in the facts.
+    if topic == "status" and shown is not None:
+        return "what he has been up to lately for his plan, fitting his phase."
+    return TOPIC_MEANINGS[topic]
+
+
+def _facts_block(briefing: MeetingNeededData, shown: Scheme | None) -> str:
     """The real facts of the meeting, in words, and the topics in the order they are spoken."""
 
     # Words for the feelings, never the numbers: the model must not be able to repeat them.
@@ -97,8 +115,11 @@ def _facts_block(briefing: MeetingNeededData) -> str:
         f"Toward this player: {affinity_words(briefing.affinity)}. "
         f"{register_words(briefing.affinity)}",
         f"Toward his plan: {stance_words(briefing.stance)}.",
-        f"His independence: {independence_words(briefing.independence)}.",
     ]
+    # The plan itself, only when the band may hear it: the brand and how it is built.
+    if shown is not None:
+        lines.append(plan_facts(shown))
+    lines.append(f"His independence: {independence_words(briefing.independence)}.")
 
     # Only a meeting with a village carries its numbers, so none reaches the prompt otherwise.
     if briefing.village is not None:
@@ -109,7 +130,7 @@ def _facts_block(briefing: MeetingNeededData) -> str:
 
     lines.append("Topics, in order:")
     lines.extend(
-        f"{index}. {topic}: {TOPIC_MEANINGS[topic]}"
+        f"{index}. {topic}: {_topic_meaning(topic, briefing, shown)}"
         for index, topic in enumerate(briefing.topics, start=1)
     )
     return "\n".join(lines)

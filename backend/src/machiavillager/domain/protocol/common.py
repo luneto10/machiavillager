@@ -100,6 +100,9 @@ MeetingLine = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEET
 Stance = Literal["undecided", "ally", "dissident"]
 # The player's answer to the closing question, as the backend classifies it.
 ReplyAnswer = Literal["agree", "refuse", "unsure"]
+# How the Emerald Empire is built in this world. The mod rolls it once per world and sends it; the
+# backend reads it as a fact and never changes it. The brand is always the Emerald Empire.
+Scheme = Literal["legion", "emerald_bank", "the_order"]
 # Braces are allowed only as the placeholders {player}, {x} and {z}, which the mod fills in before
 # it speaks. Any other brace would be spoken as is, so it is refused here.
 BatchLine = Annotated[

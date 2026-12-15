@@ -19,7 +19,9 @@ from machiavillager.domain.npc_state import (
     secrecy_band,
     stance_words,
 )
+from machiavillager.domain.plan import plan_facts, shown_scheme
 from machiavillager.domain.protocol import MeetingReplyData
+from machiavillager.domain.protocol.common import Scheme
 
 # The request is the player's answer in its own user message, so the reply is about that text only.
 REPLY_USER_MESSAGE_HEAD: Final = (
@@ -41,6 +43,8 @@ REPLY_RULES_TEMPLATE: Final = (
     "Write no braces.\n"
     "The line never promises a reward, a favor or anything in return, and never reveals anything "
     "the secrecy rule forbids.\n"
+    "If the answer is agree and the facts name his plan, the line may name the Emerald Empire and "
+    "the post he offered; it still promises nothing in return.\n"
     "{world}"
     "{secrecy} This secrecy rule wins over the reaction.\n"
     "Answer by calling deliver_meeting_reply once with answer and line, and nothing else.\n"
@@ -59,18 +63,20 @@ def build_meeting_reply_prompt(
     # The secrecy band follows the stance first, then his feelings, as in the meeting script.
     secrecy = SECRECY_RULES[secrecy_band(briefing.affinity, briefing.stance)]
     rules = REPLY_RULES_TEMPLATE.format(language=language, world=WORLD_RULE, secrecy=secrecy)
+    # The plan reaches the facts only when the band may hear it, the same rule as the meeting.
+    shown = shown_scheme(briefing.scheme, briefing.affinity, briefing.stance)
 
     # Same order as the meeting script: rules, persona, profanity; the facts come after.
     return [
         PromptMessage("system", rules),
         PromptMessage("system", persona_for_phase(persona, briefing.phase)),
         PromptMessage("system", PROFANITY_RULES[profanity]),
-        PromptMessage("system", _facts_block(briefing)),
+        PromptMessage("system", _facts_block(briefing, shown)),
         PromptMessage("user", _answer_message(briefing.text)),
     ]
 
 
-def _facts_block(briefing: MeetingReplyData) -> str:
+def _facts_block(briefing: MeetingReplyData, shown: Scheme | None) -> str:
     """The real facts of the meeting so far, in words, and what he already said in it, in order."""
 
     # Words for the feelings and the stance, never the numbers or the stance value.
@@ -81,9 +87,16 @@ def _facts_block(briefing: MeetingReplyData) -> str:
         f"Toward this player: {affinity_words(briefing.affinity)}. "
         f"{register_words(briefing.affinity)}",
         f"Toward his plan: {stance_words(briefing.stance)}.",
-        f"His independence: {independence_words(briefing.independence)}.",
-        "What you already said in this meeting, in order:",
     ]
+    # The plan itself, only when the band may hear it: the brand and how it is built.
+    if shown is not None:
+        lines.append(plan_facts(shown))
+    lines.extend(
+        [
+            f"His independence: {independence_words(briefing.independence)}.",
+            "What you already said in this meeting, in order:",
+        ]
+    )
     lines.extend(f"{index}. {line}" for index, line in enumerate(briefing.talk, start=1))
     return "\n".join(lines)
 

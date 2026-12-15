@@ -226,6 +226,13 @@ Checked on 2026-10-26, free tiers, for when Groq is not enough:
 
 Adding one is a URL in `LLM_BASE_URLS`, a key setting and pairs in the chains.
 
+## The plan is a fact, not a choice
+
+The plan's scheme comes from the mod (ADR 0004, section 19), so the model never picks it. The
+meeting, the reply and the chat prompts state the plan as one fact line, and only to a band that may
+hear it. The model only words it: it may name the empire and the post in a line, and it promises
+nothing in return. Changing the model changes the wording, never the plan.
+
 ## Consequences
 
 - #64 builds the model adapter on the two chains (PydanticAI `FallbackModel`): any provider error or
