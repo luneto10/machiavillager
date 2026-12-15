@@ -1,6 +1,7 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -20,6 +21,7 @@ import java.util.Objects;
  * @param stance where the player stands on his plan before this answer
  * @param text what the player typed, 1 to 256 characters
  * @param talk the lines he spoke before the question, in order, 1 to 7 lines
+ * @param scheme the scheme of his plan when known, null otherwise
  */
 public record MeetingReplyEvent(
         String eventId,
@@ -32,7 +34,8 @@ public record MeetingReplyEvent(
         int independence,
         Stance stance,
         String text,
-        List<String> talk) implements BridgeMessage {
+        List<String> talk,
+        Scheme scheme) implements BridgeMessage {
 
     /** Null checks and a copy of the talk. The schema bounds the text and numbers. */
     public MeetingReplyEvent {

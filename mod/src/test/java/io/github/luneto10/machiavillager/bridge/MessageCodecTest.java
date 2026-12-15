@@ -30,6 +30,7 @@ import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -48,7 +49,7 @@ class MessageCodecTest {
 
     private static PlayerChatEvent chatEvent(Optional<NpcSnapshot> npc) {
         return new PlayerChatEvent(EVENT, Instant.parse("2026-10-18T12:00:00Z"), PLAYER, "Luciano", "hi",
-                Addressed.NAME, Optional.empty(), npc, Optional.empty());
+                Addressed.NAME, Optional.empty(), npc, Optional.empty(), Optional.empty());
     }
 
     private static NpcSnapshot snapshot() {
@@ -395,7 +396,7 @@ class MessageCodecTest {
     void encode_omitsVillageWhenTheTalkDoesNotNameIt() {
         MeetingNeededEvent event = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
                 "meet_01HZX8K2M9", "Ana", "partner", "irritated", 12, 75, Stance.UNDECIDED,
-                List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING), null);
+                List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING), null, null);
 
         assertFalse(MessageCodec.encode(event).contains("village"));
     }
@@ -407,6 +408,27 @@ class MessageCodecTest {
         assertEquals("meet_01HZX8K2M9", deliver.meetingId());
         assertEquals(2, deliver.lines().size());
         assertEquals(JsonParser.parseString(DELIVER_MEETING), JsonParser.parseString(MessageCodec.encode(deliver)));
+    }
+
+    @Test
+    void encode_writesTheSchemeOnlyWhenThePlanExists() {
+        PlayerChatEvent withPlan = new PlayerChatEvent(EVENT, Instant.parse("2026-10-18T12:00:00Z"), PLAYER, "Luciano",
+                "hi", Addressed.NAME, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(Scheme.THE_ORDER));
+
+        assertEquals("the_order", JsonParser.parseString(MessageCodec.encode(withPlan)).getAsJsonObject()
+                .getAsJsonObject("data").get("scheme").getAsString());
+        assertFalse(MessageCodec.encode(chatEvent(Optional.empty())).contains("\"scheme\""));
+    }
+
+    @Test
+    void decode_meetingNeededAskingTheQuestionWithoutAScheme_isADecodeError() {
+        String broken = "{\"v\":1,\"type\":\"event\",\"event_id\":\"evt_01HZX8K2M9\",\"event\":\"meeting_needed\","
+                + "\"occurred_at\":\"2026-10-18T12:00:00Z\",\"data\":{\"meeting_id\":\"meet_01HZX8K2M9\","
+                + "\"player_name\":\"Luciano\",\"phase\":\"regime\",\"mood\":\"calm\",\"affinity\":71,"
+                + "\"independence\":30,\"stance\":\"ally\",\"village\":{\"x\":120,\"z\":-340},"
+                + "\"topics\":[\"opening\",\"village\",\"question\",\"closing\"]}}";
+
+        assertThrows(MessageCodec.DecodeException.class, () -> MessageCodec.decode(broken));
     }
 
     @Test

@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.domain.bridge;
 
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -22,6 +23,7 @@ import java.util.Objects;
  * @param topics the parts of the talk, in order: 2 to 7, starts with opening, ends with closing, no repeats;
  *     the question, when present, is second to last
  * @param village the village he points out, required exactly when the topics name it; null otherwise
+ * @param scheme the scheme of his plan; required when the topics ask the question, null when unknown
  */
 public record MeetingNeededEvent(
         String eventId,
@@ -34,7 +36,8 @@ public record MeetingNeededEvent(
         int independence,
         Stance stance,
         List<Topic> topics,
-        MeetingVillage village) implements BridgeMessage {
+        MeetingVillage village,
+        Scheme scheme) implements BridgeMessage {
 
     private static final int MIN_TOPICS = 2;
     private static final int MAX_TOPICS = 7;
@@ -69,6 +72,10 @@ public record MeetingNeededEvent(
         // The village is named only when the talk names it, and then it has to be given.
         if (topics.contains(Topic.VILLAGE) != (village != null)) {
             throw new IllegalArgumentException("village must be set exactly when topics include village");
+        }
+        // The question is about his plan, so it needs the scheme and the village the plan points at.
+        if (topics.contains(Topic.QUESTION) && (scheme == null || village == null)) {
+            throw new IllegalArgumentException("question needs scheme and village");
         }
     }
 }

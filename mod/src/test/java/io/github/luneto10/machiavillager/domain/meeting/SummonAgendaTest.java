@@ -88,11 +88,45 @@ class SummonAgendaTest {
         assertFalse(SummonAgenda.build(briefingAt(Phase.REGIME, 90, Stance.ALLY)).contains(Topic.QUESTION));
     }
 
+    @Test
+    void question_staysOutWithoutAPlan() {
+        assertFalse(SummonAgenda.build(new Briefing(Phase.REGIME, true, 80, NO_INDEPENDENCE, Stance.UNDECIDED, false))
+                .contains(Topic.QUESTION));
+    }
+
+    @Test
+    void question_staysOutWithoutAKnownVillage() {
+        assertFalse(SummonAgenda.build(new Briefing(Phase.REGIME, false, 80, NO_INDEPENDENCE, Stance.UNDECIDED, true))
+                .contains(Topic.QUESTION));
+    }
+
+    @Test
+    void question_neverAppearsWithoutTheVillageTopic() {
+        int questions = 0;
+        for (Phase phase : Phase.values()) {
+            for (Stance stance : Stance.values()) {
+                for (int affinity : new int[] {0, 40, 70, 100}) {
+                    for (boolean knows : new boolean[] {false, true}) {
+                        for (boolean plan : new boolean[] {false, true}) {
+                            List<Topic> agenda = SummonAgenda.build(
+                                    new Briefing(phase, knows, affinity, NO_INDEPENDENCE, stance, plan));
+                            if (agenda.contains(Topic.QUESTION)) {
+                                questions++;
+                                assertTrue(agenda.contains(Topic.VILLAGE), () -> "question without village: " + agenda);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(questions > 0, "the question should come up in some briefings");
+    }
+
     private static Briefing briefing(boolean knowsVillage, int affinity, int independence) {
-        return new Briefing(Phase.SEEDS, knowsVillage, affinity, independence, Stance.UNDECIDED);
+        return new Briefing(Phase.SEEDS, knowsVillage, affinity, independence, Stance.UNDECIDED, false);
     }
 
     private static Briefing briefingAt(Phase phase, int affinity, Stance stance) {
-        return new Briefing(phase, false, affinity, NO_INDEPENDENCE, stance);
+        return new Briefing(phase, true, affinity, NO_INDEPENDENCE, stance, true);
     }
 }

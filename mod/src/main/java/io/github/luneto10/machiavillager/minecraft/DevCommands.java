@@ -20,6 +20,9 @@ import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
+import io.github.luneto10.machiavillager.domain.story.PlanRules;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
 import io.github.luneto10.machiavillager.domain.story.StoryProgress;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
 import io.github.luneto10.machiavillager.minecraft.bridge.RelationshipNudger;
@@ -66,6 +69,9 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@code brain set phase <partner|seeds|proposal|regime|war>}: put him in a phase, resetting the ratchet (dev).</li>
  *   <li>{@code brain set mood <calm|bored|irritated>}: change his mood (dev).</li>
  *   <li>{@code brain set stance <ally|dissident|undecided>}: set your stance on his plan (dev).</li>
+  *   <li>{@code brain set scheme <legion|emerald_bank|the_order>}: set the scheme of his plan, even when locked (dev).</li>
+  *   <li>{@code brain plan}: print his plan: scheme, target and lock (dev).</li>
+  *   <li>{@code brain plan target here}: aim his plan at the block you stand on, even when it has a target (dev).</li>
  *   <li>{@code ai models}: list the models the backend offered in its welcome (dev, operators).</li>
  *   <li>{@code ai model <name>}: ask the backend to answer with this model; tab completes the list (dev, operators).</li>
  *   <li>{@code ai model reset}: go back to the backend's default model (dev, operators).</li>
@@ -270,6 +276,7 @@ public final class DevCommands {
         brain.then(nudge());
         brain.then(lines());
         brain.then(respawn());
+        brain.then(plan());
 
         // One literal per table entry: "brain do follow", "brain do bark", and so on.
         var does = Commands.literal("do");
@@ -377,7 +384,13 @@ public final class DevCommands {
             stance.then(Commands.literal(value.wireName())
                     .executes(context -> runSetStance(context, value)));
         }
-        return set.then(mood).then(phase).then(stance);
+        // One literal per scheme, named as on the wire: "brain set scheme legion".
+        var scheme = Commands.literal("scheme");
+        for (Scheme value : Scheme.values()) {
+            scheme.then(Commands.literal(value.wireName())
+                    .executes(context -> runSetScheme(context, value)));
+        }
+        return set.then(mood).then(phase).then(stance).then(scheme);
     }
 
     // Sets the typing player's stance on his plan, with no streak. Written to the saved relationships.
@@ -389,6 +402,54 @@ public final class DevCommands {
         data.setCommitment(playerId, new Commitment(value, 0));
         String message = "Stance is now " + data.stanceOf(playerId).wireName() + ".";
         source.sendSuccess(() -> Component.literal(message), false);
+        return 1;
+    }
+
+    // "brain plan": prints his plan. "brain plan target here": aims it at the block you stand on (dev).
+    private static LiteralArgumentBuilder<CommandSourceStack> plan() {
+        return Commands.literal("plan")
+                .executes(DevCommands::runPlanShow)
+                .then(Commands.literal("target")
+                        .then(Commands.literal("here").executes(DevCommands::runPlanTargetHere)));
+    }
+
+    // Prints his plan to the typed command. Changes nothing.
+    private static int runPlanShow(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        Optional<Plan> plan = StoryData.get(source.getServer()).plan();
+        String message = plan.map(DevCommands::describePlan)
+                .orElse("Plan: none yet, it is made when he finds a village.");
+        source.sendSuccess(() -> Component.literal(message), false);
+        return 1;
+    }
+
+    // The plan on one line: scheme, target and lock.
+    private static String describePlan(Plan plan) {
+        String target = plan.target().map(spot -> spot.x() + ", " + spot.z()).orElse("none");
+        return "Plan: scheme " + plan.scheme().wireName() + ", target " + target + ", locked " + plan.locked() + ".";
+    }
+
+    // Aims his plan at the block you stand on. Dev only: it replaces a target, which real play never does.
+    private static int runPlanTargetHere(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        var player = source.getPlayerOrException();
+        StoryData data = StoryData.get(source.getServer());
+        Plan plan = data.ensurePlan(StoryData.planSeed(source.getServer()));
+        BlockPos at = player.blockPosition();
+        data.setPlan(PlanRules.forceTarget(plan, at.getX(), at.getZ()));
+        String message = "Plan target is now " + at.getX() + ", " + at.getZ() + ".";
+        source.sendSuccess(() -> Component.literal(message), false);
+        return 1;
+    }
+
+    // Sets the scheme of his plan, even when it is locked. Dev only: creates the plan when there is none yet.
+    private static int runSetScheme(CommandContext<CommandSourceStack> context, Scheme value) {
+        MinecraftServer server = context.getSource().getServer();
+        StoryData data = StoryData.get(server);
+        Plan plan = data.ensurePlan(StoryData.planSeed(server));
+        data.setPlan(PlanRules.forceScheme(plan, value));
+        String message = "Scheme is now " + value.wireName() + ".";
+        context.getSource().sendSuccess(() -> Component.literal(message), false);
         return 1;
     }
 

@@ -22,6 +22,9 @@ import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.meeting.TopicLineKind;
 import io.github.luneto10.machiavillager.domain.speech.SpeechQueue;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
+import io.github.luneto10.machiavillager.domain.story.PlanRules;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticePayload;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticeStyle;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
@@ -241,13 +244,13 @@ public final class Meeting {
     // means no talk, and the meeting keeps its fallback lines.
     private void requestTalk(ServerPlayer player, StoryData data, VillageFinder villages) {
         Phase phase = data.progress().phase();
-        Optional<BlockPos> village = villages.lastKnown();
+        Optional<BlockPos> village = talkedVillage(data, villages);
         int affinity = data.relationships().affinityOf(target);
         int independence = data.relationships().independence();
 
         // The domain decides which topics come up; the same topics are asked for and later spoken.
         agenda = SummonAgenda.build(new Briefing(
-                phase, village.isPresent(), affinity, independence, data.stanceOf(target)));
+                phase, village.isPresent(), affinity, independence, data.stanceOf(target), planReady(data)));
         MeetingNeededEvent event = new MeetingNeededEvent(
                 EventIds.newEventId(),
                 Instant.now(),
@@ -259,7 +262,8 @@ public final class Meeting {
                 independence,
                 data.stanceOf(target),
                 agenda,
-                village.map(at -> new MeetingVillage(at.getX(), at.getZ())).orElse(null));
+                village.map(at -> new MeetingVillage(at.getX(), at.getZ())).orElse(null),
+                planScheme(data));
         // Registered only once the request is queued, so a talk is never awaited for a meeting nobody asked.
         talkRequested = BridgeLifecycle.requestMeeting(event);
         if (talkRequested) {
@@ -272,7 +276,7 @@ public final class Meeting {
     private void startAgenda(ServerPlayer player, StoryData data, VillageFinder villages) {
         // Read once, so the whole agenda talks about the same facts.
         Phase phase = data.progress().phase();
-        Optional<BlockPos> village = villages.lastKnown();
+        Optional<BlockPos> village = talkedVillage(data, villages);
         int affinity = data.relationships().affinityOf(target);
 
         // A talk that arrived in time is used once; one that comes later finds no id and is dropped.
@@ -295,6 +299,24 @@ public final class Meeting {
 
     private static String lower(String name) {
         return name.toLowerCase(Locale.ROOT);
+    }
+
+    // The village he talks about: the plan's target first, so a restart keeps it; the last one found otherwise.
+    private static Optional<BlockPos> talkedVillage(StoryData data, VillageFinder villages) {
+        return data.plan()
+                .flatMap(Plan::target)
+                .map(spot -> new BlockPos(spot.x(), 0, spot.z()))
+                .or(villages::lastKnown);
+    }
+
+    // The question needs his plan with a target: only then the closing question is in the agenda.
+    private static boolean planReady(StoryData data) {
+        return data.plan().filter(PlanRules::hasTarget).isPresent();
+    }
+
+    // The scheme goes out only once his plan exists; without one the key is left out, never sent as null.
+    private static Scheme planScheme(StoryData data) {
+        return data.plan().map(Plan::scheme).orElse(null);
     }
 
     // The talk state: he speaks the agenda, then waits for the answer or waits for the backend's reply.
@@ -323,7 +345,7 @@ public final class Meeting {
         }
 
         if (state == State.MEETING) {
-            return speakNext(npc, player);
+            return speakNext(npc, player, data);
         }
         if (state == State.ASKING) {
             return tickAsking(player, data);
@@ -331,7 +353,7 @@ public final class Meeting {
         return tickWaitingReply(data);
     }
 
-    private boolean speakNext(PathfinderMob npc, ServerPlayer player) {
+    private boolean speakNext(PathfinderMob npc, ServerPlayer player, StoryData data) {
         // Agenda spoken and the closing line read: the player goes home.
         if (queue.finished()) {
             returnPoint.sendBack(player);
@@ -340,7 +362,7 @@ public final class Meeting {
 
         // The question has been read and only the closing line is left: he holds it and waits for the answer.
         if (questionReadNow()) {
-            startAsking();
+            startAsking(data);
             return true;
         }
 
@@ -359,10 +381,12 @@ public final class Meeting {
     }
 
     // Opens the answer window for this player: the next chat line of theirs is the answer.
-    private void startAsking() {
+    private void startAsking(StoryData data) {
         state = State.ASKING;
         ticksInState = 0;
         asked = true;
+        // The question is out: his scheme is fixed from now on. Saved once, and a plan that is already locked is left alone.
+        data.lockPlan();
         MeetingAnswers.open(target, meetingId, this::onAnswer);
     }
 
@@ -409,7 +433,8 @@ public final class Meeting {
                 relationships.independence(),
                 data.stanceOf(target),
                 text.get(),
-                MeetingTalk.fit(lines.subList(0, lines.size() - 1)));
+                MeetingTalk.fit(lines.subList(0, lines.size() - 1)),
+                planScheme(data));
         if (!BridgeLifecycle.requestMeetingReply(event)) {
             Machiavillager.LOGGER.info("meeting_reply not sent, link down: id={}", meetingId);
             enterMeeting();

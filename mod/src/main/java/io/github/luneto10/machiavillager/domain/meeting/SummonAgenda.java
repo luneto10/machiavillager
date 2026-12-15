@@ -38,9 +38,12 @@ public final class SummonAgenda {
         }
 
         // The question only once the story reached the proposal, he is warm to them, and they are not yet an ally.
+        // It also needs his plan and a known village: the question names both, and the village topic must come with it.
         if (briefing.phase().compareTo(Phase.PROPOSAL) >= 0
                 && briefing.affinity() >= QUESTION_FROM_AFFINITY
-                && briefing.stance() != Stance.ALLY) {
+                && briefing.stance() != Stance.ALLY
+                && briefing.planReady()
+                && briefing.knowsVillage()) {
             agenda.add(Topic.QUESTION);
         }
 

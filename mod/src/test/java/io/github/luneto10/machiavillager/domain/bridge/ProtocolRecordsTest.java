@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.util.ArrayList;
 import java.util.List;
 import java.time.Instant;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 /** Only what the records still do: copy their lists and refuse nulls. The wire limits are tested by the contract. */
 class ProtocolRecordsTest {
     private static final String ACTION_ID = "act_Ab12Cd34";
+    private static final MeetingVillage VILLAGE_AT = new MeetingVillage(120, -340);
 
     @Test
     void speakAction_copiesLinesSoLaterChangesDoNotLeakIn() {
@@ -92,18 +94,35 @@ class ProtocolRecordsTest {
 
     @Test
     void meetingNeeded_questionIsAllowedSecondToLast() {
-        assertDoesNotThrow(() -> meeting(List.of(Topic.OPENING, Topic.STATUS, Topic.QUESTION, Topic.CLOSING), null));
+        assertDoesNotThrow(() -> meeting(List.of(Topic.OPENING, Topic.VILLAGE, Topic.QUESTION, Topic.CLOSING), VILLAGE_AT, Scheme.LEGION));
     }
 
     @Test
     void meetingNeeded_questionIsRefusedAnywhereElse() {
         assertThrows(IllegalArgumentException.class,
-                () -> meeting(List.of(Topic.OPENING, Topic.QUESTION, Topic.STATUS, Topic.CLOSING), null));
+                () -> meeting(List.of(Topic.OPENING, Topic.QUESTION, Topic.VILLAGE, Topic.CLOSING), VILLAGE_AT, Scheme.LEGION));
     }
 
     private static MeetingNeededEvent meeting(List<Topic> topics, MeetingVillage village) {
+        return meeting(topics, village, null);
+    }
+
+    private static MeetingNeededEvent meeting(List<Topic> topics, MeetingVillage village, Scheme scheme) {
         return new MeetingNeededEvent("evt_0123456789abcdef", Instant.EPOCH, "meet_0123456789abcdef", "Luciano",
-                "seeds", "calm", 50, 0, Stance.UNDECIDED, topics, village);
+                "seeds", "calm", 50, 0, Stance.UNDECIDED, topics, village, scheme);
+    }
+
+    @Test
+    void meetingNeeded_questionNeedsSchemeAndVillage() {
+        List<Topic> talk = List.of(Topic.OPENING, Topic.VILLAGE, Topic.QUESTION, Topic.CLOSING);
+
+        assertThrows(IllegalArgumentException.class, () -> meeting(talk, VILLAGE_AT, null));
+        assertThrows(IllegalArgumentException.class, () -> meeting(talk, null, Scheme.LEGION));
+    }
+
+    @Test
+    void meetingNeeded_schemeIsOptionalWithoutTheQuestion() {
+        assertDoesNotThrow(() -> meeting(List.of(Topic.OPENING, Topic.STATUS, Topic.CLOSING), null, null));
     }
 
     @Test
