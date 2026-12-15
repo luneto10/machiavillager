@@ -19,6 +19,7 @@ def _briefing(**fields) -> MeetingNeededData:
         "mood": "bored",
         "affinity": 35,
         "independence": 80,
+        "stance": "undecided",
         "topics": ["opening", "status", "bond", "closing"],
     }
     return MeetingNeededData(**{**base, **fields})
@@ -115,3 +116,47 @@ def test_profanity_rule_reaches_the_prompt_for_each_level():
         messages = _prompt(_briefing(), profanity=level)
 
         assert PROFANITY_RULES[level] in [message.content for message in messages]
+
+
+def test_question_topic_is_listed_with_its_meaning():
+    facts = _prompt(_briefing(topics=["opening", "question", "closing"]))[3].content
+
+    assert "2. question: he asks the player" in facts
+    assert "whether they join him in his plan" in facts
+
+
+def test_closing_meaning_says_it_must_not_repeat_the_question():
+    facts = _prompt(_briefing(topics=["opening", "question", "closing"]))[3].content
+
+    assert "he does not repeat it" in facts
+    assert "whether or not the player answered" in facts
+
+
+def test_stance_words_are_given_for_each_stance():
+    words = {
+        "undecided": "Toward his plan: has not decided.",
+        "ally": "Toward his plan: is with him.",
+        "dissident": "Toward his plan: refused him.",
+    }
+    for stance, line in words.items():
+        assert line in _prompt(_briefing(stance=stance))[3].content
+
+
+def test_ally_gets_the_adored_secrecy_rule_whatever_the_affinity():
+    text = _text(_prompt(_briefing(affinity=10, stance="ally")))
+
+    assert SECRECY_RULES["adored"] in text
+    assert SECRECY_RULES["despised"] not in text
+
+
+def test_dissident_gets_the_despised_secrecy_rule_whatever_the_affinity():
+    text = _text(_prompt(_briefing(affinity=90, stance="dissident")))
+
+    assert SECRECY_RULES["despised"] in text
+    assert SECRECY_RULES["adored"] not in text
+
+
+def test_undecided_keeps_the_affinity_secrecy_rule():
+    text = _text(_prompt(_briefing(affinity=50, stance="undecided")))
+
+    assert SECRECY_RULES["neutral"] in text

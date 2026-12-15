@@ -83,6 +83,7 @@ def _event(
         "mood": "calm",
         "affinity": 62,
         "independence": 40,
+        "stance": "undecided",
         "topics": topics or VILLAGE_TOPICS,
     }
     if village is not None:

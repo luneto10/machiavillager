@@ -51,7 +51,7 @@ MAX_BATCH_LINE_LENGTH: Final = 160
 # A meeting is one short talk: one line per topic, written in one call and spoken in order.
 MAX_MEETING_ID_LENGTH: Final = 64
 MIN_MEETING_TOPICS: Final = 2
-MAX_MEETING_TOPICS: Final = 6
+MAX_MEETING_TOPICS: Final = 7
 MAX_MEETING_LINE_LENGTH: Final = 200
 # Block coordinates stay inside the vanilla world border and build height limits.
 MAX_HORIZONTAL_COORDINATE: Final = 30_000_000
@@ -88,10 +88,18 @@ LineKind = Literal[
 # The affinity band a pool is keyed by: the same five bands as AFFINITY_BANDS in npc_state.py.
 NpcBand = Literal["despised", "distrusted", "neutral", "liked", "adored"]
 # The parts of a summoned meeting, in the order the talk can take. "village" only when he has one
-# to point out; the events model checks that, and the rules around opening and closing.
-MeetingTopic = Literal["opening", "status", "village", "bond", "independence", "closing"]
+# to point out; "question" asks the player to join him and is always the second to last part. The
+# events model checks those rules, and the rules around opening and closing.
+MeetingTopic = Literal[
+    "opening", "status", "village", "bond", "independence", "question", "closing"
+]
 MeetingId = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEETING_ID_LENGTH)]
 MeetingLine = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEETING_LINE_LENGTH)]
+# Where the player stands on his plan. Separate from affinity: affinity is feeling, stance is
+# commitment. Only the mod changes it; the backend reads it.
+Stance = Literal["undecided", "ally", "dissident"]
+# The player's answer to the closing question, as the backend classifies it.
+ReplyAnswer = Literal["agree", "refuse", "unsure"]
 # Braces are allowed only as the placeholders {player}, {x} and {z}, which the mod fills in before
 # it speaks. Any other brace would be spoken as is, so it is refused here.
 BatchLine = Annotated[
@@ -128,6 +136,8 @@ PlayerName = Annotated[
     str,
     StringConstraints(min_length=1, max_length=MAX_PLAYER_NAME_LENGTH, pattern=r"^[A-Za-z0-9_]+$"),
 ]
+# What a player typed. Shared by player_chat and meeting_reply, so both keep the same limits.
+ChatText = Annotated[str, StringConstraints(min_length=1, max_length=MAX_CHAT_TEXT_LENGTH)]
 
 
 def _require_canonical_uuid(value: object) -> object:

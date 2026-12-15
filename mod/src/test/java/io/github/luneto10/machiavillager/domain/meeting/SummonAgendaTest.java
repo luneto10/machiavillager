@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 class SummonAgendaTest {
     private static final int NEUTRAL_AFFINITY = 50;
     private static final int NO_INDEPENDENCE = 0;
+    private static final int WARM_AFFINITY = 40;
 
     @Test
     void neutralBriefing_hasOnlyOpeningStatusAndClosing() {
@@ -20,7 +22,7 @@ class SummonAgendaTest {
     }
 
     @Test
-    void everythingOn_hasAllSixTopicsInOrder() {
+    void everythingOn_hasAllTopicsInOrderExceptTheQuestion() {
         List<Topic> agenda = SummonAgenda.build(
                 briefing(true, SummonAgenda.CLOSE_BOND_AFFINITY, SummonAgenda.INDEPENDENT_FROM));
 
@@ -49,7 +51,48 @@ class SummonAgendaTest {
         }
     }
 
+    @Test
+    void question_comesRightBeforeClosing_whenPhaseAffinityAndStanceAllow() {
+        List<Topic> agenda = SummonAgenda.build(briefingAt(Phase.PROPOSAL, WARM_AFFINITY, Stance.UNDECIDED));
+
+        assertEquals(Topic.QUESTION, agenda.get(agenda.size() - 2));
+        assertEquals(Topic.CLOSING, agenda.get(agenda.size() - 1));
+    }
+
+    @Test
+    void question_comesForEveryPhaseFromProposalOnward() {
+        for (Phase phase : List.of(Phase.PROPOSAL, Phase.REGIME, Phase.WAR)) {
+            assertTrue(SummonAgenda.build(briefingAt(phase, 80, Stance.DISSIDENT)).contains(Topic.QUESTION),
+                    () -> phase + " should ask");
+        }
+    }
+
+    @Test
+    void question_staysOutBeforeProposal() {
+        for (Phase phase : List.of(Phase.PARTNER, Phase.SEEDS)) {
+            assertFalse(SummonAgenda.build(briefingAt(phase, 80, Stance.UNDECIDED)).contains(Topic.QUESTION),
+                    () -> phase + " should not ask");
+        }
+    }
+
+    @Test
+    void question_staysOutBelowAffinityThreshold() {
+        assertFalse(SummonAgenda.build(briefingAt(Phase.REGIME, SummonAgenda.QUESTION_FROM_AFFINITY - 1,
+                Stance.UNDECIDED)).contains(Topic.QUESTION));
+        assertTrue(SummonAgenda.build(briefingAt(Phase.REGIME, SummonAgenda.QUESTION_FROM_AFFINITY,
+                Stance.UNDECIDED)).contains(Topic.QUESTION));
+    }
+
+    @Test
+    void question_staysOutForAnAlly() {
+        assertFalse(SummonAgenda.build(briefingAt(Phase.REGIME, 90, Stance.ALLY)).contains(Topic.QUESTION));
+    }
+
     private static Briefing briefing(boolean knowsVillage, int affinity, int independence) {
-        return new Briefing(Phase.SEEDS, knowsVillage, affinity, independence);
+        return new Briefing(Phase.SEEDS, knowsVillage, affinity, independence, Stance.UNDECIDED);
+    }
+
+    private static Briefing briefingAt(Phase phase, int affinity, Stance stance) {
+        return new Briefing(phase, false, affinity, NO_INDEPENDENCE, stance);
     }
 }

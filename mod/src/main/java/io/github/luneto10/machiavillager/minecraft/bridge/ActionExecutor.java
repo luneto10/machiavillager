@@ -9,6 +9,8 @@ import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
@@ -43,6 +45,7 @@ public final class ActionExecutor {
     static final String RATE_LIMITED = "rate_limited";
     static final String INVALID_LINES = "invalid_lines";
     static final String INVALID_MEETING = "invalid_meeting";
+    static final String INVALID_MEETING_REPLY = "invalid_meeting_reply";
     static final String REFUSED = "refused";
     // Orders cannot be spammed: the same player can call him at most once every 30 seconds.
     static final long COME_COOLDOWN_TICKS = 600;
@@ -59,6 +62,8 @@ public final class ActionExecutor {
     private final NpcLines lines;
     // The whole talks of summoned meetings, waiting for their meeting to speak them.
     private final MeetingScripts scripts;
+    // The one reply a meeting may await; a reply is kept only while its meeting waits for it.
+    private final MeetingReplies replies;
     // The speech in progress, or null while he is silent.
     private ActiveSpeech speech;
     // Started only when he really goes, so a refused call does not use up the player's next one. Read by the
@@ -73,13 +78,15 @@ public final class ActionExecutor {
             ModelLine lastReply,
             RelationshipNudger nudger,
             NpcLines lines,
-            MeetingScripts scripts) {
+            MeetingScripts scripts,
+            MeetingReplies replies) {
         this.server = Objects.requireNonNull(server, "server");
         this.bridge = Objects.requireNonNull(bridge, "bridge");
         this.lastReply = Objects.requireNonNull(lastReply, "lastReply");
         this.nudger = Objects.requireNonNull(nudger, "nudger");
         this.lines = Objects.requireNonNull(lines, "lines");
         this.scripts = Objects.requireNonNull(scripts, "scripts");
+        this.replies = Objects.requireNonNull(replies, "replies");
         long ticks = SpeechRules.toTicks(Objects.requireNonNull(unpromptedWait, "unpromptedWait"));
         this.unpromptedCooldown = ticks > 0 ? Optional.of(new Cooldown(ticks)) : Optional.empty();
     }
@@ -182,6 +189,26 @@ public final class ActionExecutor {
         bridge.send(new ActionStatus.Succeeded(id));
         // Logged by id and count only, never the line text.
         Machiavillager.LOGGER.info("deliver_meeting id={} n={}", action.meetingId(), action.lines().size());
+    }
+
+    /**
+     * The backend's line after the player's answer to the closing question. It is kept only while its meeting waits
+     * for it; an unknown, late or repeated reply, or a bad line, is refused as invalid_meeting_reply. Server thread only.
+     */
+    public void deliverMeetingReply(DeliverMeetingReplyAction action) {
+        String id = action.requestId();
+        if (!replies.accept(action.meetingId(), action.answer(), action.line())) {
+            reject(id, INVALID_MEETING_REPLY);
+            return;
+        }
+
+        // Same statuses as deliver_meeting: accepted, running, then succeeded.
+        bridge.send(new ActionStatus.Accepted(id));
+        bridge.send(new ActionStatus.Running(id));
+        bridge.send(new ActionStatus.Succeeded(id));
+        // Logged by meeting id and answer only, never the line text.
+        Machiavillager.LOGGER.info("deliver_meeting_reply id={} answer={}",
+                action.meetingId(), action.answer().wireName());
     }
 
     /**

@@ -26,6 +26,7 @@ def _data(**fields) -> dict:
         "mood": "calm",
         "affinity": 50,
         "independence": 20,
+        "stance": "undecided",
         "topics": ["opening", "status", "closing"],
     }
     return {**base, **fields}
@@ -59,8 +60,8 @@ def test_one_topic_is_too_few():
         MeetingNeededData(**_data(topics=["opening"]))
 
 
-def test_seven_topics_are_too_many():
-    topics = ["opening", "status", "bond", "independence", "status", "bond", "closing"]
+def test_eight_topics_are_too_many():
+    topics = ["opening", "status", "bond", "independence", "status", "bond", "question", "closing"]
     with pytest.raises(ValidationError):
         MeetingNeededData(**_data(topics=topics))
 
@@ -103,12 +104,13 @@ def test_meeting_id_longer_than_64_is_rejected():
         MeetingNeededData(**_data(meeting_id="m" * 65))
 
 
-def test_deliver_meeting_needs_two_to_six_lines():
+def test_deliver_meeting_needs_two_to_seven_lines():
     args = {"meeting_id": "meet_01", "lines": ["Hi."]}
     with pytest.raises(ValidationError):
         DeliverMeetingArgs(**args)
+    assert len(DeliverMeetingArgs(**{**args, "lines": ["Hi."] * 7}).lines) == 7
     with pytest.raises(ValidationError):
-        DeliverMeetingArgs(**{**args, "lines": ["Hi."] * 7})
+        DeliverMeetingArgs(**{**args, "lines": ["Hi."] * 8})
 
 
 def test_deliver_meeting_line_of_201_characters_is_rejected():

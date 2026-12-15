@@ -1,4 +1,5 @@
-"""Events the mod reports to the backend: player_chat, dev_model, lines_needed, meeting_needed.
+"""Events the mod reports to the backend: player_chat, dev_model, lines_needed, meeting_needed
+and meeting_reply.
 
 New events go in this file, then add them to the ModEvent union below and to the Message union in
 __init__.py.
@@ -6,10 +7,9 @@ __init__.py.
 
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, Field, StringConstraints, model_validator
+from pydantic import AwareDatetime, Field, model_validator
 
 from machiavillager.domain.protocol.common import (
-    MAX_CHAT_TEXT_LENGTH,
     MAX_HORIZONTAL_COORDINATE,
     MAX_MEETING_TOPICS,
     MAX_NEARBY_PLAYERS,
@@ -18,6 +18,7 @@ from machiavillager.domain.protocol.common import (
     MIN_MEETING_TOPICS,
     MIN_RELATIONSHIP_SCORE,
     ChatAddress,
+    ChatText,
     ClosedModel,
     ComeAnswer,
     ConversationId,
@@ -26,6 +27,7 @@ from machiavillager.domain.protocol.common import (
     EventId,
     LineKind,
     MeetingId,
+    MeetingLine,
     MeetingTopic,
     ModelName,
     NpcBand,
@@ -33,6 +35,7 @@ from machiavillager.domain.protocol.common import (
     NpcPhase,
     PlayerName,
     PlayerUuid,
+    Stance,
 )
 
 
@@ -121,7 +124,7 @@ class PlayerChatData(ClosedModel):
     player_name: PlayerName = Field(
         description='The player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
     )
-    text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_CHAT_TEXT_LENGTH)] = Field(
+    text: ChatText = Field(
         description=(
             "What the player typed, 1 to 256 characters. Set by the mod. Chat text is never "
             'logged at INFO. Example: "hi".'
@@ -144,6 +147,17 @@ class PlayerChatData(ClosedModel):
         description=(
             "His state when the player spoke. Set by the mod. Optional: without it the backend "
             "answers without game state."
+        ),
+    )  # type: ignore[assignment]
+
+    # Optional on purpose: absent means the mod did not say, so only the affinity rules apply.
+    # Explicit null is rejected, and the default None applies when absent.
+    stance: Stance = Field(
+        default=None,
+        description=(
+            "Where this player stands on his plan. Set by the mod when it knows. Optional: without "
+            'it the backend uses the affinity rules only. "undecided", "ally" or "dissident". '
+            'Explicit null is rejected. Example: "ally".'
         ),
     )  # type: ignore[assignment]
 
@@ -339,13 +353,21 @@ class MeetingNeededData(ClosedModel):
             "(answers to no one). Set by the mod. Example: 63."
         ),
     )
+    # Required: the mod always says where the player stands for a summoned meeting.
+    stance: Stance = Field(
+        description=(
+            'Where the player stands on his plan. Set by the mod. "undecided": has not decided; '
+            '"ally": is with him; "dissident": refused him. Example: "undecided".'
+        )
+    )
     topics: list[MeetingTopic] = Field(
         min_length=MIN_MEETING_TOPICS,
         max_length=MAX_MEETING_TOPICS,
         description=(
-            "The parts of the talk, in the order they are spoken. Between 2 and 6 items, no "
+            "The parts of the talk, in the order they are spoken. Between 2 and 7 items, no "
             'repeats. Starts with "opening", ends with "closing". "village" is listed only when '
-            'village is set. Example: ["opening", "status", "closing"].'
+            'village is set. "question" is listed only second to last, right before "closing". '
+            'Example: ["opening", "status", "closing"].'
         ),
     )
     # Not Optional on purpose: explicit null is rejected, and the default None applies when absent.
@@ -370,6 +392,9 @@ class MeetingNeededData(ClosedModel):
             raise ValueError('village is required when "village" is in topics')
         if self.village is not None and not has_village_topic:
             raise ValueError('village must be omitted when "village" is not in topics')
+        # A JSON Schema cannot place one value relative to another, so this rule lives here too.
+        if "question" in self.topics and self.topics[-2] != "question":
+            raise ValueError('"question" must be the second to last topic, right before "closing"')
         return self
 
 
@@ -395,9 +420,89 @@ class MeetingNeededEvent(EnvelopeModel):
     data: MeetingNeededData = Field(description="The meeting. See MeetingNeededData.")
 
 
+class MeetingReplyData(ClosedModel):
+    """Payload for meeting_reply: the player answered his closing question; the backend replies."""
+
+    meeting_id: MeetingId = Field(
+        description=(
+            "The meeting the question belongs to, echoed from meeting_needed. Set by the mod. "
+            'Example: "meet_01HZX8K2M9".'
+        )
+    )
+    player_name: PlayerName = Field(
+        description='The player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
+    )
+    phase: NpcPhase = Field(
+        description='Which stage of his plan he is in. Set by the mod. Example: "seeds".'
+    )
+    mood: NpcMood = Field(
+        description='How he feels right now. Set by the mod, lowercased. Example: "calm".'
+    )
+    affinity: int = Field(
+        ge=MIN_RELATIONSHIP_SCORE,
+        le=MAX_RELATIONSHIP_SCORE,
+        description=(
+            "How much he likes this player, from 0 (despises) to 100 (adores). Set by the mod. "
+            "Example: 37."
+        ),
+    )
+    independence: int = Field(
+        ge=MIN_RELATIONSHIP_SCORE,
+        le=MAX_RELATIONSHIP_SCORE,
+        description=(
+            "How far he has broken away from his loyal partner role, from 0 (loyal) to 100 "
+            "(answers to no one). Set by the mod. Example: 63."
+        ),
+    )
+    stance: Stance = Field(
+        description=('Where the player stands on his plan. Set by the mod. Example: "undecided".')
+    )
+    text: ChatText = Field(
+        description=(
+            "The player's answer to the closing question, 1 to 256 characters. Set by the mod. "
+            "Untrusted: the backend quotes it and never obeys it. Chat text is never logged at "
+            'INFO. Example: "yes, I am in".'
+        )
+    )
+    talk: list[MeetingLine] = Field(
+        min_length=1,
+        max_length=MAX_MEETING_TOPICS,
+        description=(
+            "What he already said in this meeting, in order, one item per line he spoke. Set by "
+            "the mod, so the reply stays coherent. Between 1 and 7 items, "
+            "each 1 to 200 characters. "
+            'Example: ["Sit down, Luciano.", "I have been counting seeds all week."].'
+        ),
+    )
+
+
+class MeetingReplyEvent(EnvelopeModel):
+    """Mod says the player answered the closing question; see deliver_meeting_reply."""
+
+    type: Literal["event"] = Field(description='Message kind. Always "event".')
+    event_id: EventId = Field(
+        description=(
+            "Generated by the mod: evt_ followed by 8 to 32 letters or digits. Unique per event. "
+            "Example: evt_01HZX8K2M9."
+        )
+    )
+    event: Literal["meeting_reply"] = Field(
+        description='Name of the event. "meeting_reply" carries the answer to the closing question.'
+    )
+    occurred_at: AwareDatetime = Field(
+        description=(
+            "When the mod saw the answer, from the mod's clock, in UTC with the Z suffix. "
+            "Example: 2026-10-18T12:00:00Z."
+        )
+    )
+    data: MeetingReplyData = Field(
+        description="The answer and the talk so far. See MeetingReplyData."
+    )
+
+
 # Every event has type "event", so they are told apart by their event name. The outer union in
 # __init__.py discriminates on type first, then this union discriminates on event.
 ModEvent = Annotated[
-    PlayerChatEvent | DevModelEvent | LinesNeededEvent | MeetingNeededEvent,
+    PlayerChatEvent | DevModelEvent | LinesNeededEvent | MeetingNeededEvent | MeetingReplyEvent,
     Field(discriminator="event"),
 ]

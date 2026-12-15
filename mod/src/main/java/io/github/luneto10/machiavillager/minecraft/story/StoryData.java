@@ -3,7 +3,9 @@ package io.github.luneto10.machiavillager.minecraft.story;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.luneto10.machiavillager.Machiavillager;
+import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.lines.LineKey;
 import io.github.luneto10.machiavillager.domain.lines.SavedLinePools;
 import io.github.luneto10.machiavillager.domain.story.Personality;
@@ -40,6 +42,13 @@ public final class StoryData extends SavedData {
                     Codec.DOUBLE.fieldOf("z").forGetter(RespawnPlan::z))
             .apply(instance, RespawnPlan::new));
 
+    // The stance and its opposing streak; the stance is stored by its wire name.
+    private static final Codec<Commitment> COMMITMENT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.fieldOf("stance").forGetter(commitment -> commitment.stance().wireName()),
+                    Codec.INT.fieldOf("opposing").forGetter(Commitment::opposing))
+            .apply(instance, (stance, opposing) ->
+                    new Commitment(Stance.fromWire(stance).orElse(Stance.UNDECIDED), opposing)));
+
     private static final Codec<StoryData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.DOUBLE.fieldOf("ambition").forGetter(data -> data.progress.ambition()),
                     Codec.STRING.fieldOf("phase").forGetter(data -> data.progress.phase().name()),
@@ -47,6 +56,10 @@ public final class StoryData extends SavedData {
                     Codec.INT.fieldOf("independence").forGetter(data -> data.relationships.independence()),
                     Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).fieldOf("affinities")
                             .forGetter(data -> data.relationships.affinities()),
+                    // Optional, so saves from before the meeting stance still load: nobody has answered yet.
+                    Codec.unboundedMap(UUIDUtil.STRING_CODEC, COMMITMENT_CODEC)
+                            .optionalFieldOf("commitments", Map.of())
+                            .forGetter(data -> data.relationships.commitments()),
                     // Optional, so saves from before summons still load: nobody has opted out yet.
                     Codec.list(UUIDUtil.STRING_CODEC).optionalFieldOf("summon_opt_out", List.of())
                             .forGetter(data -> List.copyOf(data.summonOptOut)),
@@ -155,6 +168,16 @@ public final class StoryData extends SavedData {
         setProgress(StoryProgress.atPhase(phase, personality));
     }
 
+    /** The player's stance on his plan. Undecided when they never answered. */
+    public Stance stanceOf(UUID player) {
+        return relationships.commitmentOf(player).stance();
+    }
+
+    /** Replaces the player's commitment and marks the data dirty. */
+    public void setCommitment(UUID player, Commitment commitment) {
+        setRelationships(relationships.withCommitment(player, commitment));
+    }
+
     /** Dev: sets independence. */
     public void setIndependence(int value) {
         setRelationships(relationships.withIndependence(value));
@@ -183,6 +206,7 @@ public final class StoryData extends SavedData {
             String highestPhase,
             int independence,
             Map<UUID, Integer> affinities,
+            Map<UUID, Commitment> commitments,
             List<UUID> summonOptOut,
             Map<String, List<String>> linePools,
             Optional<RespawnPlan> respawn) {
@@ -190,7 +214,7 @@ public final class StoryData extends SavedData {
                 StoryProgress.restored(ambition, Phase.valueOf(phase), Phase.valueOf(highestPhase));
         return new StoryData(
                 restoredProgress,
-                Relationships.restored(affinities, independence),
+                Relationships.restored(affinities, commitments, independence),
                 Set.copyOf(summonOptOut),
                 parsePools(linePools),
                 respawn.orElse(null));

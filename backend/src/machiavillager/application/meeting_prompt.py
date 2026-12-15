@@ -11,11 +11,12 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.domain.npc_state import (
     affinity_words,
-    band_for_affinity,
     independence_words,
     mood_words,
     phase_words,
     register_words,
+    secrecy_band,
+    stance_words,
 )
 from machiavillager.domain.protocol import MeetingNeededData
 from machiavillager.domain.protocol.common import MeetingTopic
@@ -30,7 +31,16 @@ TOPIC_MEANINGS: Final[dict[MeetingTopic, str]] = {
     "village": "he points out the village and writes both of its numbers, x and z, as given.",
     "bond": "how he feels about this player, as the feeling words above say.",
     "independence": "he says he does things on his own lately and needs nobody.",
-    "closing": "he dismisses the player and ends the meeting.",
+    "question": (
+        "he asks the player, plainly and in one sentence ending with a question mark, whether "
+        "they join him in his plan."
+    ),
+    # The closing is said after the question, so it must not repeat it, and it must work whether or
+    # not the player answered: the player may stay silent.
+    "closing": (
+        "he dismisses the player and ends the meeting. If a question came before, he does not "
+        "repeat it, and the line works whether or not the player answered."
+    ),
 }
 
 
@@ -45,7 +55,7 @@ def build_meeting_prompt(
 
     # The count is in the rules, so the model writes one line per topic and no more.
     count = len(briefing.topics)
-    secrecy = SECRECY_RULES[band_for_affinity(briefing.affinity)]
+    secrecy = SECRECY_RULES[secrecy_band(briefing.affinity, briefing.stance)]
 
     # Plain text on purpose: the placeholders and numbers must reach the model exactly as written.
     rules = (
@@ -86,6 +96,7 @@ def _facts_block(briefing: MeetingNeededData) -> str:
         f"His mood: {mood_words(briefing.mood)}.",
         f"Toward this player: {affinity_words(briefing.affinity)}. "
         f"{register_words(briefing.affinity)}",
+        f"Toward his plan: {stance_words(briefing.stance)}.",
         f"His independence: {independence_words(briefing.independence)}.",
     ]
 

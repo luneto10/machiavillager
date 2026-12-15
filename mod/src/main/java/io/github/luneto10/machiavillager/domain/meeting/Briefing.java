@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.domain.meeting;
 
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.Objects;
 
@@ -10,9 +11,11 @@ import java.util.Objects;
  * @param knowsVillage whether he has found a village to talk about
  * @param affinity how much he likes the player
  * @param independence how much he needs nobody
+ * @param stance where the player stands on his plan
  */
-public record Briefing(Phase phase, boolean knowsVillage, int affinity, int independence) {
+public record Briefing(Phase phase, boolean knowsVillage, int affinity, int independence, Stance stance) {
     public Briefing {
         Objects.requireNonNull(phase, "phase");
+        Objects.requireNonNull(stance, "stance");
     }
 }

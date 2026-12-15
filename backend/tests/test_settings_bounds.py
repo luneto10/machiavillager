@@ -11,6 +11,7 @@ from machiavillager.infrastructure.settings import Settings
         "lines_refresh_seconds",
         "lines_retry_seconds",
         "meetings_per_hour",
+        "meeting_replies_per_hour",
     ],
 )
 def test_zero_is_refused_for_each_line_batch_limit(field):

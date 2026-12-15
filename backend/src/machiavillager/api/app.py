@@ -11,9 +11,11 @@ from machiavillager.api.dev import router as dev_router
 from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
+from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.handle_player_chat import HandlePlayerChat
 from machiavillager.application.ports import GameBridge
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
+from machiavillager.infrastructure.llm_meeting_reply_writer import LlmMeetingReplyWriter
 from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
 from machiavillager.infrastructure.llm_writer import LlmLineWriter
 from machiavillager.infrastructure.persona import read_persona
@@ -101,6 +103,25 @@ def _build_meeting_needed(settings: Settings, bridge: GameBridge) -> HandleMeeti
     )
 
 
+def _build_meeting_reply(settings: Settings, bridge: GameBridge) -> HandleMeetingReply | None:
+    """The handler for a player's reply to the closing question, or None when no model has a key."""
+
+    writer = LlmMeetingReplyWriter.from_settings(settings)
+    if not writer.has_models:
+        logger.info("no LLM key set: no meeting replies are written")
+        return None
+    return HandleMeetingReply(
+        writer,
+        bridge,
+        new_request_id,
+        read_persona,
+        time.monotonic,
+        language=settings.lines_language,
+        profanity=settings.profanity,
+        replies_per_hour=settings.meeting_replies_per_hour,
+    )
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     _configure_logging()
     # Read once, here: the dev routes are mounted or absent for the whole app, never per request.
@@ -126,6 +147,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.handle_lines_needed = _build_lines_needed(effective, app.state.game_bridge)
     # Read by handle_event: when set, a meeting_needed event gets its whole talk written and sent.
     app.state.handle_meeting_needed = _build_meeting_needed(effective, app.state.game_bridge)
+    # Read by handle_event: when set, a meeting_reply event gets his closing line written and sent.
+    app.state.handle_meeting_reply = _build_meeting_reply(effective, app.state.game_bridge)
     app.include_router(router)
 
     if effective.dev_endpoints:

@@ -1,5 +1,7 @@
 package io.github.luneto10.machiavillager.domain.meeting;
 
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
+import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,6 +10,8 @@ public final class SummonAgenda {
     public static final int CLOSE_BOND_AFFINITY = 70;
     static final int COLD_BOND_AFFINITY = 30;
     static final int INDEPENDENT_FROM = 30;
+    // The closing question comes up only for a player he is warm to.
+    static final int QUESTION_FROM_AFFINITY = 40;
 
     private SummonAgenda() {}
 
@@ -31,6 +35,13 @@ public final class SummonAgenda {
         // Independence comes up once he is independent enough to say so.
         if (briefing.independence() >= INDEPENDENT_FROM) {
             agenda.add(Topic.INDEPENDENCE);
+        }
+
+        // The question only once the story reached the proposal, he is warm to them, and they are not yet an ally.
+        if (briefing.phase().compareTo(Phase.PROPOSAL) >= 0
+                && briefing.affinity() >= QUESTION_FROM_AFFINITY
+                && briefing.stance() != Stance.ALLY) {
+            agenda.add(Topic.QUESTION);
         }
 
         // Every meeting ends with the close, so the player is never left hanging.

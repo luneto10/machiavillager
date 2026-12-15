@@ -5,7 +5,7 @@ from typing import Protocol
 
 from machiavillager.application.prompt_builder import PromptMessage
 from machiavillager.domain.protocol import BackendAction, LineKind, TerminalStatus
-from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
+from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase, ReplyAnswer
 
 
 class BridgeUnavailable(Exception):
@@ -66,6 +66,32 @@ class MeetingWriter(Protocol):
 
     async def write_meeting(self, request: MeetingRequest) -> list[str]:
         """Return the raw lines, one per topic; the caller checks them. [] on any failure.
+
+        Never raises for provider problems.
+        """
+
+
+@dataclass(frozen=True)
+class MeetingReplyRequest:
+    """What the reply writer gets: the built messages, rules first and the player's answer last."""
+
+    messages: list[PromptMessage]
+
+
+@dataclass(frozen=True)
+class MeetingReplyResult:
+    """The classified answer and the line he says in reply, which also ends the meeting."""
+
+    # The use case checks it again before it is sent.
+    answer: ReplyAnswer
+    line: str
+
+
+class MeetingReplyWriter(Protocol):
+    """Classifies the player's answer to the closing question and writes his reply, in one call."""
+
+    async def write_reply(self, request: MeetingReplyRequest) -> MeetingReplyResult | None:
+        """Return the answer and the line, or None on any failure.
 
         Never raises for provider problems.
         """

@@ -1,0 +1,49 @@
+package io.github.luneto10.machiavillager.domain.bridge;
+
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * The player answered the closing question of a summoned meeting. The backend answers with a deliver_meeting_reply
+ * action.
+ *
+ * @param eventId the event id, prefixed evt_
+ * @param occurredAt when the mod saw the answer, in UTC
+ * @param meetingId the meeting the question belongs to, echoed back by the backend
+ * @param playerName the summoned player's name
+ * @param phase the story phase on the wire
+ * @param mood the mood on the wire
+ * @param affinity how much he likes the player, 0 to 100
+ * @param independence how far he has broken away, 0 to 100
+ * @param stance where the player stands on his plan before this answer
+ * @param text what the player typed, 1 to 256 characters
+ * @param talk the lines he spoke before the question, in order, 1 to 7 lines
+ */
+public record MeetingReplyEvent(
+        String eventId,
+        Instant occurredAt,
+        String meetingId,
+        String playerName,
+        String phase,
+        String mood,
+        int affinity,
+        int independence,
+        Stance stance,
+        String text,
+        List<String> talk) implements BridgeMessage {
+
+    /** Null checks and a copy of the talk. The schema bounds the text and numbers. */
+    public MeetingReplyEvent {
+        Objects.requireNonNull(eventId, "event_id");
+        Objects.requireNonNull(occurredAt, "occurred_at");
+        Objects.requireNonNull(meetingId, "meeting_id");
+        Objects.requireNonNull(playerName, "player_name");
+        Objects.requireNonNull(phase, "phase");
+        Objects.requireNonNull(mood, "mood");
+        Objects.requireNonNull(stance, "stance");
+        Objects.requireNonNull(text, "text");
+        talk = List.copyOf(Objects.requireNonNull(talk, "talk"));
+    }
+}

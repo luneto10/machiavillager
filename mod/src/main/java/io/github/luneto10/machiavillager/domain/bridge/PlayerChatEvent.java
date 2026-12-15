@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import java.util.UUID;
  * @param addressed why the mod forwarded the line
  * @param conversationId optional conversation this message belongs to
  * @param npc his state when the player spoke, when the mod sends it
+ * @param stance where the player stands on his plan, when the mod knows it
  */
 public record PlayerChatEvent(
         String eventId,
@@ -25,7 +27,8 @@ public record PlayerChatEvent(
         String text,
         Addressed addressed,
         Optional<String> conversationId,
-        Optional<NpcSnapshot> npc) implements BridgeMessage {
+        Optional<NpcSnapshot> npc,
+        Optional<Stance> stance) implements BridgeMessage {
 
     /** Null checks only; the limits are enforced by the schema. */
     public PlayerChatEvent {
@@ -37,5 +40,6 @@ public record PlayerChatEvent(
         Objects.requireNonNull(addressed, "addressed");
         Objects.requireNonNull(conversationId, "conversation_id");
         Objects.requireNonNull(npc, "npc");
+        Objects.requireNonNull(stance, "stance");
     }
 }

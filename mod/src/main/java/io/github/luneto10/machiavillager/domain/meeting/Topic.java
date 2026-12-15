@@ -12,6 +12,8 @@ public enum Topic {
     BOND,
     /** That he needs nobody. */
     INDEPENDENCE,
+    /** The closing question: he asks where the player stands, and waits for one reply. */
+    QUESTION,
     /** The meeting is over. */
     CLOSING
 }

@@ -6,6 +6,11 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeConfig;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeState;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
+import io.github.luneto10.machiavillager.minecraft.meeting.MeetingAnswers;
+import java.util.function.Consumer;
 import io.github.luneto10.machiavillager.domain.bridge.ModelLabel;
 import io.github.luneto10.machiavillager.domain.bridge.Addressed;
 import io.github.luneto10.machiavillager.domain.bridge.NearChatCooldown;
@@ -60,6 +65,8 @@ public final class BridgeLifecycle {
     private static volatile NpcLines npcLines;
     // The whole talks of summoned meetings; fresh per start, null when no server runs or the bridge is off.
     private static volatile MeetingScripts scripts;
+    // The one reply a meeting may await; fresh per start, null when no server runs or the bridge is off.
+    private static volatile MeetingReplies replies;
 
     private BridgeLifecycle() {}
 
@@ -92,6 +99,30 @@ public final class BridgeLifecycle {
     /** The whole talks of the running server's meetings, or empty when the bridge is off. */
     public static Optional<MeetingScripts> meetingScripts() {
         return Optional.ofNullable(scripts);
+    }
+
+    /** The reply slot of the running server, or empty when the bridge is off. */
+    public static Optional<MeetingReplies> meetingReplies() {
+        return Optional.ofNullable(replies);
+    }
+
+    /**
+     * Sends the player's answer to the backend and starts waiting for its reply. False when the link is down, so the
+     * meeting goes on without a reply.
+     */
+    public static boolean requestMeetingReply(MeetingReplyEvent event) {
+        BridgeClient running = client;
+        MeetingReplies slot = replies;
+        if (running == null || slot == null) {
+            return false;
+        }
+        // Expected first, so a reply that comes back at once is not refused.
+        slot.expect(event.meetingId());
+        if (sendIfConnected(running, event)) {
+            return true;
+        }
+        slot.cancel(event.meetingId());
+        return false;
     }
 
     /** Asks the backend for the whole talk of one meeting. False when the link is down, so the meeting keeps its fallback. */
@@ -138,8 +169,11 @@ public final class BridgeLifecycle {
         // Fresh per start, so a restart forgets the talks still waiting from the last run.
         MeetingScripts talks = new MeetingScripts();
         scripts = talks;
+        // Fresh per start too, so a restart forgets a reply it was still waiting for.
+        MeetingReplies slot = new MeetingReplies();
+        replies = slot;
         executor = new ActionExecutor(
-                server, started, SpeechRules.unpromptedCooldown(System.getenv()), line, nudges, lines, talks);
+                server, started, SpeechRules.unpromptedCooldown(System.getenv()), line, nudges, lines, talks, slot);
         client = started;
         started.start();
     }
@@ -151,6 +185,7 @@ public final class BridgeLifecycle {
         nudger = null;
         npcLines = null;
         scripts = null;
+        replies = null;
         nearCooldown = null;
         modelLine = null;
         if (running != null) {
@@ -177,6 +212,10 @@ public final class BridgeLifecycle {
             actions.deliverMeeting(meeting);
             return;
         }
+        if (message instanceof DeliverMeetingReplyAction reply && actions != null) {
+            actions.deliverMeetingReply(reply);
+            return;
+        }
         if (message instanceof ComeToAction come && actions != null) {
             actions.comeTo(come);
             return;
@@ -194,16 +233,31 @@ public final class BridgeLifecycle {
 
     // A private @m line is hidden from everyone else: the broadcast is cancelled, so it never interrupts him either.
     // This may run on a filter thread, so only the text is read here; the rest is posted to the server thread.
+    // Also takes the player's line as the answer to a meeting's closing question, while the meeting asks for one.
+    // The window is claimed here (atomic, first line only); the echo and the hand-off run on the server thread.
     private static boolean allowChat(PlayerChatMessage message, ServerPlayer sender, ChatType.Bound bound) {
         if (!bound.chatType().is(ChatType.CHAT)) {
             return true;
         }
         Optional<String> body = PrivateChannel.body(message.signedContent());
-        if (body.isEmpty()) {
+        if (body.isPresent()) {
+            sender.level().getServer().execute(() -> onPrivateChat(sender, body.get()));
+            return false;
+        }
+        // Not asking for an answer from this player: the line goes the normal way.
+        Optional<Consumer<String>> answer = MeetingAnswers.claim(sender.getUUID());
+        if (answer.isEmpty()) {
             return true;
         }
-        sender.level().getServer().execute(() -> onPrivateChat(sender, body.get()));
+        String text = message.signedContent();
+        sender.level().getServer().execute(() -> onMeetingAnswer(sender, text, answer.get()));
         return false;
+    }
+
+    // Server thread. The answer is echoed to the sender only, so the rest of the server never sees it.
+    private static void onMeetingAnswer(ServerPlayer sender, String text, Consumer<String> meeting) {
+        NpcSpeech.echoPrivate(sender, ModEntities.MACHIAVILLAGER.getDescription(), text);
+        meeting.accept(text);
     }
 
     // Server thread. The sender always sees the echo; the backend gets the line only while the bridge runs.
