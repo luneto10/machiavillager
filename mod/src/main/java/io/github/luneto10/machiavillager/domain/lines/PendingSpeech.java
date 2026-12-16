@@ -10,7 +10,6 @@ import java.util.Optional;
  * Pure Java: callers pass the tick, and a value is claimed once.
  */
 public final class PendingSpeech<T> {
-    // One waiter per key: the newest wait replaces the older one.
     private final Map<LineKey, Waiting<T>> waiting = new HashMap<>();
 
     /** Keeps {@code value} for this key until {@code expiresAtTick}. A second wait for the same key replaces the first. */
@@ -35,6 +34,5 @@ public final class PendingSpeech<T> {
         waiting.clear();
     }
 
-    // The waiting value and the tick from which it is too late to speak.
     private record Waiting<V>(V value, long expiresAtTick) {}
 }

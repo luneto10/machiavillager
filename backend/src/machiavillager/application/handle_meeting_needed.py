@@ -58,7 +58,6 @@ def checked_lines(data: MeetingNeededData, raw: list[str]) -> list[str] | None:
         )
         return None
 
-    # Each line must still be speakable in length, after the cleaning.
     if any(not 1 <= len(line) <= MAX_MEETING_LINE_LENGTH for line in cleaned):
         logger.info(
             "meeting %s refused: a line is outside 1..%d characters",

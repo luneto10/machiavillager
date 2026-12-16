@@ -47,7 +47,6 @@ public final class LineSource {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(random, "random");
 
-        // A cached line always wins, so the fallback is only used while the pool is empty.
         Optional<String> template = bank.pick(key, random);
         if (template.isEmpty() && !backendUp && fallbackAllowed) {
             template = FallbackLines.pick(key.kind(), key.phase(), random);

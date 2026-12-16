@@ -12,7 +12,6 @@ public final class MeetingReplies {
     /** A reply the backend chose: how it read the answer and the line he says next. */
     public record Reply(MeetingAnswer answer, String line) {}
 
-    // The meeting that expects a reply; null when none is awaited.
     private String expectedId;
     // The reply that arrived for the expected meeting, or null while it is still awaited.
     private Reply reply;

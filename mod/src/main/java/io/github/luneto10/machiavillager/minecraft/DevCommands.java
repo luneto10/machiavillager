@@ -118,7 +118,6 @@ public final class DevCommands {
                 dispatcher.register(root()));
     }
 
-    // The tree: /machiavillager <subcommand>
     private static LiteralArgumentBuilder<CommandSourceStack> root() {
         var root = Commands.literal("machiavillager")
                 .then(PlayerCommands.summons())
@@ -144,12 +143,10 @@ public final class DevCommands {
                                 .executes(DevCommands::runAiSet)));
     }
 
-    // The model ids from the last welcome; empty when the bridge is not connected.
     private static List<String> modelList() {
         return BridgeLifecycle.current().map(BridgeClient::models).orElse(List.of());
     }
 
-    // Prints one model per line, or says why there are none.
     private static int runAiModels(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         List<String> models = modelList();
@@ -203,7 +200,6 @@ public final class DevCommands {
         return count;
     }
 
-    // /machiavillager brain (dev only)
     private static LiteralArgumentBuilder<CommandSourceStack> brain() {
         var brain = Commands.literal("brain")
                 .requires(OPERATOR)
@@ -214,13 +210,11 @@ public final class DevCommands {
         brain.then(respawn());
         brain.then(plan());
 
-        // One literal per table entry: "brain do follow", "brain do bark", and so on.
         var does = Commands.literal("do");
         DEV_ACTIONS.forEach((name, build) ->
                 does.then(Commands.literal(name).executes(context -> runDo(context, name, build))));
         brain.then(does);
 
-        // "set" edits the saved story values, and the mood.
         brain.then(set());
         return brain;
     }
@@ -254,7 +248,6 @@ public final class DevCommands {
         return 0;
     }
 
-    // "brain lines clear": empties the line pools, so the next lines come from a fresh batch.
     private static LiteralArgumentBuilder<CommandSourceStack> lines() {
         return Commands.literal("lines").then(Commands.literal("clear").executes(DevCommands::runLinesClear));
     }
@@ -308,7 +301,6 @@ public final class DevCommands {
                 .then(enumLiterals("scheme", Scheme.values(), DevCommands::runSetScheme));
     }
 
-    // A literal named after the enum with one child per value, e.g. "phase" with "partner", "seeds", ...
     private static <E extends Enum<E>> LiteralArgumentBuilder<CommandSourceStack> enumLiterals(
             String name, E[] values, EnumRun<E> run) {
         var literal = Commands.literal(name);
@@ -329,7 +321,6 @@ public final class DevCommands {
         return 1;
     }
 
-    // "brain plan": prints his plan. "brain plan target here": aims it at the block you stand on (dev).
     private static LiteralArgumentBuilder<CommandSourceStack> plan() {
         return Commands.literal("plan")
                 .executes(DevCommands::runPlanShow)
@@ -337,7 +328,6 @@ public final class DevCommands {
                         .then(Commands.literal("here").executes(DevCommands::runPlanTargetHere)));
     }
 
-    // Prints his plan to the typed command. Changes nothing.
     private static int runPlanShow(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         Optional<Plan> plan = StoryData.get(source.getServer()).plan();
@@ -346,7 +336,6 @@ public final class DevCommands {
         return 1;
     }
 
-    // The plan on one line: scheme, target and lock.
     private static String describePlan(Plan plan) {
         String target = plan.target().map(spot -> spot.x() + ", " + spot.z()).orElse("none");
         return "Plan: scheme " + Wire.name(plan.scheme()) + ", target " + target + ", locked " + plan.locked() + ".";
@@ -417,20 +406,17 @@ public final class DevCommands {
         StoryData data = StoryData.get(server);
         data.setPhase(phase, StoryData.personality(server));
 
-        // Shows the phase he landed in, with the ambition that put him there.
         StoryProgress progress = data.progress();
         reply(context.getSource(),
                 "Phase is now " + progress.phase() + " (ambition " + (int) progress.ambition() + ").");
         return 1;
     }
 
-    // Forces every Machiavillager in every loaded level to decide on the next tick.
     private static int runBrainNext(CommandContext<CommandSourceStack> context) {
         return forEachNpc(context.getSource(), MachiavillagerEntity::forceDecision,
                 "Forced a new decision for %d Machiavillager(s).");
     }
 
-    // Prints each Machiavillager's odds, one chat line each, so the dice can be checked by eye.
     private static int runBrainOdds(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         List<MachiavillagerEntity> all = MachiavillagerLookup.findAll(source.getServer());
@@ -444,7 +430,6 @@ public final class DevCommands {
         return all.size();
     }
 
-    // Forces the action on every Machiavillager, aimed at the player who typed the command.
     private static int runDo(
             CommandContext<CommandSourceStack> context, String name, Function<UUID, NpcAction> build)
             throws CommandSyntaxException {
@@ -454,7 +439,6 @@ public final class DevCommands {
         UUID playerId = playerId(source);
         NpcAction action = build.apply(playerId);
 
-        // Every Machiavillager gets the same forced action.
         return forEachNpc(source, npc -> npc.forceAction(action),
                 "Forced " + name + " on %d Machiavillager(s).");
     }

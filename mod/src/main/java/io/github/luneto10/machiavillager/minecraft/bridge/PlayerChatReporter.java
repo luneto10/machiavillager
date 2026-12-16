@@ -50,7 +50,6 @@ public final class PlayerChatReporter {
         }
 
         NpcSnapshot snapshot = snapshot(server, level, npc, sender, cameRecently);
-        // The stance is sent only when one was saved for this player; an unanswered player has none to send.
         Optional<Stance> stance = StoryData.get(server).relationships().storedStance(sender.getUUID());
         // The scheme is sent only once his plan exists, so an earlier line carries none.
         Optional<Scheme> scheme = StoryData.get(server).plan().map(Plan::scheme);

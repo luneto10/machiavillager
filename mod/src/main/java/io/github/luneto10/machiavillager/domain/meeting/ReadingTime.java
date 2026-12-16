@@ -16,7 +16,6 @@ public final class ReadingTime {
         // Fail loudly on null instead of guessing a reading time.
         Objects.requireNonNull(line, "line");
 
-        // Base time to notice the line, then one tick per character to read it.
         return BASE_TICKS + line.length() * TICKS_PER_CHAR;
     }
 }

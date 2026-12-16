@@ -24,7 +24,6 @@ public final class EnvSettings {
         Objects.requireNonNull(variable, "variable");
         Objects.requireNonNull(fallback, "fallback");
         String raw = env.get(variable);
-        // Missing or unreadable settings fall back quietly.
         if (raw == null || !WHOLE_SECONDS.matcher(raw.strip()).matches()) {
             return fallback;
         }

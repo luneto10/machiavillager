@@ -22,7 +22,6 @@ public final class HintOption implements ActionOption {
             return;
         }
 
-        // Too soon after the last hint: stay quiet.
         if (now.ticksSinceHint() < MIN_TICKS_BETWEEN_HINTS) {
             return;
         }
@@ -30,7 +29,6 @@ public final class HintOption implements ActionOption {
         // Overdue hints become almost certain, so nobody waits forever.
         int weight = now.ticksSinceHint() >= MAX_TICKS_BETWEEN_HINTS ? OVERDUE_WEIGHT : NORMAL_WEIGHT;
 
-        // Only players close enough to hear him can receive a hint.
         for (NearbyPlayer player : now.playersWithin(Hearing.DISTANCE)) {
             // Cold players get the silent treatment: no unprompted hint goes to them.
             if (!player.isFriendly()) {

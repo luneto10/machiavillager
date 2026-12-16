@@ -19,11 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 final class SpeechRunner {
     private final MinecraftServer server;
     private final StatusReporter status;
-    // Limits unprompted speeches; a zero wait never limits.
     private final Cooldown unpromptedCooldown;
-    // Holds the model label of the last accepted reply, for the dev boss bar.
     private final ModelLine lastReply;
-    // The speech in progress, or null while he is silent.
     private ActiveSpeech speech;
 
     SpeechRunner(MinecraftServer server, StatusReporter status, Cooldown unpromptedCooldown, ModelLine lastReply) {
@@ -111,7 +108,6 @@ final class SpeechRunner {
                 () -> NpcSpeech.say(current.npc(), line));
     }
 
-    // Reports how the speech ended and frees him for the brain again.
     private void finish(ActiveSpeech current) {
         speech = null;
         current.npc().setSpeaking(false);

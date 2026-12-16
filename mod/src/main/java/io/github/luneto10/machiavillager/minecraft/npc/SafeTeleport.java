@@ -16,7 +16,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** Finds safe spots next to a position, and moves an NPC next to a player the way a tamed wolf catches up. Server side only. */
 public final class SafeTeleport {
-    // Every candidate within this many blocks of the centre on x and z is checked.
     private static final int SEARCH_RADIUS_XZ = 3;
     // Down to two blocks: a step down onto a lower floor or onto snow still counts as reachable.
     private static final int MIN_DY = -2;

@@ -30,18 +30,15 @@ import net.minecraft.server.MinecraftServer;
  */
 public final class NpcLines {
     private final MinecraftServer server;
-    // Says whether the bridge link is up right now.
     private final BooleanSupplier backendUp;
     // Sends a lines_needed event; returns false when it was not sent (no connection).
     private final Predicate<LinesNeededEvent> sender;
     private final LineSource source;
-    // Hurt speech that waits for its first batch, keyed by the pool it needs.
     private final PendingSpeech<Consumer<String>> pending = new PendingSpeech<>();
     // Ticks a waiting hurt line stays worth saying: 15 seconds.
     private static final long PENDING_SPEECH_TICKS = 300;
     // Ticks between two unprompted lines: 60 seconds.
     private static final long UNPROMPTED_GAP_TICKS = 1_200;
-    // Limits unprompted speech across all players, lines from the pools included.
     private final Cooldown cap = new Cooldown(UNPROMPTED_GAP_TICKS);
     // Tick the link was first seen down in the current outage; NOT_DOWN while it is up.
     private static final long NOT_DOWN = -1L;
@@ -100,7 +97,6 @@ public final class NpcLines {
     public void takeScriptedOrWait(
             LineKind kind, Phase phase, Mood mood, AffinityBand band, Consumer<String> speak) {
         Optional<String> line = takeScripted(kind, phase, mood, band);
-        // A line was ready: speak it now, as takeScripted always did.
         if (line.isPresent()) {
             speak.accept(line.get());
             return;

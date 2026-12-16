@@ -19,7 +19,6 @@ public final class Cooldown {
 
     /** True if it was never used, or the full duration has passed since the last use. */
     public boolean isReady(long nowTicks) {
-        // A fresh cooldown, or one with no duration, has nothing to wait for.
         if (!used || durationTicks == 0) {
             return true;
         }

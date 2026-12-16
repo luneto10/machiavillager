@@ -49,7 +49,6 @@ public record LineKey(LineKind kind, Phase phase, Mood mood, AffinityBand band) 
         Optional<LineKind> kind = Wire.parse(LineKind.class, parts[0]);
         Optional<Phase> phase = Wire.parse(Phase.class, parts[1]);
         Optional<Mood> mood = Wire.parse(Mood.class, parts[2]);
-        // Only a four-part id names a band; a three-part id is the key without one.
         Optional<AffinityBand> band = parts.length == BANDED_PARTS
                 ? AffinityBand.fromWire(parts[3])
                 : Optional.of(AffinityBand.NONE);

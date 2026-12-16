@@ -204,7 +204,6 @@ def phase_words(phase: NpcPhase) -> str:
 def dimension_words(dimension: str) -> str:
     """Name the dimension he is in."""
 
-    # A modded dimension has no usual name, so its id is shown as is.
     return DIMENSION_NAMES.get(dimension, dimension)
 
 

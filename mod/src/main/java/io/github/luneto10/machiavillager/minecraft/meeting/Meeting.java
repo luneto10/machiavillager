@@ -169,13 +169,11 @@ public final class Meeting {
         return BridgeLifecycle.lines();
     }
 
-    // Moves to another state and starts counting its ticks from zero.
     private void enter(State next) {
         state = next;
         ticksInState = 0;
     }
 
-    // The way out of a meeting that ends with the player home: back to where they stood, then done.
     private boolean sendHome(ServerPlayer player) {
         returnPoint.sendBack(player);
         return false;
@@ -240,7 +238,6 @@ public final class Meeting {
         // The warning ends the moment he pulls, so the card goes now rather than when its timer runs out.
         Notices.show(player, NoticePayload.hide());
 
-        // The agenda is built once, from the facts at the moment the player arrives.
         startAgenda(context, player);
         enter(State.MEETING);
         return true;
@@ -293,7 +290,6 @@ public final class Meeting {
         queue = new SpeechQueue(lines);
     }
 
-    // The talk state: he speaks the agenda, then waits for the answer or waits for the backend's reply.
     private boolean tickTalk(MeetingContext context, ServerPlayer player) {
         // He keeps his eyes on the player; the meeting goal already stops his walking.
         context.npc().getLookControl().setLookAt(player);
@@ -324,7 +320,6 @@ public final class Meeting {
     }
 
     private boolean speakNext(MeetingContext context, ServerPlayer player) {
-        // Agenda spoken and the closing line read: the player goes home.
         if (queue.finished()) {
             return sendHome(player);
         }
@@ -340,7 +335,6 @@ public final class Meeting {
         return true;
     }
 
-    // True at the moment the question's line has been read and the closing line is the only one left unsaid.
     private boolean questionReadNow() {
         return !asked
                 && talkRequested

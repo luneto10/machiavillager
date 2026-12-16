@@ -53,7 +53,6 @@ public final class NpcBrain {
             MIN_DECISION_TICKS, MAX_DECISION_TICKS, ThreadLocalRandom.current());
     private final StoryClock storyClock = new StoryClock();
     private Mood mood = Mood.CALM;
-    // One cooldown per friend, so a catch-up teleport is not repeated right away.
     private final PerPlayerCooldown catchUpCooldown = new PerPlayerCooldown(CATCH_UP_COOLDOWN_TICKS);
     // Rate limits hits, so punching him cannot farm independence.
     private final HitReaction hitReaction = new HitReaction();
@@ -166,7 +165,6 @@ public final class NpcBrain {
         // The same snapshot decide() uses, so the odds shown are the odds he would really roll.
         WeightedDice<NpcAction> odds = chooser.odds(snapshot(npc, level));
 
-        // Most likely first, so the dominant action reads first.
         return odds.outcomes().stream()
                 .sorted(Comparator.<NpcAction>comparingDouble(odds::chanceOf).reversed())
                 .map(action -> describe(action, level) + " " + Math.round(odds.chanceOf(action) * PERCENT) + "%")
@@ -188,7 +186,6 @@ public final class NpcBrain {
      * and the cooldowns on purpose, so any action can be tested on demand.
      */
     public void forceAction(PathfinderMob npc, ServerLevel level, NpcAction action) {
-        // The forced action becomes the decision the rest of the brain reads, such as the follow goal.
         current = action;
         Machiavillager.LOGGER.info("Machiavillager forced: {}", describe(current, level));
 
@@ -252,14 +249,12 @@ public final class NpcBrain {
             return false;
         }
 
-        // Teleport rules depend on mood, distance and how much he cares about this player.
         boolean allowed = TeleportPolicy.mayCatchUp(
                 mood,
                 npc.distanceTo(player),
                 npc.level() == player.level(),
                 story((ServerLevel) npc.level()).relationships().caresAbout(player.getUUID()));
 
-        // Only an allowed teleport starts the cooldown.
         if (allowed) {
             catchUpCooldown.markUsed(player.getUUID(), now);
         }
@@ -289,7 +284,6 @@ public final class NpcBrain {
 
     /** Says one bark to the listener, taken from the line pools. Silent when the listener left or no line is ready. */
     private void bark(PathfinderMob npc, ServerLevel level, UUID listenerId, boolean forced) {
-        // A bark needs the listener online; otherwise there is no one to talk to.
         Player listener = level.getPlayerByUUID(listenerId);
         if (listener == null) {
             return;
@@ -302,13 +296,11 @@ public final class NpcBrain {
         // Reset first, also when nothing is found, so a failed search is not retried for 10 minutes.
         storyClock.resetHint();
 
-        // The listener may have logged out while the decision was waiting.
         Player listener = level.getPlayerByUUID(listenerId);
         if (listener == null || BridgeLifecycle.lines().isEmpty()) {
             return;
         }
 
-        // No village in reach means nothing to say; the reset above still applies.
         Optional<BlockPos> village = villages.nearest(level, npc.blockPosition());
         if (village.isEmpty()) {
             Machiavillager.LOGGER.info("No village within reach, no hint.");
@@ -325,7 +317,6 @@ public final class NpcBrain {
         });
     }
 
-    // Aims his plan at the village the hint just found, but only while the plan has no target yet.
     private static void rememberPlanTarget(ServerLevel level, BlockPos at) {
         StoryData data = story(level);
         Plan plan = data.ensurePlan(StoryData.planSeed(level.getServer()));

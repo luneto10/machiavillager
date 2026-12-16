@@ -42,7 +42,6 @@ public final class BridgeClient {
 
     // Thread name, so a thread dump shows the bridge at a glance.
     static final String THREAD_NAME = "machiavillager-bridge";
-    // Longest wait for the TCP and WebSocket handshake.
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     // The backend has this long to answer hello before the socket is dropped and retried.
     static final Duration WELCOME_TIMEOUT = Duration.ofSeconds(10);

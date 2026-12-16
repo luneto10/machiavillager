@@ -50,7 +50,6 @@ public final class AgendaLines {
             int affinity,
             List<String> script,
             Function<Topic, Optional<String>> pooled) {
-        // Each topic becomes exactly one line, so the meeting reads the agenda as written.
         List<String> lines = new ArrayList<>();
         for (int index = 0; index < topics.size(); index++) {
             Topic topic = topics.get(index);
@@ -87,7 +86,6 @@ public final class AgendaLines {
         };
     }
 
-    // What he is up to depends on how far the story has gone.
     private static String statusLine(Phase phase) {
         return switch (phase) {
             case PARTNER -> STATUS_PARTNER;

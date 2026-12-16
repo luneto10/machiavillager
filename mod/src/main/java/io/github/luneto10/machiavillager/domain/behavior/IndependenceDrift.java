@@ -18,7 +18,6 @@ public final class IndependenceDrift {
      * positive when alone, negative when in company, zero when no full point has been reached yet.
      */
     public int tick(long ticks, boolean playersNear) {
-        // The other counter is left as it is: each kind of time accumulates on its own.
         if (playersNear) {
             companyTicks += ticks;
             int points = (int) (companyTicks / COMPANY_TICKS_PER_POINT);

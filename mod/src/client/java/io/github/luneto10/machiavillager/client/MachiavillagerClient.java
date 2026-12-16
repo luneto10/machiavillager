@@ -18,7 +18,6 @@ public class MachiavillagerClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		EntityRenderers.register(ModEntities.MACHIAVILLAGER, MachiavillagerRenderer::new);
 
-		// One HUD card for all notices, drawn just under the boss bars.
 		NoticeHud noticeHud = new NoticeHud();
 		HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, NoticeHud.ID, noticeHud);
 		ClientPlayNetworking.registerGlobalReceiver(NoticePayload.TYPE, (payload, context) -> noticeHud.show(payload));

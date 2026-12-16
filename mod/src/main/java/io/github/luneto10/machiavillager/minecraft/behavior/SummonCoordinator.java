@@ -31,7 +31,6 @@ final class SummonCoordinator {
     private final Supplier<Mood> mood;
     // A reply may change his mood: the brain takes the change here, once.
     private final Consumer<Mood> moodChanged;
-    // The running summons, or null. One meeting at a time.
     private Meeting meeting;
     // Long cooldown, marked only when a meeting really pulled the player: the same player is not pulled again soon.
     private final PerPlayerCooldown cooldown = new PerPlayerCooldown(MeetingRules.SUMMON_COOLDOWN_TICKS);
@@ -69,7 +68,6 @@ final class SummonCoordinator {
                         ready(player.getUUID(), now)).allowed();
     }
 
-    // A summons may happen only when the long cooldown is over and no retry is pending for the player.
     private boolean ready(UUID player, long now) {
         return cooldown.isReady(player, now) && !retries.isPending(player);
     }
@@ -97,7 +95,7 @@ final class SummonCoordinator {
         }
 
         // Fairness first: the opt-out and danger rules decide (the cooldown was already rolled in the dice).
-        // A refused summons names its rule in the log and tells the player why, even from far away.
+        // A refused summons names its rule in the log only: the player is not told.
         Optional<SummonBlocker> blocker = refusalFor(npc, player, StoryData.get(level.getServer()));
         if (blocker.isPresent()) {
             refuse(target, blocker.get(), level.getGameTime());
@@ -115,7 +113,6 @@ final class SummonCoordinator {
         StoryData data = StoryData.get(level.getServer());
         // Re-checked during the warning; the cooldown is passed as ready, since this summons already spent it.
         Supplier<Optional<SummonBlocker>> recheck = () -> blocker(npc, level, target);
-        // A reply may change his mood; the brain owns the mood, so it takes the change here, once.
         meeting.takeMoodChange().ifPresent(moodChanged);
         if (!meeting.tick(new MeetingContext(npc, level, data, villages, recheck))) {
             markEnded(data, target, meeting.pulled(), level.getGameTime());
@@ -178,7 +175,6 @@ final class SummonCoordinator {
         return refusalFor(npc, player, StoryData.get(level.getServer()));
     }
 
-    // The first rule that refuses a summons to this player, or empty when it may happen.
     private static Optional<SummonBlocker> refusalFor(PathfinderMob npc, ServerPlayer player, StoryData data) {
         return SummonFacts.check(npc, player, data.isOptedOut(player.getUUID()), true).blocker();
     }

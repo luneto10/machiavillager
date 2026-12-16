@@ -46,7 +46,6 @@ public record Situation(
 
     /** Whether this player may be summoned right now. */
     public boolean isSummonable(UUID player) {
-        // The set is immutable, so a plain lookup is enough.
         return summonable.contains(player);
     }
 

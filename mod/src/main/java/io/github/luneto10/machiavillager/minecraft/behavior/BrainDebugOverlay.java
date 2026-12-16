@@ -60,7 +60,6 @@ final class BrainDebugOverlay {
             Supplier<StoryData> story,
             Supplier<String> meetingWith,
             Supplier<String> aiLine) {
-        // Dev only, and only on the refresh tick.
         if (!ENABLED || npc.tickCount % REFRESH_INTERVAL_TICKS != 0) {
             return;
         }
@@ -68,7 +67,6 @@ final class BrainDebugOverlay {
         StoryProgress progress = data.progress();
         String meetingPlayer = meetingWith.get();
 
-        // The shared bars come first: the decision countdown and the story.
         // The dice is paused during a meeting, so the decision bar shows the meeting instead of a frozen countdown.
         if (meetingPlayer != null) {
             updateMeetingBar(meetingPlayer, mood);
@@ -78,7 +76,6 @@ final class BrainDebugOverlay {
         updateStoryBar(progress);
         updateAiBar(aiLine.get());
 
-        // Sync who sees the shared bars: new players join, players who left are removed.
         syncViewers(level);
 
         // Each player sees their own relationship bar, so affinity is never shown to the wrong person.
@@ -112,7 +109,6 @@ final class BrainDebugOverlay {
     }
 
     private void updateStoryBar(StoryProgress progress) {
-        // The story bar is colored by phase, so the danger of the story is visible at a glance.
         storyBar.setName(Component.literal(
                 progress.phase() + SEPARATOR + "ambition " + (int) progress.ambition()));
         storyBar.setProgress((float) (progress.ambition() / AMBITION_SCALE));
@@ -135,7 +131,6 @@ final class BrainDebugOverlay {
         };
     }
 
-    // Adds every player in the level to the shared bars, and removes whoever has left.
     private void syncViewers(ServerLevel level) {
         Set<ServerPlayer> present = new HashSet<>(level.players());
         for (ServerPlayer player : present) {

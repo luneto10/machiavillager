@@ -11,7 +11,6 @@ public final class MutterOption implements ActionOption {
 
     @Override
     public void propose(Situation now, WeightedDice.Builder<NpcAction> candidates) {
-        // Nobody close enough to overhear him: muttering would be wasted.
         if (now.playersWithin(Hearing.WHISPER_DISTANCE).isEmpty()) {
             return;
         }
