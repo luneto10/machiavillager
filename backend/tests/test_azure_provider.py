@@ -3,7 +3,7 @@ import logging
 import pytest
 from pydantic import ValidationError
 
-from machiavillager.infrastructure.llm_writer import build_chain
+from machiavillager.infrastructure.llm_chain import build_chain
 from machiavillager.infrastructure.settings import Settings, parse_model_pair
 
 AZURE_URL = "https://my-resource.openai.azure.com/openai/v1"

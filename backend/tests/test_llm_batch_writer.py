@@ -6,7 +6,7 @@ from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
-from machiavillager.infrastructure.llm_writer import Pair
+from machiavillager.infrastructure.llm_chain import Pair
 from machiavillager.infrastructure.settings import Settings
 
 PERSONA = "Persona."

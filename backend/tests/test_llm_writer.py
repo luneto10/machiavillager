@@ -19,10 +19,10 @@ from machiavillager.application.prompt_builder import (
 from machiavillager.domain.npc_state import register_words
 from machiavillager.domain.protocol import NpcSnapshot
 from machiavillager.domain.protocol.common import MAX_LINE_LENGTH, MAX_SPEAK_LINES
+from machiavillager.infrastructure.llm_chain import Pair
 from machiavillager.infrastructure.llm_writer import (
     CANNED_LINES,
     LlmLineWriter,
-    Pair,
     _split_messages,
     _to_feeling,
 )

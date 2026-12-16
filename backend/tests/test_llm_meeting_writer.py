@@ -6,8 +6,8 @@ from pydantic_ai.models.function import FunctionModel
 
 from machiavillager.application.ports import MeetingRequest
 from machiavillager.application.prompt_builder import PromptMessage
+from machiavillager.infrastructure.llm_chain import Pair
 from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
-from machiavillager.infrastructure.llm_writer import Pair
 from machiavillager.infrastructure.settings import Settings
 
 REQUEST = MeetingRequest(
