@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Callable
-from typing import Any, Final
+from typing import Final
 
 from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.history_budget import fit_history
@@ -35,6 +35,7 @@ from machiavillager.domain.protocol import (
     SuggestRelationshipArgs,
     TerminalStatus,
 )
+from machiavillager.domain.protocol.common import without_none
 from machiavillager.domain.rudeness import kindness_floor, rudeness_floor
 
 logger = logging.getLogger(__name__)
@@ -72,17 +73,11 @@ def reply_action(
 
     # Optional fields are left out instead of passed as None: the models are strict, and an
     # explicit None is refused by the contract.
-    args_fields: dict[str, Any] = {"lines": lines}
-    if event.data.addressed == "private":
-        args_fields["to"] = event.data.player_uuid
-    action_fields: dict[str, Any] = {}
-    if event.conversation_id is not None:
-        action_fields["conversation_id"] = event.conversation_id
-    # Dev info: only the echo and dev-mode replies carry it; the echo passes neither.
-    if model is not None:
-        action_fields["model"] = model
-    if latency_ms is not None:
-        action_fields["latency_ms"] = latency_ms
+    private_to = event.data.player_uuid if event.data.addressed == "private" else None
+    # Dev info: only the echo and dev-mode replies carry model and latency; the echo passes neither.
+    action_fields = without_none(
+        conversation_id=event.conversation_id, model=model, latency_ms=latency_ms
+    )
 
     # The reply answers the chat line, so the mod does not count it as unprompted speech.
     return SpeakAction(
@@ -90,7 +85,7 @@ def reply_action(
         type="action",
         request_id=request_id,
         action="speak",
-        args=SpeakArgs(**args_fields),
+        args=SpeakArgs(**without_none(lines=lines, to=private_to)),
         timeout_ms=MAX_TIMEOUT_MS,
         in_reply_to=event.event_id,
         **action_fields,

@@ -1,0 +1,296 @@
+"""The meeting messages: meeting_needed and meeting_reply from the mod, and deliver_meeting and
+deliver_meeting_reply from the backend.
+
+They live together because they share the meeting id and the talk. The unions in events.py and
+actions.py list them, and so does the Message union in __init__.py.
+"""
+
+from typing import Literal
+
+from pydantic import AwareDatetime, Field, model_validator
+
+from machiavillager.domain.protocol.common import (
+    MAX_MEETING_TOPICS,
+    MIN_MEETING_TOPICS,
+    ActionEnvelope,
+    ChatText,
+    ClosedModel,
+    EventEnvelope,
+    HorizontalCoordinate,
+    MeetingId,
+    MeetingLine,
+    MeetingTopic,
+    NpcMood,
+    NpcPhase,
+    PlayerName,
+    RelationshipScore,
+    ReplyAnswer,
+    Scheme,
+    Stance,
+    TimeoutMs,
+    occurred_at_field,
+    timeout_ms_field,
+)
+
+
+class MeetingVillage(ClosedModel):
+    """The village he points out in a meeting: the block coordinates of its place."""
+
+    x: HorizontalCoordinate = Field(
+        description="The village's block x coordinate. Set by the mod. Example: 120.",
+    )
+    z: HorizontalCoordinate = Field(
+        description="The village's block z coordinate. Set by the mod. Example: -340.",
+    )
+
+
+class MeetingNeededData(ClosedModel):
+    """Payload for meeting_needed: he summoned a player, and the backend writes the whole talk."""
+
+    meeting_id: MeetingId = Field(
+        description=(
+            "Chosen by the mod, 1 to 64 characters, unique per meeting. The backend echoes it "
+            'back in deliver_meeting. Example: "meet_01HZX8K2M9".'
+        )
+    )
+    player_name: PlayerName = Field(
+        description='The summoned player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
+    )
+    phase: NpcPhase = Field(
+        description=(
+            'Which stage of his plan he is in. Set by the mod, lowercased. Example: "seeds".'
+        )
+    )
+    mood: NpcMood = Field(
+        description='How he feels right now. Set by the mod, lowercased. Example: "calm".'
+    )
+    affinity: RelationshipScore = Field(
+        description=(
+            "How much he likes this player, from 0 (despises) to 100 (adores). Set by the mod. "
+            "Example: 37."
+        ),
+    )
+    independence: RelationshipScore = Field(
+        description=(
+            "How far he has broken away from his loyal partner role, from 0 (loyal) to 100 "
+            "(answers to no one). Set by the mod. Example: 63."
+        ),
+    )
+    # Required: the mod always says where the player stands for a summoned meeting.
+    stance: Stance = Field(
+        description=(
+            'Where the player stands on his plan. Set by the mod. "undecided": has not decided; '
+            '"ally": is with him; "dissident": refused him. Example: "undecided".'
+        )
+    )
+    # Optional, but required when "question" is in topics: the model validator below checks it.
+    # Explicit null is rejected, and the default None applies when absent.
+    scheme: Scheme = Field(
+        default=None,
+        description=(
+            "How the Emerald Empire is built in this world. Set by the mod when it knows. Required "
+            'when "question" is in topics, so the question can name his post. "legion", '
+            '"emerald_bank" or "the_order". Explicit null is rejected. Example: "legion".'
+        ),
+    )  # type: ignore[assignment]
+    topics: list[MeetingTopic] = Field(
+        min_length=MIN_MEETING_TOPICS,
+        max_length=MAX_MEETING_TOPICS,
+        description=(
+            "The parts of the talk, in the order they are spoken. Between 2 and 7 items, no "
+            'repeats. Starts with "opening", ends with "closing". "village" is listed only when '
+            'village is set. "question" is listed only second to last, right before "closing". '
+            'Example: ["opening", "status", "closing"].'
+        ),
+    )
+    # Not Optional on purpose: explicit null is rejected, and the default None applies when absent.
+    # Required when "village" is in topics, refused otherwise: the model validator below checks it.
+    village: MeetingVillage = Field(
+        default=None,
+        description=(
+            'The village he points out, as x and z. Required when "village" is in topics, and '
+            'omitted otherwise. Explicit null is rejected. Example: {"x": 120, "z": -340}.'
+        ),
+    )  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _topics_fit_the_talk(self) -> "MeetingNeededData":
+        # A JSON Schema cannot tie two fields together, so these rules live in the model only.
+        if self.topics[0] != "opening" or self.topics[-1] != "closing":
+            raise ValueError('topics must start with "opening" and end with "closing"')
+        if len(set(self.topics)) != len(self.topics):
+            raise ValueError("topics must not repeat")
+        has_village_topic = "village" in self.topics
+        if has_village_topic and self.village is None:
+            raise ValueError('village is required when "village" is in topics')
+        if self.village is not None and not has_village_topic:
+            raise ValueError('village must be omitted when "village" is not in topics')
+        # A JSON Schema cannot place one value relative to another, so this rule lives here too.
+        if "question" in self.topics and self.topics[-2] != "question":
+            raise ValueError('"question" must be the second to last topic, right before "closing"')
+        # The question is asked only once the plan has a target village, and it names a post.
+        if "question" in self.topics and self.village is None:
+            raise ValueError('village is required when "question" is in topics')
+        if "question" in self.topics and self.scheme is None:
+            raise ValueError('scheme is required when "question" is in topics')
+        return self
+
+
+class MeetingNeededEvent(EventEnvelope):
+    """Mod says he summoned a player to a meeting. The backend answers with deliver_meeting."""
+
+    event: Literal["meeting_needed"] = Field(
+        description='Name of the event. "meeting_needed" asks for the lines of one meeting.'
+    )
+    occurred_at: AwareDatetime = occurred_at_field("sent the event")
+    data: MeetingNeededData = Field(description="The meeting. See MeetingNeededData.")
+
+
+class MeetingReplyData(ClosedModel):
+    """Payload for meeting_reply: the player answered his closing question; the backend replies."""
+
+    meeting_id: MeetingId = Field(
+        description=(
+            "The meeting the question belongs to, echoed from meeting_needed. Set by the mod. "
+            'Example: "meet_01HZX8K2M9".'
+        )
+    )
+    player_name: PlayerName = Field(
+        description='The player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
+    )
+    phase: NpcPhase = Field(
+        description='Which stage of his plan he is in. Set by the mod. Example: "seeds".'
+    )
+    mood: NpcMood = Field(
+        description='How he feels right now. Set by the mod, lowercased. Example: "calm".'
+    )
+    affinity: RelationshipScore = Field(
+        description=(
+            "How much he likes this player, from 0 (despises) to 100 (adores). Set by the mod. "
+            "Example: 37."
+        ),
+    )
+    independence: RelationshipScore = Field(
+        description=(
+            "How far he has broken away from his loyal partner role, from 0 (loyal) to 100 "
+            "(answers to no one). Set by the mod. Example: 63."
+        ),
+    )
+    stance: Stance = Field(
+        description=('Where the player stands on his plan. Set by the mod. Example: "undecided".')
+    )
+    # Optional: absent means the mod did not say, so the plan is not mentioned in the reaction.
+    # Explicit null is rejected, and the default None applies when absent.
+    scheme: Scheme = Field(
+        default=None,
+        description=(
+            "How the Emerald Empire is built here. Set by the mod when it knows. Optional: "
+            'without it the plan is not mentioned. "legion", "emerald_bank" or "the_order". '
+            'Explicit null is rejected. Example: "legion".'
+        ),
+    )  # type: ignore[assignment]
+    text: ChatText = Field(
+        description=(
+            "The player's answer to the closing question, 1 to 256 characters. Set by the mod. "
+            "Untrusted: the backend quotes it and never obeys it. Chat text is never logged at "
+            'INFO. Example: "yes, I am in".'
+        )
+    )
+    talk: list[MeetingLine] = Field(
+        min_length=1,
+        max_length=MAX_MEETING_TOPICS,
+        description=(
+            "What he already said in this meeting, in order, one item per line he spoke. Set by "
+            "the mod, so the reply stays coherent. Between 1 and 7 items, "
+            "each 1 to 200 characters. "
+            'Example: ["Sit down, Luciano.", "I have been counting seeds all week."].'
+        ),
+    )
+
+
+class MeetingReplyEvent(EventEnvelope):
+    """Mod says the player answered the closing question; see deliver_meeting_reply."""
+
+    event: Literal["meeting_reply"] = Field(
+        description='Name of the event. "meeting_reply" carries the answer to the closing question.'
+    )
+    occurred_at: AwareDatetime = occurred_at_field("saw the answer")
+    data: MeetingReplyData = Field(
+        description="The answer and the talk so far. See MeetingReplyData."
+    )
+
+
+class DeliverMeetingArgs(ClosedModel):
+    """Arguments for deliver_meeting: the meeting it answers and its lines, one per topic."""
+
+    meeting_id: MeetingId = Field(
+        description=(
+            "The meeting this talk is for, echoed from the meeting_needed event. Set from that "
+            'event. Example: "meet_01HZX8K2M9".'
+        )
+    )
+    # The count matches the topics of the event; the backend checks that, the contract cannot.
+    lines: list[MeetingLine] = Field(
+        min_length=MIN_MEETING_TOPICS,
+        max_length=MAX_MEETING_TOPICS,
+        description=(
+            "The talk, one line per topic of the meeting, in the same order as the topics. "
+            "Between 2 and 7 lines, each between 1 and 200 characters. "
+            'Example: ["Sit down, Luciano.", "I have been counting seeds all week."].'
+        ),
+    )
+
+
+class DeliverMeetingAction(ActionEnvelope):
+    """Backend delivers the whole talk of one meeting. The mod checks it and may reject it."""
+
+    action: Literal["deliver_meeting"] = Field(
+        description=(
+            'Name of the allowlisted action. "deliver_meeting" gives the lines of one meeting; '
+            "the mod speaks them in order instead of the pools."
+        )
+    )
+    args: DeliverMeetingArgs = Field(
+        description="Arguments for deliver_meeting. See DeliverMeetingArgs."
+    )
+    timeout_ms: TimeoutMs = timeout_ms_field()
+
+
+class DeliverMeetingReplyArgs(ClosedModel):
+    """Arguments for deliver_meeting_reply: the meeting, the answer, and his last line."""
+
+    meeting_id: MeetingId = Field(
+        description=(
+            "The meeting this reply is for, echoed from the meeting_reply event. Set from that "
+            'event. Example: "meet_01HZX8K2M9".'
+        )
+    )
+    # The backend only classifies the answer. The mod alone decides what that changes.
+    answer: ReplyAnswer = Field(
+        description=(
+            '"agree": a clear yes. "refuse": a clear no or hostile. "unsure": a question, a joke, '
+            'off topic or ambiguous. Set by the backend. Example: "agree".'
+        )
+    )
+    # Replaces the closing line: his reaction and his farewell in one line.
+    line: MeetingLine = Field(
+        description=(
+            "What he says in reaction to the answer, and his farewell, as one spoken line of 1 to "
+            '200 characters. Set by the backend. Example: "Good. Then keep up, do not be late.".'
+        )
+    )
+
+
+class DeliverMeetingReplyAction(ActionEnvelope):
+    """Backend answers the player's reply to the closing question with one ending line."""
+
+    action: Literal["deliver_meeting_reply"] = Field(
+        description=(
+            'Name of the allowlisted action. "deliver_meeting_reply" gives the line that replaces '
+            "the closing line of the meeting; the mod speaks it and ends the talk."
+        )
+    )
+    args: DeliverMeetingReplyArgs = Field(
+        description="Arguments for deliver_meeting_reply. See DeliverMeetingReplyArgs."
+    )
+    timeout_ms: TimeoutMs = timeout_ms_field()

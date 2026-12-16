@@ -25,7 +25,7 @@ from machiavillager.domain.protocol import (
     SpeakArgs,
     SpeakLine,
 )
-from machiavillager.domain.protocol.common import ChatText, PlayerName
+from machiavillager.domain.protocol.common import ChatText, PlayerName, without_none
 
 # Long enough for a few lines to be paced by the mod, short enough to fail fast while testing.
 # The protocol maximum: 8 long lines paced by reading time can take close to two minutes, so a
@@ -104,9 +104,7 @@ async def chat(
     body: ChatRequest, services: Annotated[Services, Depends(get_services)]
 ) -> dict[str, str]:
     # Optional fields are left out instead of passed as None: the models are strict.
-    event_fields: dict[str, Any] = {}
-    if body.conversation_id is not None:
-        event_fields["conversation_id"] = body.conversation_id
+    event_fields = without_none(conversation_id=body.conversation_id)
 
     event = PlayerChatEvent(
         v=PROTOCOL_VERSION,

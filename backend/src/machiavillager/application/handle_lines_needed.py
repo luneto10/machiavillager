@@ -5,13 +5,14 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Final, NamedTuple
 
 from pydantic import ValidationError
 
 from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
 from machiavillager.application.delivery import send_logged
 from machiavillager.application.ports import BatchWriter, GameBridge
+from machiavillager.domain.line_kinds import KIND_SPECS
 from machiavillager.domain.protocol import (
     MAX_BATCH_LINES,
     MAX_TIMEOUT_MS,
@@ -21,15 +22,22 @@ from machiavillager.domain.protocol import (
     LineKind,
     LinesNeededEvent,
 )
-from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
+from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase, without_none
 
 logger = logging.getLogger(__name__)
 
 # A batch with fewer valid lines is not sent: a thin pool is not worth a delivery.
 MIN_VALID_LINES: Final = 5
 
+
 # The pool a batch is filed under: one kind, one phase, one mood and the band, if the kind has one.
-LineKey = tuple[LineKind, NpcPhase, NpcMood, NpcBand | None]
+class LineKey(NamedTuple):
+    """The key of one pool of lines."""
+
+    kind: LineKind
+    phase: NpcPhase
+    mood: NpcMood
+    band: NpcBand | None
 
 
 # Punctuation that may follow {player} directly when it is a call: "{player}, ..." or "...!".
@@ -83,65 +91,45 @@ def _is_fragment(line: str) -> bool:
     return stripped[:1].islower() and not any(p in stripped for p in PLACEHOLDERS)
 
 
-# The kinds that name nobody: they carry no braces, so no placeholder reaches the mod's speech.
-BRACELESS_KINDS: Final[tuple[LineKind, ...]] = (
-    "mutter",
-    "teleport",
-    "meeting_status",
-    "meeting_bond",
-    "meeting_independence",
-    "meeting_closing",
-)
-
-
 def fits_kind(kind: LineKind, line: str) -> bool:
     """Whether a line uses only the placeholders its kind allows, with {player} as an address."""
+
+    spec = KIND_SPECS[kind]
 
     # A broken split leaves quotes, fragments and single words behind; no kind may keep them.
     if not _is_whole_sentence(line):
         return False
 
     # Mutter is said to himself, so it may start lowercase; every other kind is spoken to someone.
-    if kind != "mutter" and _is_fragment(line):
+    if not spec.to_himself and _is_fragment(line):
         return False
 
-    # A bark calls one player, so the village coordinates have no place in it.
-    if kind == "bark":
-        return "{x}" not in line and "{z}" not in line and _player_is_address(line)
-
     # A line that names nobody carries no braces at all.
-    if kind in BRACELESS_KINDS:
+    if spec.braceless:
         return "{" not in line and "}" not in line
 
-    # Hurt names him at most once; the meeting opening names him, as a greeting does.
-    if kind == "hurt":
-        return (
-            line.count("{player}") <= 1
-            and "{x}" not in line
-            and "{z}" not in line
-            and _player_is_address(line)
-        )
-    if kind == "meeting_opening":
-        return (
-            "{player}" in line
-            and "{x}" not in line
-            and "{z}" not in line
-            and _player_is_address(line)
-        )
+    # A kind with a village carries both numbers, since without them the line tells the player
+    # nothing useful; the others have no place for the coordinates.
+    has_x, has_z = "{x}" in line, "{z}" in line
+    if spec.coordinates and not (has_x and has_z):
+        return False
+    if not spec.coordinates and (has_x or has_z):
+        return False
 
-    # A hint, or a village he points out, without its coordinates tells the player nothing useful.
-    return "{x}" in line and "{z}" in line and _player_is_address(line)
+    # Hurt names him at most once; the meeting opening names him, as a greeting does.
+    count = line.count("{player}")
+    if (spec.player == "once" and count > 1) or (spec.player == "required" and count == 0):
+        return False
+    return _player_is_address(line)
 
 
 def _batch_args(key: LineKey, lines: list[str]) -> DeliverLinesArgs:
     """The deliver_lines args for one key and its lines. A kind with no band leaves the band out."""
 
-    kind, phase, mood, band = key
     # The contract refuses an explicit null, so the band is set only when the kind has one.
-    fields: dict[str, Any] = {"kind": kind, "phase": phase, "mood": mood, "lines": lines}
-    if band is not None:
-        fields["band"] = band
-    return DeliverLinesArgs(**fields)
+    return DeliverLinesArgs(
+        **without_none(kind=key.kind, phase=key.phase, mood=key.mood, lines=lines, band=key.band)
+    )
 
 
 @dataclass(frozen=True)
@@ -177,7 +165,8 @@ class HandleLinesNeeded:
         self._last_attempt: dict[LineKey, _Attempt] = {}
 
     async def __call__(self, event: LinesNeededEvent) -> None:
-        key: LineKey = (event.data.kind, event.data.phase, event.data.mood, event.data.band)
+        data = event.data
+        key = LineKey(data.kind, data.phase, data.mood, data.band)
         now = self._clock()
 
         reason = self._skip_reason(key, now)
@@ -216,8 +205,7 @@ class HandleLinesNeeded:
     async def _deliver(self, key: LineKey) -> bool:
         """Write one batch and send it. True when the mod was sent lines."""
 
-        kind, phase, mood, band = key
-        raw = await self._writer.write_batch(kind, phase, mood, band)
+        raw = await self._writer.write_batch(key.kind, key.phase, key.mood, key.band)
         lines = self._checked_lines(key, raw)
 
         # A thin batch counts as an empty attempt, so the short retry wait applies.
@@ -246,8 +234,6 @@ class HandleLinesNeeded:
     def _checked_lines(self, key: LineKey, raw: list[str]) -> list[str]:
         """Keep the lines the contract and their kind accept, at most the batch limit."""
 
-        kind = key[0]
-
         # Each line is checked alone, so one bad line is dropped and the rest of the batch is kept.
         kept: list[str] = []
         contract_failed = 0
@@ -260,7 +246,7 @@ class HandleLinesNeeded:
                 continue
 
             # The contract only knows the braces; the kind decides which of them a line may use.
-            if not fits_kind(kind, line):
+            if not fits_kind(key.kind, line):
                 kind_failed += 1
                 continue
             kept.append(line)

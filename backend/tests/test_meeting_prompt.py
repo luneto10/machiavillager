@@ -1,8 +1,8 @@
 import pytest
 
-from machiavillager.application.line_batch_prompt import SECRECY_RULES, WORLD_RULE
 from machiavillager.application.meeting_prompt import MEETING_USER_MESSAGE, build_meeting_prompt
 from machiavillager.application.prompt_builder import PROFANITY_RULES
+from machiavillager.application.prompt_parts import SECRECY_RULES, WORLD_RULE
 from machiavillager.domain.protocol import MeetingNeededData
 
 # Two phase sections, so the test can see that only the matching one reaches the prompt.

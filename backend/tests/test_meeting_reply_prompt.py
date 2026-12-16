@@ -1,9 +1,9 @@
-from machiavillager.application.line_batch_prompt import SECRECY_RULES, WORLD_RULE
 from machiavillager.application.meeting_reply_prompt import (
     REPLY_USER_MESSAGE_HEAD,
     build_meeting_reply_prompt,
 )
 from machiavillager.application.prompt_builder import PROFANITY_RULES
+from machiavillager.application.prompt_parts import SECRECY_RULES, WORLD_RULE
 from machiavillager.domain.protocol import MeetingReplyData
 
 # Two phase sections, so the test can see that only the matching one reaches the prompt.

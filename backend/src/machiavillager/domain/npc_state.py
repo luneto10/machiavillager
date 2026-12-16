@@ -3,6 +3,8 @@
 The model sees "you distrust them", never "affinity: 35", so it cannot leak the number to a player.
 """
 
+from collections.abc import Iterable
+from dataclasses import dataclass
 from typing import Final
 
 from machiavillager.domain.protocol.common import (
@@ -15,59 +17,90 @@ from machiavillager.domain.protocol.common import (
     Stance,
 )
 
-# Each band is (highest value it covers, words). Checked in order; together they cover 0..100.
-AFFINITY_BANDS: Final[tuple[tuple[int, str], ...]] = (
-    (19, "you despise them"),
-    (39, "you distrust them"),
-    (59, "you are neutral toward them"),
-    (79, "you like them"),
-    (100, "you adore them"),
-)
-# The band names, in the same order as AFFINITY_BANDS, so the edges map to the names by position.
-AFFINITY_BAND_NAMES: Final[tuple[NpcBand, ...]] = (
-    "despised",
-    "distrusted",
-    "neutral",
-    "liked",
-    "adored",
-)
-# A representative affinity inside each band, so a prompt can name a band with the band's words.
-BAND_SAMPLE_VALUES: Final[dict[NpcBand, int]] = {
-    "despised": 10,
-    "distrusted": 30,
-    "neutral": 50,
-    "liked": 70,
-    "adored": 90,
-}
-# How he talks to a player at each affinity band, same edges as AFFINITY_BANDS.
-REGISTER_BANDS: Final[tuple[tuple[int, str], ...]] = (
-    (
-        19,
-        "Be openly rude to them: curse and insult them with strong words and no shame, "
-        "refuse favors. "
-        "Never call them a friend or a partner; if asked whether you hate them, answer coldly "
-        "and honestly. If their last line is an apology or a kind word, stay cold but accept it "
-        "a little and curse less.",
+
+@dataclass(frozen=True)
+class AffinityBand:
+    """One band of how much he likes a player: every word the model reads about it, in one place."""
+
+    name: NpcBand
+    # The highest value the band covers. Bands are checked in order and together cover 0..100.
+    upper_bound: int
+    # A representative value inside the band, so a prompt can name the band with its words.
+    sample_value: int
+    words: str
+    # How he talks to a player in this band.
+    register: str
+    # How much of his plans he gives away. The register only sets the tone, not the content.
+    secrecy: str
+
+
+AFFINITY_BANDS: Final[tuple[AffinityBand, ...]] = (
+    AffinityBand(
+        name="despised",
+        upper_bound=19,
+        sample_value=10,
+        words="you despise them",
+        register=(
+            "Be openly rude to them: curse and insult them with strong words and no shame, "
+            "refuse favors. "
+            "Never call them a friend or a partner; if asked whether you hate them, answer coldly "
+            "and honestly. If their last line is an apology or a kind word, stay cold but accept "
+            "it a little and curse less."
+        ),
+        secrecy=(
+            "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
+            "He says plainly, in his own words, that it is none of their business."
+        ),
     ),
-    (
-        39,
-        "Be firm and curt. A jab or a light curse is fine; no heavy insults yet. "
-        "Do not call them a friend yet. If their last line is an apology, accept it grudgingly.",
+    AffinityBand(
+        name="distrusted",
+        upper_bound=39,
+        sample_value=30,
+        words="you distrust them",
+        register=(
+            "Be firm and curt. A jab or a light curse is fine; no heavy insults yet. "
+            "Do not call them a friend yet. If their last line is an apology, accept it grudgingly."
+        ),
+        secrecy=(
+            "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
+            "He says plainly, in his own words, that he does not discuss it with them."
+        ),
     ),
-    (
-        59,
-        "Take teasing as a joke. If they keep insulting you, say it annoys you and ask them to "
-        "stop.",
+    AffinityBand(
+        name="neutral",
+        upper_bound=59,
+        sample_value=50,
+        words="you are neutral toward them",
+        register=(
+            "Take teasing as a joke. If they keep insulting you, say it annoys you and ask them to "
+            "stop."
+        ),
+        secrecy=(
+            "Secrecy: he stays vague. He may hint that something is going on, with no names, "
+            "places or details."
+        ),
     ),
-    (
-        79,
-        "Take insults as jokes and tease back lightly. If it keeps going, say it stings and ask "
-        "kindly. Never curse at them.",
+    AffinityBand(
+        name="liked",
+        upper_bound=79,
+        sample_value=70,
+        words="you like them",
+        register=(
+            "Take insults as jokes and tease back lightly. If it keeps going, say it stings and "
+            "ask kindly. Never curse at them."
+        ),
+        secrecy="Secrecy: he may hint at his plans in his own words, without the full details.",
     ),
-    (
-        100,
-        "Treat them like family: laugh off insults and tease back warmly. If it keeps going, say "
-        "it hurts and ask them to stop. Never curse at them.",
+    AffinityBand(
+        name="adored",
+        upper_bound=100,
+        sample_value=90,
+        words="you adore them",
+        register=(
+            "Treat them like family: laugh off insults and tease back warmly. If it keeps going, "
+            "say it hurts and ask them to stop. Never curse at them."
+        ),
+        secrecy="Secrecy: he may share his plans openly, as he would with family.",
     ),
 )
 INDEPENDENCE_BANDS: Final[tuple[tuple[int, str], ...]] = (
@@ -113,28 +146,20 @@ COORDINATE_PLACEHOLDERS: Final = ("{x}", "{y}", "{z}")
 def band_sample_value(band: NpcBand) -> int:
     """A value inside one affinity band, for prompts that name the band instead of a number."""
 
-    # The mapping covers every NpcBand value; a missing key means the contract grew first.
-    return BAND_SAMPLE_VALUES[band]
+    return _band_named(band).sample_value
 
 
 def affinity_words(value: int) -> str:
     """Describe how much he likes one player, in words."""
 
     # Affinity uses the shared 0..100 scale; anything outside it is a bug upstream, not a band.
-    return _band_words(value, AFFINITY_BANDS)
+    return _affinity_band(value).words
 
 
 def band_for_affinity(value: int) -> NpcBand:
     """The affinity band of one value: the same edges as the affinity words."""
 
-    # Checked first, so a wrong number never silently gets a band.
-    _check_score(value)
-
-    # The first band whose upper bound covers the value, as _band_words does for the words.
-    for (upper_bound, _), band in zip(AFFINITY_BANDS, AFFINITY_BAND_NAMES, strict=True):
-        if value <= upper_bound:
-            return band
-    raise AssertionError("bands do not cover the score range")
+    return _affinity_band(value).name
 
 
 def secrecy_band(affinity: int, stance: Stance | None) -> NpcBand:
@@ -158,15 +183,15 @@ def stance_words(stance: Stance) -> str:
 def register_words(value: int) -> str:
     """Tell him how to talk to one player, given his affinity for them."""
 
-    # Same edges as affinity, so the register always matches the word for how he feels.
-    return _band_words(value, REGISTER_BANDS)
+    # The same band as the affinity words, so the register always matches how he feels.
+    return _affinity_band(value).register
 
 
 def independence_words(value: int) -> str:
     """Describe how far he has drifted from his loyal partner role, in words."""
 
     # Same scale and same lookup as affinity, with its own band wording.
-    return _band_words(value, INDEPENDENCE_BANDS)
+    return _first_band(value, INDEPENDENCE_BANDS)
 
 
 def phase_words(phase: NpcPhase) -> str:
@@ -211,16 +236,29 @@ def _check_score(value: int) -> None:
         raise ValueError(f"score must be {MIN_RELATIONSHIP_SCORE}..{MAX_RELATIONSHIP_SCORE}")
 
 
-def _band_words(value: int, bands: tuple[tuple[int, str], ...]) -> str:
-    """Return the words of the first band whose upper bound covers the value."""
+def _affinity_band(value: int) -> AffinityBand:
+    """The affinity band that covers one value."""
+
+    return _first_band(value, ((band.upper_bound, band) for band in AFFINITY_BANDS))
+
+
+def _band_named(name: NpcBand) -> AffinityBand:
+    """The affinity band with this name."""
+
+    # Every NpcBand has a band; a missing one means the contract grew first.
+    return next(band for band in AFFINITY_BANDS if band.name == name)
+
+
+def _first_band[T](value: int, bands: Iterable[tuple[int, T]]) -> T:
+    """Return what belongs to the first band whose upper bound covers the value."""
 
     # Reject out-of-range input before the lookup, so a wrong number never silently gets a band.
     _check_score(value)
 
     # Bands are ordered by upper bound, so the first match is the right one.
-    for upper_bound, words in bands:
+    for upper_bound, band in bands:
         if value <= upper_bound:
-            return words
+            return band
 
     # Unreachable while the last band ends at MAX_RELATIONSHIP_SCORE; kept so a gap fails loudly.
     raise AssertionError("bands do not cover the score range")
