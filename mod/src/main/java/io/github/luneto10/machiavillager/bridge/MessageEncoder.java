@@ -266,6 +266,8 @@ final class MessageEncoder {
         event.npc().ifPresent(npc -> data.add("npc", npcJson(npc)));
         // The stance is written only when it is known: an unknown one is left out, never null.
         event.stance().ifPresent(stance -> data.addProperty("stance", Wire.name(stance)));
+        // Written with the stance, and only once he answered clearly: an unanswered stance omits it.
+        event.stanceMinutesAgo().ifPresent(minutes -> data.addProperty("stance_minutes_ago", minutes));
         addScheme(data, event.scheme().orElse(null));
         JsonObject json = eventEnvelope("player_chat", event.eventId(), event.occurredAt(), data);
         event.conversationId().ifPresent(id -> json.addProperty(CONVERSATION_ID, id));

@@ -147,6 +147,18 @@ class PlayerChatData(ClosedModel):
         ),
     )  # type: ignore[assignment]
 
+    # Optional on purpose: absent means the mod did not say when the player answered.
+    # Explicit null is rejected, and the default None applies when absent.
+    stance_minutes_ago: int = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Minutes since this player last answered his proposal. Set by the mod, and only sent "
+            "with stance. Optional: without it the backend does not say when. Explicit null is "
+            "rejected. Example: 12."
+        ),
+    )  # type: ignore[assignment]
+
     # Optional on purpose: absent means the mod did not say, so the plan is not mentioned.
     # Explicit null is rejected, and the default None applies when absent.
     scheme: Scheme = Field(

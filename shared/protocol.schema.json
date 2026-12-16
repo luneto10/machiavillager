@@ -1290,6 +1290,12 @@
           "title": "Stance",
           "type": "string"
         },
+        "stance_minutes_ago": {
+          "description": "Minutes since this player last answered his proposal. Set by the mod, and only sent with stance. Optional: without it the backend does not say when. Explicit null is rejected. Example: 12.",
+          "minimum": 0,
+          "title": "Stance Minutes Ago",
+          "type": "integer"
+        },
         "scheme": {
           "description": "How the Emerald Empire is built here. Set by the mod when it knows. Optional: without it the plan is not mentioned. \"legion\", \"emerald_bank\" or \"the_order\". Explicit null is rejected. Example: \"legion\".",
           "enum": [

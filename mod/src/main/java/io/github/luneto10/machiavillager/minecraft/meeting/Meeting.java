@@ -3,12 +3,14 @@ package io.github.luneto10.machiavillager.minecraft.meeting;
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.SummonBlocker;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.meeting.AskWindow;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingAnswer;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingEffects;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingRules;
@@ -317,7 +319,7 @@ public final class Meeting {
         return switch (state) {
             case MEETING -> speakNext(context, player);
             case ASKING -> tickAsking(context, player);
-            default -> tickWaitingReply(context.data());
+            default -> tickWaitingReply(context.data(), context.level().getGameTime());
         };
     }
 
@@ -409,11 +411,11 @@ public final class Meeting {
     }
 
     // While the backend thinks: its line replaces the closing line and applies the effects once, or the wait times out.
-    private boolean tickWaitingReply(StoryData data) {
+    private boolean tickWaitingReply(StoryData data, long nowTicks) {
         ticksInState++;
         Optional<MeetingReplies.Reply> reply = replies().flatMap(replies -> replies.take(meetingId));
         if (reply.isPresent()) {
-            applyReply(data, reply.get());
+            applyReply(data, reply.get(), nowTicks);
             return true;
         }
         if (AskWindow.elapsed(ticksInState, AskWindow.REPLY_WAIT_TICKS)) {
@@ -424,14 +426,26 @@ public final class Meeting {
         return true;
     }
 
-    // The backend's line replaces the closing line; stance, affinity and mood change once, here.
-    private void applyReply(StoryData data, MeetingReplies.Reply reply) {
-        data.setRelationships(MeetingEffects.afterAnswer(data.relationships(), target, reply.answer()));
+    // The backend's line replaces the closing line; stance, affinity, independence and mood change once, here.
+    private void applyReply(StoryData data, MeetingReplies.Reply reply, long nowTicks) {
+        Relationships before = data.relationships();
+        Relationships after = MeetingEffects.afterAnswer(before, target, reply.answer(), nowTicks);
+        data.setRelationships(after);
+        logIndependenceChange(before.independence(), after.independence(), reply.answer());
         pendingMood = reply.answer().moodAfter().orElse(null);
         // Whatever line is still queued (the reply now) is said next, back in the speaking state.
         queue = new SpeechQueue(List.of(reply.line()));
         enter(State.MEETING);
         // Logged by id and answer only, never the line.
         Machiavillager.LOGGER.info("meeting reply applied id={} answer={}", meetingId, Wire.name(reply.answer()));
+    }
+
+    // Logged by player id and numbers only: the answer text and the line never reach the log.
+    private void logIndependenceChange(int from, int to, MeetingAnswer answer) {
+        if (from == to) {
+            return;
+        }
+        String reason = answer == MeetingAnswer.REFUSE ? "refused_plan" : "accepted_plan";
+        Machiavillager.LOGGER.info("independence {} -> {} reason={} player={}", from, to, reason, target);
     }
 }

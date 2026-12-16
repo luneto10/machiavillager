@@ -5,6 +5,7 @@ import pytest
 from machiavillager.domain.npc_state import (
     COME_RULES,
     affinity_words,
+    answered_ago_words,
     come_words,
     coordinate_values,
     dimension_words,
@@ -109,3 +110,22 @@ def test_come_words_cover_every_answer():
     assert set(COME_RULES) == {"comes", "refuses", "other_dimension", "just_came"}
     assert "set come to true" in come_words("comes")
     assert "{x}, {y} and {z}" in come_words("other_dimension")
+
+
+@pytest.mark.parametrize(
+    ("minutes", "words"),
+    [
+        (0, "just now"),
+        (1, "1 minute ago"),
+        (2, "2 minutes ago"),
+        (59, "59 minutes ago"),
+        (60, "1 hour ago"),
+        (61, "1 hour ago"),
+        (120, "2 hours ago"),
+        (1439, "23 hours ago"),
+        (1440, "1 day ago"),
+        (2880, "2 days ago"),
+    ],
+)
+def test_answered_ago_words_picks_the_unit_at_each_boundary(minutes, words):
+    assert answered_ago_words(minutes) == words

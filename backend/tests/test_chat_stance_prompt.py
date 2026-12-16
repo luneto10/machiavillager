@@ -1,6 +1,11 @@
+import json
+
+import pytest
+from pydantic import ValidationError
+
 from machiavillager.application.prompt_builder import build_prompt
 from machiavillager.application.prompt_parts import CHAT_BRAND_RULE
-from machiavillager.domain.protocol import NpcSnapshot
+from machiavillager.domain.protocol import NpcSnapshot, parse_message
 
 PERSONA = "## Shared\nYou are a townsman.\n"
 
@@ -20,8 +25,16 @@ def _npc() -> NpcSnapshot:
     )
 
 
-def _state_text(stance, npc=None, scheme=None) -> str:
-    messages = build_prompt(PERSONA, "Luciano", [], npc, stance=stance, scheme=scheme)
+def _state_text(stance, npc=None, scheme=None, stance_minutes_ago=None) -> str:
+    messages = build_prompt(
+        PERSONA,
+        "Luciano",
+        [],
+        npc,
+        stance=stance,
+        scheme=scheme,
+        stance_minutes_ago=stance_minutes_ago,
+    )
     return messages[3].content
 
 
@@ -96,3 +109,50 @@ def test_plan_line_is_hidden_from_a_dissident():
 def test_plan_line_is_absent_without_a_scheme_or_without_game_state():
     assert "His plan:" not in _state_text("ally", _npc())
     assert "His plan:" not in _state_text("ally", None, scheme="legion")
+
+
+def test_plan_line_shows_how_long_ago_a_dissident_answered():
+    text = _state_text("dissident", _npc(), stance_minutes_ago=12)
+
+    assert "Toward his plan: this player turned down his proposal (answered 12 minutes ago)" in text
+
+
+def test_plan_line_has_no_answer_time_when_the_mod_did_not_send_it():
+    assert "answered" not in _state_text("dissident", _npc())
+
+
+def test_plan_line_has_no_answer_time_for_an_undecided_player():
+    text = _state_text("undecided", _npc(), stance_minutes_ago=12)
+
+    assert "Toward his plan: has not decided" in text
+    assert "answered" not in text
+
+
+def test_player_chat_event_parses_the_minutes_since_the_answer():
+    event = _chat_event(stance="dissident", stance_minutes_ago=12)
+
+    assert event.data.stance_minutes_ago == 12
+
+
+@pytest.mark.parametrize("minutes", [-1, None])
+def test_player_chat_event_rejects_negative_or_explicit_null_minutes(minutes):
+    with pytest.raises(ValidationError):
+        _chat_event(stance="dissident", stance_minutes_ago=minutes)
+
+
+def _chat_event(**data):
+    message = {
+        "v": 1,
+        "type": "event",
+        "event_id": "evt_01HZX8K2N8",
+        "event": "player_chat",
+        "occurred_at": "2026-10-18T12:11:00Z",
+        "data": {
+            "player_uuid": "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69",
+            "player_name": "Luciano",
+            "text": "hi",
+            "addressed": "near",
+            **data,
+        },
+    }
+    return parse_message(json.dumps(message))

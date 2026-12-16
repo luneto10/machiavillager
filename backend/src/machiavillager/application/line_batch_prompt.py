@@ -197,7 +197,7 @@ def build_batch_prompt(
         "no written laughter.\n"
         "Write normal sentences with capital letters and punctuation; the lines are read aloud.\n"
         "Never use em dashes or en dashes; use commas or periods.\n"
-        "Vary the jokes and the openings; no two lines start the same way.\n"
+        "Vary the jokes and openings; no two lines start alike or share a joke or anecdote.\n"
         "At most one line of the whole batch may mention missing pumpkin pie, in passing.\n"
         f"{MOOD_RULES[mood]}\n"
         "The mood sets only the tone. The kind rule below always wins.\n"

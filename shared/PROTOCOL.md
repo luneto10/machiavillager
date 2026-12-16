@@ -138,7 +138,8 @@
         - [5.1.6.5.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > z`](#oneOf_i4_oneOf_i0_data_npc_z)
         - [5.1.6.5.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > if_asked_to_come`](#oneOf_i4_oneOf_i0_data_npc_if_asked_to_come)
       - [5.1.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > stance`](#oneOf_i4_oneOf_i0_data_stance)
-      - [5.1.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > scheme`](#oneOf_i4_oneOf_i0_data_scheme)
+      - [5.1.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > stance_minutes_ago`](#oneOf_i4_oneOf_i0_data_stance_minutes_ago)
+      - [5.1.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > scheme`](#oneOf_i4_oneOf_i0_data_scheme)
     - [5.1.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > conversation_id`](#oneOf_i4_oneOf_i0_conversation_id)
   - [5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > DevModelEvent`](#oneOf_i4_oneOf_i1)
     - [5.2.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > DevModelEvent > v`](#oneOf_i4_oneOf_i1_v)
@@ -2130,15 +2131,16 @@ Specific value: `"player_chat"`
 
 **Description:** Who said what. See PlayerChatData.
 
-| Property                                              | Pattern | Type             | Deprecated | Definition             | Title/Description |
-| ----------------------------------------------------- | ------- | ---------------- | ---------- | ---------------------- | ----------------- |
-| + [player_uuid](#oneOf_i4_oneOf_i0_data_player_uuid ) | No      | string           | No         | -                      | Player Uuid       |
-| + [player_name](#oneOf_i4_oneOf_i0_data_player_name ) | No      | string           | No         | -                      | Player Name       |
-| + [text](#oneOf_i4_oneOf_i0_data_text )               | No      | string           | No         | -                      | Text              |
-| + [addressed](#oneOf_i4_oneOf_i0_data_addressed )     | No      | enum (of string) | No         | -                      | Addressed         |
-| - [npc](#oneOf_i4_oneOf_i0_data_npc )                 | No      | object           | No         | In #/$defs/NpcSnapshot | NpcSnapshot       |
-| - [stance](#oneOf_i4_oneOf_i0_data_stance )           | No      | enum (of string) | No         | -                      | Stance            |
-| - [scheme](#oneOf_i4_oneOf_i0_data_scheme )           | No      | enum (of string) | No         | -                      | Scheme            |
+| Property                                                            | Pattern | Type             | Deprecated | Definition             | Title/Description  |
+| ------------------------------------------------------------------- | ------- | ---------------- | ---------- | ---------------------- | ------------------ |
+| + [player_uuid](#oneOf_i4_oneOf_i0_data_player_uuid )               | No      | string           | No         | -                      | Player Uuid        |
+| + [player_name](#oneOf_i4_oneOf_i0_data_player_name )               | No      | string           | No         | -                      | Player Name        |
+| + [text](#oneOf_i4_oneOf_i0_data_text )                             | No      | string           | No         | -                      | Text               |
+| + [addressed](#oneOf_i4_oneOf_i0_data_addressed )                   | No      | enum (of string) | No         | -                      | Addressed          |
+| - [npc](#oneOf_i4_oneOf_i0_data_npc )                               | No      | object           | No         | In #/$defs/NpcSnapshot | NpcSnapshot        |
+| - [stance](#oneOf_i4_oneOf_i0_data_stance )                         | No      | enum (of string) | No         | -                      | Stance             |
+| - [stance_minutes_ago](#oneOf_i4_oneOf_i0_data_stance_minutes_ago ) | No      | integer          | No         | -                      | Stance Minutes Ago |
+| - [scheme](#oneOf_i4_oneOf_i0_data_scheme )                         | No      | enum (of string) | No         | -                      | Scheme             |
 
 ##### <a name="oneOf_i4_oneOf_i0_data_player_uuid"></a>5.1.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > player_uuid`
 
@@ -2433,7 +2435,22 @@ Must be one of:
 * "ally"
 * "dissident"
 
-##### <a name="oneOf_i4_oneOf_i0_data_scheme"></a>5.1.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > scheme`
+##### <a name="oneOf_i4_oneOf_i0_data_stance_minutes_ago"></a>5.1.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > stance_minutes_ago`
+
+**Title:** Stance Minutes Ago
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | No        |
+
+**Description:** Minutes since this player last answered his proposal. Set by the mod, and only sent with stance. Optional: without it the backend does not say when. Explicit null is rejected. Example: 12.
+
+| Restrictions |        |
+| ------------ | ------ |
+| **Minimum**  | &ge; 0 |
+
+##### <a name="oneOf_i4_oneOf_i0_data_scheme"></a>5.1.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > scheme`
 
 **Title:** Scheme
 

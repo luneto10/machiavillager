@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.bridge;
 
+import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.ComeAnswer;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.behavior.Hearing;
@@ -50,7 +51,12 @@ public final class PlayerChatReporter {
         }
 
         NpcSnapshot snapshot = snapshot(server, level, npc, sender, cameRecently);
+        Commitment commitment = StoryData.get(server).relationships().commitmentOf(sender.getUUID());
         Optional<Stance> stance = StoryData.get(server).relationships().storedStance(sender.getUUID());
+        // Counted from his last clear answer, and sent only with a stance: an unknown stance carries no time.
+        Optional<Integer> stanceMinutesAgo = stance.isPresent()
+                ? commitment.minutesSinceAnswer(level.getGameTime())
+                : Optional.empty();
         // The scheme is sent only once his plan exists, so an earlier line carries none.
         Optional<Scheme> scheme = StoryData.get(server).plan().map(Plan::scheme);
         return Optional.of(new PlayerChatEvent(
@@ -63,7 +69,8 @@ public final class PlayerChatReporter {
                 Optional.empty(),
                 Optional.of(snapshot),
                 stance,
-                scheme));
+                scheme,
+                stanceMinutesAgo));
     }
 
     // Phase and independence come from the story, mood from the brain, affinity toward this speaker.
