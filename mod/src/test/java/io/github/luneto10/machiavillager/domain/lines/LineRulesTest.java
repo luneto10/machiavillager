@@ -103,7 +103,8 @@ class LineRulesTest {
                 LineKind.MEETING_STATUS,
                 LineKind.MEETING_BOND,
                 LineKind.MEETING_INDEPENDENCE,
-                LineKind.MEETING_CLOSING)) {
+                LineKind.MEETING_CLOSING,
+                LineKind.MEETING_RUDE)) {
             assertTrue(LineRules.isValidLine(kind, "Plain words."), kind.toString());
             assertFalse(LineRules.isValidLine(kind, "{player} wait!"), kind.toString());
         }

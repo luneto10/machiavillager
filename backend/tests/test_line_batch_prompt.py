@@ -226,6 +226,7 @@ def test_bark_prompt_has_no_feeling_line():
             "The only braces allowed are {player}, {x} and {z}; write no other braces.",
         ),
         ("meeting_closing", "Write no braces at all."),
+        ("meeting_rude", "Write no braces at all."),
     ],
 )
 def test_new_kinds_state_their_own_brace_rule(kind, rule):
@@ -264,6 +265,24 @@ def test_other_kinds_get_no_secrecy_rule(kind):
     assert "Secrecy:" not in _system_text(_build(kind=kind, band=band))
 
 
+@pytest.mark.parametrize("band", ["despised", "distrusted", "neutral", "liked", "adored"])
+def test_meeting_rude_is_about_the_player_leaving_and_follows_the_band_feeling(band):
+    text = _system_text(_build(kind="meeting_rude", band=band))
+
+    assert "walked away in the middle of the meeting he called" in text
+    assert "cold and menacing when he despises or distrusts them" in text
+    assert "hurt or disappointed when he likes or adores them" in text
+    assert "Never mention his plan, a village, coordinates or secrets." in text
+    assert "How he feels about this player:" in text
+
+
+def test_meeting_rude_gets_no_secrecy_rule_and_keeps_the_profanity_level():
+    messages = _build(kind="meeting_rude", band="despised", profanity="off")
+
+    assert "Secrecy:" not in _system_text(messages)
+    assert PROFANITY_RULES["off"] in [message.content for message in messages]
+
+
 def test_the_meeting_opening_says_he_called_the_meeting():
     text = _system_text(_build(kind="meeting_opening", band="despised"))
 
@@ -280,6 +299,7 @@ def test_the_meeting_opening_says_he_called_the_meeting():
         "meeting_bond",
         "meeting_independence",
         "meeting_closing",
+        "meeting_rude",
     ],
 )
 def test_every_meeting_kind_asks_for_plain_lines_that_stand_alone(kind):

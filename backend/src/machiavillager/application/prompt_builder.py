@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Final, Literal
 
+from machiavillager.application.prompt_parts import CHAT_BRAND_RULE
 from machiavillager.domain.npc_state import (
     affinity_words,
     come_words,
@@ -181,7 +182,7 @@ def _state_block(
 
     # The plan is said only when the band may hear it; chat has no secrecy rule of its own.
     shown = shown_scheme(scheme, npc.affinity, stance)
-    plan_lines = [plan_facts(shown)] if shown is not None else []
+    plan_lines = [plan_facts(shown), CHAT_BRAND_RULE] if shown is not None else []
 
     # Names are listed as they are; "nobody" keeps the line present when no one is near.
     nearby = ", ".join(npc.nearby_players) or "nobody"

@@ -1,9 +1,11 @@
+import pytest
+
 from machiavillager.application.meeting_reply_prompt import (
     REPLY_USER_MESSAGE_HEAD,
     build_meeting_reply_prompt,
 )
 from machiavillager.application.prompt_builder import PROFANITY_RULES
-from machiavillager.application.prompt_parts import SECRECY_RULES, WORLD_RULE
+from machiavillager.application.prompt_parts import DISSIDENT_RULE, SECRECY_RULES, WORLD_RULE
 from machiavillager.domain.protocol import MeetingReplyData
 
 # Two phase sections, so the test can see that only the matching one reaches the prompt.
@@ -50,6 +52,73 @@ def test_rules_name_the_three_answers_and_the_tool():
     assert "refuse" in rules
     assert "unsure" in rules
     assert "deliver_meeting_reply" in rules
+
+
+def test_short_agreeing_answers_are_judged_in_the_context_of_the_question():
+    rules = _prompt(_briefing())[0].content
+
+    assert (
+        "Judge it IN THE CONTEXT of the closing question he just asked: whether the player joins "
+        "him in his plan."
+    ) in rules
+    assert (
+        "Short or elliptical replies that accept it, such as 'com você', 'sim', 'bora', "
+        "'tamo junto', 'count me in', 'yes' or 'I'm in', are agree."
+    ) in rules
+    assert (
+        "A clear rejection, such as 'não', 'nunca' or 'no way', or a hostile answer, is refuse."
+    ) in rules
+    assert (
+        "Use unsure only when the text really does not answer the question: a question back, "
+        "something off topic, or a joke with no stance."
+    ) in rules
+
+
+@pytest.mark.parametrize(
+    ("scheme", "role"),
+    [("legion", "general"), ("emerald_bank", "treasurer"), ("the_order", "prophet")],
+)
+def test_the_question_he_asked_is_in_the_facts_with_its_post(scheme, role):
+    facts = _prompt(_briefing(affinity=50, scheme=scheme))[3].content
+
+    assert (
+        f"The question he just asked: whether the player joins him in the Emerald Empire as the "
+        f"{role}, named in the language of the talk."
+    ) in facts
+
+
+def test_the_question_fact_is_left_out_when_the_plan_is_hidden_or_unknown():
+    assert (
+        "The question he just asked"
+        not in _prompt(_briefing(affinity=30, scheme="legion"))[3].content
+    )
+    assert (
+        "The question he just asked" not in _prompt(_briefing(affinity=90, scheme=None))[3].content
+    )
+
+
+def test_the_answer_text_never_reaches_the_question_context():
+    messages = _prompt(_briefing(affinity=50, scheme="legion", text="com você"))
+
+    assert "com você" not in messages[3].content
+    assert messages[-1].content.endswith("com você</player_answer>")
+
+
+def test_the_brand_is_spelled_the_same_way_in_portuguese_and_english():
+    briefing = _briefing(affinity=50, scheme="legion")
+    pt = build_meeting_reply_prompt(PERSONA, briefing, language="pt-BR", profanity="mild")
+
+    assert 'exactly as "Império Esmeralda"' in pt[0].content
+    assert 'exactly as "the Emerald Empire"' in _prompt(briefing)[0].content
+    assert "Whenever you name his empire" not in _prompt(_briefing(affinity=30))[0].content
+
+
+def test_dissident_is_told_the_player_refused_him_and_not_the_other_way_round():
+    rules = _prompt(_briefing(affinity=90, stance="dissident"))[0].content
+
+    assert DISSIDENT_RULE in rules
+    assert SECRECY_RULES["despised"] in rules
+    assert DISSIDENT_RULE not in _prompt(_briefing(stance="ally"))[0].content
 
 
 def test_rules_carry_the_language_the_length_and_the_farewell():
@@ -111,7 +180,7 @@ def test_the_talk_so_far_is_in_the_facts_in_order():
 def test_the_stance_is_given_in_words_only():
     facts = _prompt(_briefing(stance="dissident"))[3].content
 
-    assert "Toward his plan: refused him." in facts
+    assert "Toward his plan: this player turned down his proposal." in facts
     assert "dissident" not in facts
 
 

@@ -28,6 +28,8 @@ class LineKindTest {
         assertEquals(Optional.of(LineKind.TELEPORT), Wire.parse(LineKind.class, "teleport"));
         assertEquals(Optional.of(LineKind.MEETING_OPENING), Wire.parse(LineKind.class, "meeting_opening"));
         assertEquals(Optional.of(LineKind.MEETING_CLOSING), Wire.parse(LineKind.class, "meeting_closing"));
+        assertEquals(Optional.of(LineKind.MEETING_RUDE), Wire.parse(LineKind.class, "meeting_rude"));
+        assertEquals("meeting_rude", Wire.name(LineKind.MEETING_RUDE));
         assertEquals("meeting_village", Wire.name(LineKind.MEETING_VILLAGE));
         assertTrue(Wire.parse(LineKind.class, "MEETING_OPENING").isEmpty());
     }

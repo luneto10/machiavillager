@@ -293,6 +293,21 @@ class MessageCodecTest {
     }
 
     @Test
+    void meetingRude_roundTripsOnLinesNeededAndDeliverLines() {
+        String needed = BANDED_LINES_NEEDED.replace("\"hurt\"", "\"meeting_rude\"");
+        String deliver = BANDED_DELIVER_LINES.replace("\"hurt\"", "\"meeting_rude\"")
+                .replace("{player}, that hurt, you pile of gravel!", "Leave, then. See if I care.");
+
+        LinesNeededEvent event = (LinesNeededEvent) MessageCodec.decode(needed);
+        DeliverLinesAction action = (DeliverLinesAction) MessageCodec.decode(deliver);
+
+        assertEquals(LineKind.MEETING_RUDE, event.kind());
+        assertEquals(LineKind.MEETING_RUDE, action.kind());
+        assertEquals(JsonParser.parseString(needed), JsonParser.parseString(MessageCodec.encode(event)));
+        assertEquals(JsonParser.parseString(deliver), JsonParser.parseString(MessageCodec.encode(action)));
+    }
+
+    @Test
     void encode_omitsBandOnLinesNeededWhenThereIsNone() {
         LinesNeededEvent event = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
                 LineKind.HINT, Phase.SEEDS, Mood.BORED, null);

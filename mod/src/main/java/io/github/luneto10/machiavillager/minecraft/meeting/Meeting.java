@@ -7,6 +7,7 @@ import io.github.luneto10.machiavillager.domain.behavior.SummonBlocker;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
+import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.meeting.AskWindow;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingEffects;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
@@ -48,7 +49,8 @@ public final class Meeting {
     private static final int TICKS_PER_SECOND = 20;
     // Only his own tile is skipped, so the player may land right next to him.
     private static final int SUMMON_MIN_RING = 1;
-    private static final String RUDE_LINE = "How rude.";
+    // Last resort: said only when no pooled rude line is ready, so the exit never waits for the AI.
+    private static final String FALLBACK_RUDE_LINE = "How rude.";
     private static final String SUMMON_TITLE = "Machiavillager";
     private static final String SUMMON_BODY = "is summoning you";
     private static final int FIRST_TICK = 0;
@@ -301,7 +303,7 @@ public final class Meeting {
 
         // Walking off mid-meeting is rude: it costs affinity and ends the talk right there.
         if (context.npc().distanceTo(player) > MeetingRules.LEAVE_DISTANCE) {
-            NpcSpeech.tellPrivately(context.npc(), player, RUDE_LINE);
+            NpcSpeech.tellPrivately(context.npc(), player, rudeLine(context.data()));
             StoryData data = context.data();
             data.setRelationships(MeetingEffects.afterRudeExit(data.relationships(), target));
             return sendHome(player);
@@ -317,6 +319,15 @@ public final class Meeting {
             case ASKING -> tickAsking(context, player);
             default -> tickWaitingReply(context.data());
         };
+    }
+
+    // Taken before the affinity loss, so the line fits how he felt about the player when they walked away. An empty
+    // pool has already queued its refill; this exit never waits for it.
+    private String rudeLine(StoryData data) {
+        AffinityBand band = AffinityBand.of(data.relationships().affinityOf(target));
+        return linePools()
+                .flatMap(pools -> pools.takeScripted(LineKind.MEETING_RUDE, data.progress().phase(), mood, band))
+                .orElse(FALLBACK_RUDE_LINE);
     }
 
     private boolean speakNext(MeetingContext context, ServerPlayer player) {

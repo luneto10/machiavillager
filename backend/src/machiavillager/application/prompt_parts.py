@@ -12,7 +12,7 @@ from machiavillager.domain.npc_state import (
     secrecy_band,
     stance_words,
 )
-from machiavillager.domain.plan import plan_facts
+from machiavillager.domain.plan import BRAND, plan_facts
 from machiavillager.domain.protocol import MeetingNeededData, MeetingReplyData
 from machiavillager.domain.protocol.common import NpcBand, Scheme
 
@@ -26,10 +26,40 @@ WORLD_RULE: Final = (
 )
 
 
+# The stance words say the player refused him; without this the model wrote as if he had refused.
+DISSIDENT_RULE: Final = (
+    "This player turned down his proposal to join the plan. He did not refuse them, so he never "
+    "says that he refused or decided against anything. He is cold, does not invite or insist, "
+    "and may hint that he remembers the refusal."
+)
+
+# The model translates the brand differently each time unless the spelling is fixed per language.
+BRAND_SPELLINGS: Final[dict[str, str]] = {"en": BRAND, "pt": "Império Esmeralda"}
+
+# Chat has no language tag: he answers in the language of the player's line, so both are given.
+CHAT_BRAND_RULE: Final = (
+    f'Whenever you name his empire, write it exactly as "{BRAND_SPELLINGS["pt"]}" in Portuguese '
+    f'and "{BRAND_SPELLINGS["en"]}" in English, the same every time.'
+)
+
+
+def brand_rule(language: str) -> str:
+    """The spelling rule for his empire's name in one language tag, or nothing if none is fixed."""
+
+    # "pt-BR" and "pt" share one spelling, so only the primary subtag picks it.
+    spelling = BRAND_SPELLINGS.get(language.split("-")[0].lower())
+    if spelling is None:
+        return ""
+    return f'Whenever you name his empire, write it exactly as "{spelling}", the same every time.\n'
+
+
 def briefing_secrecy(briefing: MeetingNeededData | MeetingReplyData) -> str:
     """The secrecy rule for a meeting: the stance decides first, then his feelings."""
 
-    return SECRECY_RULES[secrecy_band(briefing.affinity, briefing.stance)]
+    rule = SECRECY_RULES[secrecy_band(briefing.affinity, briefing.stance)]
+    if briefing.stance == "dissident":
+        return f"{rule} {DISSIDENT_RULE}"
+    return rule
 
 
 def briefing_facts(

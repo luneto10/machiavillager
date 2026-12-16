@@ -178,7 +178,8 @@
             "meeting_village",
             "meeting_bond",
             "meeting_independence",
-            "meeting_closing"
+            "meeting_closing",
+            "meeting_rude"
           ],
           "title": "Kind",
           "type": "string"
@@ -684,7 +685,8 @@
             "meeting_village",
             "meeting_bond",
             "meeting_independence",
-            "meeting_closing"
+            "meeting_closing",
+            "meeting_rude"
           ],
           "title": "Kind",
           "type": "string"

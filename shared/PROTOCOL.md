@@ -931,6 +931,7 @@ Must be one of:
 * "meeting_bond"
 * "meeting_independence"
 * "meeting_closing"
+* "meeting_rude"
 
 ##### <a name="oneOf_i2_oneOf_i2_args_phase"></a>3.3.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > phase`
 
@@ -2733,6 +2734,7 @@ Must be one of:
 * "meeting_bond"
 * "meeting_independence"
 * "meeting_closing"
+* "meeting_rude"
 
 ##### <a name="oneOf_i4_oneOf_i2_data_phase"></a>5.3.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > phase`
 

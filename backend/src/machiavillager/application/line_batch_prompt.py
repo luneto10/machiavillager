@@ -109,6 +109,16 @@ KIND_RULES: Final[dict[LineKind, str]] = {
         "e.g. 'That is all, you may go.' "
         "Translate the idea into the target language; never copy the example."
     ),
+    "meeting_rude": (
+        "Kind meeting_rude: the player walked away in the middle of the meeting he called, and he "
+        "is angry and insulted. One short sentence of 4 to 10 words, in character. Take the tone "
+        "from the feeling line below: cold and menacing when he despises or distrusts them, "
+        "hurt or disappointed when he likes or adores them. Any strong words stay within the "
+        "profanity rule given later. Never mention his plan, a village, coordinates or secrets. "
+        "Write no names and no placeholders. "
+        "e.g. 'How rude, walking out on me.' "
+        "Translate the idea into the target language; never copy the example."
+    ),
 }
 
 # The tone per mood, so each mood gets its own bite instead of one vague word.

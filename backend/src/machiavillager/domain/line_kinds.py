@@ -44,4 +44,5 @@ KIND_SPECS: Final[dict[LineKind, KindSpec]] = {
     "meeting_bond": KindSpec(player="none", meeting=True),
     "meeting_independence": KindSpec(player="none", meeting=True, secret=True),
     "meeting_closing": KindSpec(player="none", meeting=True),
+    "meeting_rude": KindSpec(player="none", meeting=True),
 }
