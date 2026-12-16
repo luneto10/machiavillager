@@ -77,7 +77,8 @@ public class MachiavillagerEntity extends PathfinderMob {
 
     // Starts the catch-up cooldown when it answers true, so the goal asks only when it is about to teleport.
     private boolean brainTryStartCatchUp(PathfinderMob mob, Player player) {
-        return brain.tryStartCatchUp(player, mob);    }
+        return brain.tryStartCatchUp(player, mob);
+    }
 
     // Empty while the pool is not ready; the goal then uses its hand-written line.
     private Optional<String> brainCatchUpLine(Player player) {

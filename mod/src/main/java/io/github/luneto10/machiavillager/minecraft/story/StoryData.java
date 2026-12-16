@@ -257,6 +257,10 @@ public final class StoryData extends SavedData {
             Optional<Plan> plan) {
         // A phase nobody knows (an edited or corrupt save) falls back instead of throwing, like the stance does.
         Phase restoredPhase = savedPhase(phase, Phase.PARTNER);
+        // Say so once, so a reset save is never silent; the unknown text itself is not logged.
+        if (!restoredPhase.name().equals(phase)) {
+            Machiavillager.LOGGER.warn("Saved story phase is unknown, starting from {}", restoredPhase);
+        }
         StoryProgress restoredProgress =
                 StoryProgress.restored(ambition, restoredPhase, savedPhase(highestPhase, restoredPhase));
         return new StoryData(
