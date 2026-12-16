@@ -1,0 +1,1 @@
+{"v": 1, "type": "action", "request_id": "act_01HZX8K2Q1", "action": "query", "args": {"queries": [{"kind": "village"}, {"kind": "ore", "arg": "diamond"}, {"kind": "nearby"}]}, "timeout_ms": 1500}

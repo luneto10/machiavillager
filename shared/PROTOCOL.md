@@ -78,6 +78,17 @@
     - [3.6.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args`](#oneOf_i2_oneOf_i5_args)
       - [3.6.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args > player`](#oneOf_i2_oneOf_i5_args_player)
     - [3.6.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > timeout_ms`](#oneOf_i2_oneOf_i5_timeout_ms)
+  - [3.7. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction`](#oneOf_i2_oneOf_i6)
+    - [3.7.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > v`](#oneOf_i2_oneOf_i6_v)
+    - [3.7.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > type`](#oneOf_i2_oneOf_i6_type)
+    - [3.7.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > request_id`](#oneOf_i2_oneOf_i6_request_id)
+    - [3.7.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > action`](#oneOf_i2_oneOf_i6_action)
+    - [3.7.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args`](#oneOf_i2_oneOf_i6_args)
+      - [3.7.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries`](#oneOf_i2_oneOf_i6_args_queries)
+        - [3.7.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem](#oneOf_i2_oneOf_i6_args_queries_items)
+          - [3.7.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > kind`](#oneOf_i2_oneOf_i6_args_queries_items_kind)
+          - [3.7.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > arg`](#oneOf_i2_oneOf_i6_args_queries_items_arg)
+    - [3.7.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > timeout_ms`](#oneOf_i2_oneOf_i6_timeout_ms)
 - [4. Property `Machiavillager bridge protocol > oneOf > ActionStatus`](#oneOf_i3)
   - [4.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted`](#oneOf_i3_oneOf_i0)
     - [4.1.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted > v`](#oneOf_i3_oneOf_i0_v)
@@ -94,6 +105,8 @@
     - [4.3.2. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Succeeded > type`](#oneOf_i3_oneOf_i2_type)
     - [4.3.3. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Succeeded > request_id`](#oneOf_i3_oneOf_i2_request_id)
     - [4.3.4. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Succeeded > status`](#oneOf_i3_oneOf_i2_status)
+    - [4.3.5. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Succeeded > facts`](#oneOf_i3_oneOf_i2_facts)
+      - [4.3.5.1. Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Succeeded > facts > facts items](#oneOf_i3_oneOf_i2_facts_items)
   - [4.4. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Failed`](#oneOf_i3_oneOf_i3)
     - [4.4.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Failed > v`](#oneOf_i3_oneOf_i3_v)
     - [4.4.2. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Failed > type`](#oneOf_i3_oneOf_i3_type)
@@ -409,6 +422,7 @@ Specific value: `1`
 | [DeliverMeetingAction](#oneOf_i2_oneOf_i3)      |
 | [DeliverMeetingReplyAction](#oneOf_i2_oneOf_i4) |
 | [ComeToAction](#oneOf_i2_oneOf_i5)              |
+| [QueryAction](#oneOf_i2_oneOf_i6)               |
 
 ### <a name="oneOf_i2_oneOf_i0"></a>3.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > SpeakAction`
 
@@ -1483,6 +1497,190 @@ Specific value: `"come_to"`
 | **Minimum**  | &ge; 100    |
 | **Maximum**  | &le; 120000 |
 
+### <a name="oneOf_i2_oneOf_i6"></a>3.7. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction`
+
+**Title:** QueryAction
+
+|                           |                     |
+| ------------------------- | ------------------- |
+| **Type**                  | `object`            |
+| **Required**              | No                  |
+| **Additional properties** | Not allowed         |
+| **Defined in**            | #/$defs/QueryAction |
+
+**Description:** Backend asks what he can see in the world. The mod answers with facts in the status.
+
+| Property                                       | Pattern | Type    | Deprecated | Definition           | Title/Description |
+| ---------------------------------------------- | ------- | ------- | ---------- | -------------------- | ----------------- |
+| + [v](#oneOf_i2_oneOf_i6_v )                   | No      | const   | No         | -                    | V                 |
+| + [type](#oneOf_i2_oneOf_i6_type )             | No      | const   | No         | -                    | Type              |
+| + [request_id](#oneOf_i2_oneOf_i6_request_id ) | No      | string  | No         | -                    | Request Id        |
+| + [action](#oneOf_i2_oneOf_i6_action )         | No      | const   | No         | -                    | Action            |
+| + [args](#oneOf_i2_oneOf_i6_args )             | No      | object  | No         | In #/$defs/QueryArgs | QueryArgs         |
+| + [timeout_ms](#oneOf_i2_oneOf_i6_timeout_ms ) | No      | integer | No         | -                    | Timeout Ms        |
+
+#### <a name="oneOf_i2_oneOf_i6_v"></a>3.7.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i2_oneOf_i6_type"></a>3.7.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "action".
+
+Specific value: `"action"`
+
+#### <a name="oneOf_i2_oneOf_i6_request_id"></a>3.7.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > request_id`
+
+**Title:** Request Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the backend: act_ followed by 16 random hex characters. Unique per action; every action_status for this action echoes it. Example: act_3fa9c01b7e2d4f60.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^act_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eact_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i2_oneOf_i6_action"></a>3.7.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > action`
+
+**Title:** Action
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the allowlisted action. "query" asks the mod for real facts about the world. The answer comes in the facts of the succeeded status.
+
+Specific value: `"query"`
+
+#### <a name="oneOf_i2_oneOf_i6_args"></a>3.7.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args`
+
+**Title:** QueryArgs
+
+|                           |                   |
+| ------------------------- | ----------------- |
+| **Type**                  | `object`          |
+| **Required**              | Yes               |
+| **Additional properties** | Not allowed       |
+| **Defined in**            | #/$defs/QueryArgs |
+
+**Description:** Arguments for query. See QueryArgs.
+
+| Property                                      | Pattern | Type  | Deprecated | Definition | Title/Description |
+| --------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
+| + [queries](#oneOf_i2_oneOf_i6_args_queries ) | No      | array | No         | -          | Queries           |
+
+##### <a name="oneOf_i2_oneOf_i6_args_queries"></a>3.7.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries`
+
+**Title:** Queries
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `array` |
+| **Required** | Yes     |
+
+**Description:** What to look at, in order. Between 1 and 3 items. Example: [{"kind": "village"}, {"kind": "ore", "arg": "diamond"}].
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | 1                  |
+| **Max items**        | 3                  |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                    | Description                        |
+| -------------------------------------------------- | ---------------------------------- |
+| [QueryItem](#oneOf_i2_oneOf_i6_args_queries_items) | One thing to look at in the world. |
+
+###### <a name="oneOf_i2_oneOf_i6_args_queries_items"></a>3.7.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem
+
+**Title:** QueryItem
+
+|                           |                   |
+| ------------------------- | ----------------- |
+| **Type**                  | `object`          |
+| **Required**              | No                |
+| **Additional properties** | Not allowed       |
+| **Defined in**            | #/$defs/QueryItem |
+
+**Description:** One thing to look at in the world.
+
+| Property                                              | Pattern | Type             | Deprecated | Definition | Title/Description |
+| ----------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [kind](#oneOf_i2_oneOf_i6_args_queries_items_kind ) | No      | enum (of string) | No         | -          | Kind              |
+| - [arg](#oneOf_i2_oneOf_i6_args_queries_items_arg )   | No      | string           | No         | -          | Arg               |
+
+###### <a name="oneOf_i2_oneOf_i6_args_queries_items_kind"></a>3.7.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > kind`
+
+**Title:** Kind
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** What to look at: "village", "structure", "ore", "recipe" or "nearby" (mobs and players around him). Example: "ore".
+
+Must be one of:
+* "village"
+* "structure"
+* "ore"
+* "recipe"
+* "nearby"
+
+###### <a name="oneOf_i2_oneOf_i6_args_queries_items_arg"></a>3.7.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > arg`
+
+**Title:** Arg
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+
+**Description:** What to look for, between 1 and 40 characters: the structure name, the ore name or the item id of the recipe, in English lowercase. Not used by "village" and "nearby". Explicit null is rejected. Example: "diamond".
+
+| Restrictions   |    |
+| -------------- | -- |
+| **Min length** | 1  |
+| **Max length** | 40 |
+
+#### <a name="oneOf_i2_oneOf_i6_timeout_ms"></a>3.7.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > timeout_ms`
+
+**Title:** Timeout Ms
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How long the mod may take before the action is reported as failed with reason timeout, in milliseconds. Between 100 and 120000. Example: 1500.
+
+| Restrictions |             |
+| ------------ | ----------- |
+| **Minimum**  | &ge; 100    |
+| **Maximum**  | &le; 120000 |
+
 ## <a name="oneOf_i3"></a>4. Property `Machiavillager bridge protocol > oneOf > ActionStatus`
 
 **Title:** ActionStatus
@@ -1665,12 +1863,13 @@ Specific value: `"running"`
 
 **Description:** The action finished. Nothing else to report.
 
-| Property                                       | Pattern | Type   | Deprecated | Definition | Title/Description |
-| ---------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
-| + [v](#oneOf_i3_oneOf_i2_v )                   | No      | const  | No         | -          | V                 |
-| + [type](#oneOf_i3_oneOf_i2_type )             | No      | const  | No         | -          | Type              |
-| + [request_id](#oneOf_i3_oneOf_i2_request_id ) | No      | string | No         | -          | Request Id        |
-| + [status](#oneOf_i3_oneOf_i2_status )         | No      | const  | No         | -          | Status            |
+| Property                                       | Pattern | Type            | Deprecated | Definition | Title/Description |
+| ---------------------------------------------- | ------- | --------------- | ---------- | ---------- | ----------------- |
+| + [v](#oneOf_i3_oneOf_i2_v )                   | No      | const           | No         | -          | V                 |
+| + [type](#oneOf_i3_oneOf_i2_type )             | No      | const           | No         | -          | Type              |
+| + [request_id](#oneOf_i3_oneOf_i2_request_id ) | No      | string          | No         | -          | Request Id        |
+| + [status](#oneOf_i3_oneOf_i2_status )         | No      | const           | No         | -          | Status            |
+| - [facts](#oneOf_i3_oneOf_i2_facts )           | No      | array of string | No         | -          | Facts             |
 
 #### <a name="oneOf_i3_oneOf_i2_v"></a>4.3.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Succeeded > v`
 
@@ -1722,9 +1921,44 @@ Specific value: `"action_status"`
 | **Type**     | `const` |
 | **Required** | Yes     |
 
-**Description:** Terminal. "succeeded": the action finished. No other fields.
+**Description:** Terminal. "succeeded": the action finished. Only a query carries facts.
 
 Specific value: `"succeeded"`
+
+#### <a name="oneOf_i3_oneOf_i2_facts"></a>4.3.5. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Succeeded > facts`
+
+**Title:** Facts
+
+|              |                   |
+| ------------ | ----------------- |
+| **Type**     | `array of string` |
+| **Required** | No                |
+
+**Description:** What the mod saw, one short fact per item, between 1 and 160 characters, at most 8. Set only when the action was a query. An empty answer is still a fact, for example that nothing was found. Explicit null is rejected. Example: ["nearest village at x=-1569 z=-334, about 212 blocks NE"].
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | N/A                |
+| **Max items**        | 8                  |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be               | Description |
+| --------------------------------------------- | ----------- |
+| [facts items](#oneOf_i3_oneOf_i2_facts_items) | -           |
+
+##### <a name="oneOf_i3_oneOf_i2_facts_items"></a>4.3.5.1. Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Succeeded > facts > facts items
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+
+| Restrictions   |     |
+| -------------- | --- |
+| **Min length** | 1   |
+| **Max length** | 160 |
 
 ### <a name="oneOf_i3_oneOf_i3"></a>4.4. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Failed`
 

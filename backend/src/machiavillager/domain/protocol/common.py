@@ -49,6 +49,10 @@ MAX_FEELING_REASON_LENGTH: Final = 120
 MAX_BATCH_LINES: Final = 30
 MAX_BATCH_LINE_LENGTH: Final = 160
 # A meeting is one short talk: one line per topic, written in one call and spoken in order.
+MAX_QUERIES: Final = 3
+MAX_QUERY_ARG_LENGTH: Final = 40
+MAX_FACTS: Final = 8
+MAX_FACT_LENGTH: Final = 160
 MAX_MEETING_ID_LENGTH: Final = 64
 MIN_MEETING_TOPICS: Final = 2
 MAX_MEETING_TOPICS: Final = 7
@@ -115,6 +119,10 @@ BatchLine = Annotated[
     ),
 ]
 Reason = Annotated[str, StringConstraints(max_length=MAX_REASON_LENGTH)]
+# What he can look at before he answers. The mod answers each kind from the real world.
+QueryKind = Literal["village", "structure", "ore", "recipe", "nearby"]
+QueryArg = Annotated[str, StringConstraints(min_length=1, max_length=MAX_QUERY_ARG_LENGTH)]
+Fact = Annotated[str, StringConstraints(min_length=1, max_length=MAX_FACT_LENGTH)]
 ErrorCode = Literal["bad_message", "unsupported_protocol", "unauthorized", "internal"]
 # Why the mod forwarded a chat line. "private" is the @m channel; the rest are public chat.
 ChatAddress = Literal["name", "conversation", "near", "butt_in", "private"]
