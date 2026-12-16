@@ -48,9 +48,12 @@ public final class StoryData extends SavedData {
     // The stance and its opposing streak; the stance is stored by its wire name.
     private static final Codec<Commitment> COMMITMENT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.STRING.fieldOf("stance").forGetter(commitment -> Wire.name(commitment.stance())),
-                    Codec.INT.fieldOf("opposing").forGetter(Commitment::opposing))
-            .apply(instance, (stance, opposing) ->
-                    new Commitment(Wire.parse(Stance.class, stance).orElse(Stance.UNDECIDED), opposing)));
+                    Codec.INT.fieldOf("opposing").forGetter(Commitment::opposing),
+                    // Optional, so saves from before the answer time still load: nobody has answered clearly yet.
+                    Codec.LONG.optionalFieldOf("answered_tick", Commitment.NEVER)
+                            .forGetter(Commitment::answeredTick))
+            .apply(instance, (stance, opposing, answeredTick) ->
+                    new Commitment(Wire.parse(Stance.class, stance).orElse(Stance.UNDECIDED), opposing, answeredTick)));
 
     private static final Codec<StoryData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.DOUBLE.fieldOf("ambition").forGetter(data -> data.progress.ambition()),

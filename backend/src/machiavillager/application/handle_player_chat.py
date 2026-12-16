@@ -264,6 +264,7 @@ class HandlePlayerChat:
             addressed=event.data.addressed,
             stance=event.data.stance,
             scheme=event.data.scheme,
+            stance_minutes_ago=event.data.stance_minutes_ago,
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 

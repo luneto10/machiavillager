@@ -13,8 +13,8 @@ public final class StanceRules {
 
     private StanceRules() {}
 
-    /** The commitment after one answer. An unsure answer changes nothing. */
-    public static Commitment apply(Commitment current, MeetingAnswer answer) {
+    /** The commitment after one answer, stamped with {@code nowTicks}. An unsure answer changes nothing, time included. */
+    public static Commitment apply(Commitment current, MeetingAnswer answer, long nowTicks) {
         Objects.requireNonNull(current, "current");
         Objects.requireNonNull(answer, "answer");
         if (answer == MeetingAnswer.UNSURE) {
@@ -24,16 +24,16 @@ public final class StanceRules {
 
         // Nothing taken yet: the first clear answer decides the side.
         if (current.stance() == Stance.UNDECIDED) {
-            return new Commitment(wanted, 0);
+            return new Commitment(wanted, 0, nowTicks);
         }
         if (current.stance() == wanted) {
-            return new Commitment(wanted, 0);
+            return new Commitment(wanted, 0, nowTicks);
         }
         // Opposing answer: count it, and switch only once it has repeated.
         int opposing = current.opposing() + 1;
         if (opposing >= FLIP_AFTER) {
-            return new Commitment(wanted, 0);
+            return new Commitment(wanted, 0, nowTicks);
         }
-        return new Commitment(current.stance(), opposing);
+        return new Commitment(current.stance(), opposing, nowTicks);
     }
 }

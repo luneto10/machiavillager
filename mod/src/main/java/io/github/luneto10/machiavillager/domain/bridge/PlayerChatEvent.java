@@ -20,6 +20,7 @@ import java.util.UUID;
  * @param npc his state when the player spoke, when the mod sends it
  * @param stance where the player stands on his plan, when the mod knows it
  * @param scheme the scheme of his plan, when there is a plan
+ * @param stanceMinutesAgo whole minutes since his last clear answer, when the stance is sent and he answered
  */
 public record PlayerChatEvent(
         String eventId,
@@ -31,7 +32,8 @@ public record PlayerChatEvent(
         Optional<String> conversationId,
         Optional<NpcSnapshot> npc,
         Optional<Stance> stance,
-        Optional<Scheme> scheme) implements BridgeMessage {
+        Optional<Scheme> scheme,
+        Optional<Integer> stanceMinutesAgo) implements BridgeMessage {
 
     /** Null checks only; the limits are enforced by the schema. */
     public PlayerChatEvent {
@@ -45,5 +47,6 @@ public record PlayerChatEvent(
         Objects.requireNonNull(npc, "npc");
         Objects.requireNonNull(stance, "stance");
         Objects.requireNonNull(scheme, "scheme");
+        Objects.requireNonNull(stanceMinutesAgo, "stance_minutes_ago");
     }
 }

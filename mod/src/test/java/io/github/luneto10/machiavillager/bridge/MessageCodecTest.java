@@ -50,7 +50,13 @@ class MessageCodecTest {
 
     private static PlayerChatEvent chatEvent(Optional<NpcSnapshot> npc) {
         return new PlayerChatEvent(EVENT, Instant.parse("2026-10-18T12:00:00Z"), PLAYER, "Luciano", "hi",
-                Addressed.NAME, Optional.empty(), npc, Optional.empty(), Optional.empty());
+                Addressed.NAME, Optional.empty(), npc, Optional.empty(), Optional.empty(), Optional.empty());
+    }
+
+    private static PlayerChatEvent chatWithStance(Optional<Integer> stanceMinutesAgo) {
+        return new PlayerChatEvent(EVENT, Instant.parse("2026-10-18T12:00:00Z"), PLAYER, "Luciano", "hi",
+                Addressed.NAME, Optional.empty(), Optional.empty(), Optional.of(Stance.DISSIDENT), Optional.empty(),
+                stanceMinutesAgo);
     }
 
     private static NpcSnapshot snapshot() {
@@ -429,11 +435,25 @@ class MessageCodecTest {
     @Test
     void encode_writesTheSchemeOnlyWhenThePlanExists() {
         PlayerChatEvent withPlan = new PlayerChatEvent(EVENT, Instant.parse("2026-10-18T12:00:00Z"), PLAYER, "Luciano",
-                "hi", Addressed.NAME, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(Scheme.THE_ORDER));
+                "hi", Addressed.NAME, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(Scheme.THE_ORDER),
+                Optional.empty());
 
         assertEquals("the_order", JsonParser.parseString(MessageCodec.encode(withPlan)).getAsJsonObject()
                 .getAsJsonObject("data").get("scheme").getAsString());
         assertFalse(MessageCodec.encode(chatEvent(Optional.empty())).contains("\"scheme\""));
+    }
+
+    @Test
+    void encode_writesStanceMinutesAgoWhenPresent() {
+        String json = MessageCodec.encode(chatWithStance(Optional.of(12)));
+
+        assertTrue(json.contains("\"stance\":\"dissident\""));
+        assertTrue(json.contains("\"stance_minutes_ago\":12"));
+    }
+
+    @Test
+    void encode_omitsStanceMinutesAgoWhenAbsent() {
+        assertFalse(MessageCodec.encode(chatWithStance(Optional.empty())).contains("stance_minutes_ago"));
     }
 
     @Test

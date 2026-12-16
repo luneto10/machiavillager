@@ -6,6 +6,7 @@ from typing import Final, Literal
 from machiavillager.application.prompt_parts import CHAT_BRAND_RULE
 from machiavillager.domain.npc_state import (
     affinity_words,
+    answered_ago_words,
     come_words,
     dimension_words,
     independence_words,
@@ -137,6 +138,7 @@ def build_prompt(
     addressed: ChatAddress = "name",
     stance: Stance | None = None,
     scheme: Scheme | None = None,
+    stance_minutes_ago: int | None = None,
 ) -> list[PromptMessage]:
     """Assemble rules, persona, profanity, state and dialogue, in reading order."""
 
@@ -149,7 +151,10 @@ def build_prompt(
         PromptMessage("system", FIXED_RULES),
         PromptMessage("system", persona_for_phase(persona, phase)),
         PromptMessage("system", PROFANITY_RULES[profanity]),
-        PromptMessage("system", _state_block(speaker, npc, addressed, stance, scheme)),
+        PromptMessage(
+            "system",
+            _state_block(speaker, npc, addressed, stance, scheme, stance_minutes_ago),
+        ),
     ]
 
     # Dialogue keeps its original order, so the model reads the thread as it happened.
@@ -161,12 +166,23 @@ def build_prompt(
     return messages
 
 
+def _plan_line(stance: Stance, minutes_ago: int | None) -> str:
+    """Where he stands on his plan, and how long ago the player answered when the mod said so."""
+
+    line = f"Toward his plan: {stance_words(stance)}"
+    # An undecided player has not answered, so there is no answer time to tell.
+    if minutes_ago is None or stance == "undecided":
+        return line
+    return f"{line} (answered {answered_ago_words(minutes_ago)})"
+
+
 def _state_block(
     speaker: str,
     npc: NpcSnapshot | None,
     addressed: ChatAddress,
     stance: Stance | None,
     scheme: Scheme | None,
+    stance_minutes_ago: int | None,
 ) -> str:
     """Describe his state in words for the system prompt."""
 
@@ -174,7 +190,7 @@ def _state_block(
     if addressed == "private":
         overheard = [PRIVATE_LINE]
 
-    plan = [f"Toward his plan: {stance_words(stance)}"] if stance is not None else []
+    plan = [_plan_line(stance, stance_minutes_ago)] if stance is not None else []
 
     # Without game state the model is told to stay vague, instead of inventing numbers.
     if npc is None:

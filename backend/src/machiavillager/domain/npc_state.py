@@ -141,6 +141,8 @@ COME_RULES: Final[dict[ComeAnswer, str]] = {
 # The model writes these where his coordinates go and the backend fills them in, so the digits are
 # exact and never spelled out. He picks the words around them, so the line sounds like his own.
 COORDINATE_PLACEHOLDERS: Final = ("{x}", "{y}", "{z}")
+MINUTES_PER_HOUR: Final = 60
+MINUTES_PER_DAY: Final = 24 * MINUTES_PER_HOUR
 
 
 def band_sample_value(band: NpcBand) -> int:
@@ -178,6 +180,18 @@ def stance_words(stance: Stance) -> str:
 
     # The mapping covers every Stance value; a missing key means the contract grew first.
     return STANCE_WORDS[stance]
+
+
+def answered_ago_words(minutes: int) -> str:
+    """Tell how long ago the player answered his proposal, in words."""
+
+    if minutes == 0:
+        return "just now"
+    if minutes < MINUTES_PER_HOUR:
+        return _ago(minutes, "minute")
+    if minutes < MINUTES_PER_DAY:
+        return _ago(minutes // MINUTES_PER_HOUR, "hour")
+    return _ago(minutes // MINUTES_PER_DAY, "day")
 
 
 def register_words(value: int) -> str:
@@ -226,6 +240,12 @@ def mood_words(mood: NpcMood) -> str:
 
     # The contract values are already the lowercase words the state block reads: "Mood: irritated".
     return mood
+
+
+def _ago(count: int, unit: str) -> str:
+    """Say a count of one unit as 'N units ago', singular for one."""
+
+    return f"{count} {unit}{'' if count == 1 else 's'} ago"
 
 
 def _check_score(value: int) -> None:

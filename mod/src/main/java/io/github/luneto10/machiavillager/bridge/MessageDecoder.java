@@ -305,7 +305,11 @@ final class MessageDecoder {
                 optionalNpc(data),
                 // Optional: a player_chat without a stance omits the key; the schema refuses an explicit null.
                 data.has("stance") ? Optional.of(wire(Stance.class, string(data, "stance"))) : Optional.empty(),
-                Optional.ofNullable(optionalScheme(data)));
+                Optional.ofNullable(optionalScheme(data)),
+                // Optional, like the stance it counts from: absent when he never answered clearly.
+                data.has("stance_minutes_ago")
+                        ? Optional.of(data.get("stance_minutes_ago").getAsInt())
+                        : Optional.empty());
     }
 
     // Optional: a player_chat without his state still decodes, with no npc.

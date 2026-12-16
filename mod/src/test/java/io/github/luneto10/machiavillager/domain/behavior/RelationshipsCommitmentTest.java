@@ -24,11 +24,11 @@ class RelationshipsCommitmentTest {
     void commitment_survivesRestoreAndKeepsAffinity() {
         Relationships saved = Relationships.initial()
                 .withAffinity(ALICE, 71)
-                .withCommitment(ALICE, new Commitment(Stance.DISSIDENT, 1));
+                .withCommitment(ALICE, new Commitment(Stance.DISSIDENT, 1, 500L));
 
         Relationships loaded = Relationships.restored(saved.affinities(), saved.commitments(), saved.independence());
 
-        assertEquals(new Commitment(Stance.DISSIDENT, 1), loaded.commitmentOf(ALICE));
+        assertEquals(new Commitment(Stance.DISSIDENT, 1, 500L), loaded.commitmentOf(ALICE));
         assertEquals(Stance.DISSIDENT, loaded.storedStance(ALICE).orElseThrow());
         assertEquals(71, loaded.affinityOf(ALICE));
     }
@@ -36,7 +36,7 @@ class RelationshipsCommitmentTest {
     @Test
     void settingAffinity_keepsTheCommitment() {
         Relationships changed = Relationships.initial()
-                .withCommitment(ALICE, new Commitment(Stance.ALLY, 0))
+                .withCommitment(ALICE, new Commitment(Stance.ALLY, 0, 500L))
                 .withAffinity(ALICE, 80);
 
         assertEquals(Stance.ALLY, changed.commitmentOf(ALICE).stance());

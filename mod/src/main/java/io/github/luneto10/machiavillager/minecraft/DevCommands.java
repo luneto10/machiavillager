@@ -316,7 +316,7 @@ public final class DevCommands {
         CommandSourceStack source = context.getSource();
         UUID playerId = playerId(source);
         StoryData data = StoryData.get(source.getServer());
-        data.setCommitment(playerId, new Commitment(value, 0));
+        data.setCommitment(playerId, new Commitment(value, 0, Commitment.NEVER));
         reply(source, "Stance is now " + Wire.name(data.stanceOf(playerId)) + ".");
         return 1;
     }
