@@ -58,6 +58,12 @@ public final class MeetingScripts {
         return slot == null || slot.lines() == null ? Optional.empty() : Optional.of(slot.lines());
     }
 
+    /** True when the talk for this id was accepted and not taken yet. Read only: the talk stays stored. */
+    public boolean isStored(String meetingId) {
+        Slot slot = slots.get(meetingId);
+        return slot != null && slot.lines() != null;
+    }
+
     /** The talk's line for one topic, or empty when the talk does not match the agenda in size. */
     public static Optional<String> lineAt(List<String> script, int index, int topicCount) {
         // A talk of another size belongs to another agenda, so none of it is used.

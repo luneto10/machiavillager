@@ -14,6 +14,9 @@ public final class MeetingRules {
     /** The warning before the meeting ends: 3 seconds. */
     public static final int WARNING_TICKS = 60;
 
+    /** Extra wait past the warning for a talk still on its way: 8 seconds. Then he pulls the player anyway. */
+    public static final int SCRIPT_EXTRA_WAIT_TICKS = 160;
+
     /** Minimum wait before he can summon the same player again after a real meeting: 10 minutes. */
     public static final int SUMMON_COOLDOWN_TICKS = 12_000;
 

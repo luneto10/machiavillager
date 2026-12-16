@@ -37,11 +37,12 @@ public final class SummonAgenda {
             agenda.add(Topic.INDEPENDENCE);
         }
 
-        // The question only once the story reached the proposal, he is warm to them, and they are not yet an ally.
+        // The question only once the story reached the proposal, he is warm to them, and they are still undecided.
+        // Dissidents are not asked: the plan is secret from them, so the question would name what they cannot know.
         // It also needs his plan and a known village: the question names both, and the village topic must come with it.
         if (briefing.phase().compareTo(Phase.PROPOSAL) >= 0
                 && briefing.affinity() >= QUESTION_FROM_AFFINITY
-                && briefing.stance() != Stance.ALLY
+                && briefing.stance() == Stance.UNDECIDED
                 && briefing.planReady()
                 && briefing.knowsVillage()) {
             agenda.add(Topic.QUESTION);

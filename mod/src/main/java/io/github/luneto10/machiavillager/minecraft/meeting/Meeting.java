@@ -17,6 +17,7 @@ import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingRules;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingTalk;
+import io.github.luneto10.machiavillager.domain.meeting.ScriptWait;
 import io.github.luneto10.machiavillager.domain.meeting.SummonAgenda;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.meeting.TopicLineKind;
@@ -195,7 +196,7 @@ public final class Meeting {
         if (ticksInState == FIRST_TICK) {
             Notices.show(player, new NoticePayload(
                     NoticeStyle.SUMMON, SUMMON_TITLE, SUMMON_BODY, MeetingRules.WARNING_TICKS));
-            // Asked once, now: the warning is the only wait, so the talk can arrive before he speaks.
+            // Asked once, now: the talk has the whole warning to arrive, and the pull may wait a little more for it.
             requestTalk(player, data, villages);
         }
 
@@ -208,9 +209,13 @@ public final class Meeting {
             }
         }
 
-        // Still counting down: nothing moves yet.
+        // Still counting down: nothing moves yet. Past the warning the pull may wait for the talk, but only so long.
         ticksInState++;
-        if (ticksInState < MeetingRules.WARNING_TICKS) {
+        int extraTicks = ticksInState - MeetingRules.WARNING_TICKS;
+        // The decision is pure; the cancel checks above still run on every tick of this wait.
+        boolean ready = ScriptWait.shouldPull(
+                ticksInState, MeetingRules.WARNING_TICKS, talkRequested, scriptStored(), extraTicks);
+        if (!ready) {
             return true;
         }
         return pull(npc, level, player, data, villages);
@@ -238,6 +243,11 @@ public final class Meeting {
         state = State.MEETING;
         ticksInState = 0;
         return true;
+    }
+
+    // True once the backend's talk for this meeting is stored. False while the bridge is off, so nothing is waited for.
+    private boolean scriptStored() {
+        return BridgeLifecycle.meetingScripts().map(talks -> talks.isStored(meetingId)).orElse(false);
     }
 
     // Builds the agenda once and asks the backend for the whole talk. Nothing is waited for: a link that is down

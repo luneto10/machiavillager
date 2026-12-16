@@ -62,7 +62,7 @@ class SummonAgendaTest {
     @Test
     void question_comesForEveryPhaseFromProposalOnward() {
         for (Phase phase : List.of(Phase.PROPOSAL, Phase.REGIME, Phase.WAR)) {
-            assertTrue(SummonAgenda.build(briefingAt(phase, 80, Stance.DISSIDENT)).contains(Topic.QUESTION),
+            assertTrue(SummonAgenda.build(briefingAt(phase, 80, Stance.UNDECIDED)).contains(Topic.QUESTION),
                     () -> phase + " should ask");
         }
     }
@@ -84,8 +84,12 @@ class SummonAgendaTest {
     }
 
     @Test
-    void question_staysOutForAnAlly() {
-        assertFalse(SummonAgenda.build(briefingAt(Phase.REGIME, 90, Stance.ALLY)).contains(Topic.QUESTION));
+    void question_staysOutForAnAllyOrADissident() {
+        // Only the undecided are asked: an ally has already sided, and a dissident must not learn the secret plan.
+        for (Stance stance : List.of(Stance.ALLY, Stance.DISSIDENT)) {
+            assertFalse(SummonAgenda.build(briefingAt(Phase.REGIME, 90, stance)).contains(Topic.QUESTION),
+                    () -> stance + " should not be asked");
+        }
     }
 
     @Test

@@ -125,6 +125,40 @@ class MeetingScriptsTest {
     }
 
     @Test
+    void isStored_isFalseForAnUnknownId() {
+        assertFalse(new MeetingScripts().isStored(ID));
+    }
+
+    @Test
+    void isStored_isFalseWhileTheTalkIsOnlyExpected() {
+        MeetingScripts scripts = new MeetingScripts();
+        scripts.expect(ID, TOPICS);
+
+        assertFalse(scripts.isStored(ID));
+    }
+
+    @Test
+    void isStored_isFalseForARefusedTalk() {
+        MeetingScripts scripts = new MeetingScripts();
+        scripts.expect(ID, TOPICS);
+        scripts.accept(ID, List.of("only one"));
+
+        assertFalse(scripts.isStored(ID));
+    }
+
+    @Test
+    void isStored_isTrueFromAcceptUntilTake_andDoesNotConsume() {
+        MeetingScripts scripts = new MeetingScripts();
+        scripts.expect(ID, TOPICS);
+        scripts.accept(ID, TALK);
+
+        assertTrue(scripts.isStored(ID));
+        assertTrue(scripts.isStored(ID));
+        scripts.take(ID);
+        assertFalse(scripts.isStored(ID));
+    }
+
+    @Test
     void lineAt_returnsTheLineOfTheTopicAtThatIndex() {
         assertEquals(Optional.of("Seeds are growing."), MeetingScripts.lineAt(TALK, 1, TOPICS.size()));
     }
