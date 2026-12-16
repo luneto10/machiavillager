@@ -6,19 +6,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fakes import AUTH_HEADERS, TOKEN, make_client
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from starlette.websockets import WebSocketDisconnect
 
-from machiavillager.api.app import create_app
 from machiavillager.api.bridge import connections, session
 from machiavillager.domain.protocol import Error, Welcome, parse_message
-from machiavillager.infrastructure.settings import Settings, get_settings
 
 # This file sits in backend/tests/, so two parents up is the repo root that holds shared/.
 EXAMPLES_DIR = Path(__file__).resolve().parents[2] / "shared" / "examples" / "valid"
-TOKEN = "test-bridge-token-0123456789"
-AUTH_HEADERS = {"Authorization": f"Bearer {TOKEN}"}
 POLICY_VIOLATION = 1008
 BAD_ENVELOPE_JSON = "not json at all"
 # The protocol version a future mod would send. The model only accepts 1, so this must be refused.
@@ -34,11 +31,8 @@ def _hello_raw() -> str:
 
 
 def _client(token: str | None) -> TestClient:
-    # _env_file=None keeps a developer's real .env out of the tests (e.g. MACHIAVILLAGER_DEV_ECHO).
-    settings = Settings(_env_file=None, bridge_token=SecretStr(token) if token else None)
-    app = create_app(settings)
-    app.dependency_overrides[get_settings] = lambda: settings
-    return TestClient(app)
+    # A None token means no token is configured, which the fail-closed test relies on.
+    return make_client(bridge_token=SecretStr(token) if token else None)
 
 
 @contextmanager

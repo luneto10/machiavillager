@@ -1,8 +1,9 @@
 import asyncio
 import logging
 from datetime import UTC, datetime
-from types import SimpleNamespace
 from typing import Any
+
+from fakes import FakeBridge
 
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.ports import (
@@ -14,7 +15,6 @@ from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
     MeetingReplyData,
     MeetingReplyEvent,
-    Succeeded,
 )
 
 REQUEST_ID = "act_0123456789abcdef"
@@ -43,28 +43,6 @@ class FakeReplyWriter:
         if self._error is not None:
             raise self._error
         return self._result
-
-
-class FakeBridge:
-    """Stands in for the mod. Records each action; can raise as if no mod were connected."""
-
-    def __init__(self, error: Exception | None = None, status: str | None = None) -> None:
-        self._error = error
-        self._status = status
-        self.actions: list[Any] = []
-
-    async def request(self, action: Any) -> Any:
-        self.actions.append(action)
-        if self._error is not None:
-            raise self._error
-        if self._status is not None:
-            return SimpleNamespace(status=self._status)
-        return Succeeded(
-            v=PROTOCOL_VERSION,
-            type="action_status",
-            request_id=action.request_id,
-            status="succeeded",
-        )
 
 
 def _event(meeting_id: str = "meet_01HZX8K2M9", scheme: str | None = None) -> MeetingReplyEvent:

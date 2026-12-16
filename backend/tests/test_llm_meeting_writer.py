@@ -1,9 +1,8 @@
 import asyncio
 import logging
 
-from pydantic_ai.exceptions import ModelHTTPError
-from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from fakes import function_model, rate_limited_model, tool_reply
+from pydantic_ai.models.function import FunctionModel
 
 from machiavillager.application.ports import MeetingRequest
 from machiavillager.application.prompt_builder import PromptMessage
@@ -22,22 +21,7 @@ REQUEST = MeetingRequest(
 def _answers(*lines: str) -> FunctionModel:
     """A fake model that always calls deliver_meeting with these lines."""
 
-    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse(
-            parts=[ToolCallPart(tool_name="deliver_meeting", args={"lines": list(lines)})],
-            model_name="fake-ok",
-        )
-
-    return FunctionModel(reply, model_name="fake-ok")
-
-
-def _fails_with_429() -> FunctionModel:
-    """A fake model whose provider answers HTTP 429, like a rate limit."""
-
-    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        raise ModelHTTPError(status_code=429, model_name="fake-429", body={"error": "rate"})
-
-    return FunctionModel(reply, model_name="fake-429")
+    return function_model(tool_reply("deliver_meeting", {"lines": list(lines)}))
 
 
 def _writer(*pairs: Pair) -> LlmMeetingWriter:
@@ -56,7 +40,7 @@ def test_a_good_answer_returns_its_lines_with_emoji_removed():
 
 def test_a_failing_first_model_falls_through_to_the_second(caplog):
     writer = _writer(
-        ("groq:fake-429", _fails_with_429()),
+        ("groq:fake-429", rate_limited_model()),
         ("groq:fake-ok", _answers("second", "talk")),
     )
 
@@ -69,7 +53,7 @@ def test_a_failing_first_model_falls_through_to_the_second(caplog):
 
 
 def test_every_model_failing_returns_nothing_and_logs_once(caplog):
-    writer = _writer(("groq:fake-429", _fails_with_429()))
+    writer = _writer(("groq:fake-429", rate_limited_model()))
 
     with caplog.at_level(logging.WARNING):
         lines = _write(writer)

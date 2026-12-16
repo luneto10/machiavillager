@@ -1,9 +1,9 @@
 import asyncio
 import logging
 
-from pydantic_ai.exceptions import ModelHTTPError
-from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from fakes import function_model, plain_text_model, rate_limited_model
+from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
 
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
 from machiavillager.infrastructure.llm_writer import Pair
@@ -24,28 +24,7 @@ def _batch(*lines: str) -> ModelResponse:
 def _answers(*lines: str) -> FunctionModel:
     """A fake model that always delivers these lines."""
 
-    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return _batch(*lines)
-
-    return FunctionModel(reply, model_name="fake-ok")
-
-
-def _fails_with_429() -> FunctionModel:
-    """A fake model whose provider answers HTTP 429, like a rate limit."""
-
-    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        raise ModelHTTPError(status_code=429, model_name="fake-429", body={"error": "rate"})
-
-    return FunctionModel(reply, model_name="fake-429")
-
-
-def _plain_text() -> FunctionModel:
-    """A fake model that answers in plain text, so the deliver_lines tool is never called."""
-
-    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse(parts=[TextPart(content="no tool call here")], model_name="fake-text")
-
-    return FunctionModel(reply, model_name="fake-text")
+    return function_model(_batch(*lines))
 
 
 def _writer(*pairs: Pair) -> LlmBatchWriter:
@@ -84,7 +63,7 @@ def test_an_em_dash_is_stored_as_a_comma():
 
 def test_a_failing_first_model_falls_through_to_the_second(caplog):
     writer = _writer(
-        ("groq:fake-429", _fails_with_429()),
+        ("groq:fake-429", rate_limited_model()),
         ("groq:fake-ok", _answers("second")),
     )
 
@@ -101,7 +80,7 @@ def test_a_failing_first_model_falls_through_to_the_second(caplog):
 
 def test_a_model_without_a_tool_call_falls_through_to_the_second():
     writer = _writer(
-        ("groq:fake-text", _plain_text()),
+        ("groq:fake-text", plain_text_model()),
         ("groq:fake-ok", _answers("second")),
     )
 
@@ -110,8 +89,8 @@ def test_a_model_without_a_tool_call_falls_through_to_the_second():
 
 def test_every_model_failing_returns_nothing_and_logs_once(caplog):
     writer = _writer(
-        ("groq:fake-429", _fails_with_429()),
-        ("groq:fake-text", _plain_text()),
+        ("groq:fake-429", rate_limited_model()),
+        ("groq:fake-text", plain_text_model()),
     )
 
     with caplog.at_level(logging.WARNING):
