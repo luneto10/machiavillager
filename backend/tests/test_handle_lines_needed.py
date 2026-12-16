@@ -461,6 +461,7 @@ def test_same_key_already_being_written_is_skipped(caplog):
         ("meeting_bond", "Hm. I have my opinion of you."),
         ("meeting_independence", "I dig my own holes now, thanks."),
         ("meeting_closing", "That is all, you may go."),
+        ("meeting_rude", "How rude, walking out on me."),
     ],
 )
 def test_new_kinds_accept_the_placeholders_they_allow(kind, line):
@@ -484,6 +485,7 @@ def test_new_kinds_accept_the_placeholders_they_allow(kind, line):
         ("teleport", "Finally, {player}, I caught up."),
         ("meeting_status", "I have been counting seeds for {player}."),
         ("meeting_closing", "That is all, {x}."),
+        ("meeting_rude", "How rude, {player}."),
     ],
 )
 def test_new_kinds_reject_the_placeholders_they_forbid(kind, line):

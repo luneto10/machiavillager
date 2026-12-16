@@ -79,6 +79,7 @@ def test_lines_needed_with_a_bad_phase_is_rejected():
         "meeting_bond",
         "meeting_independence",
         "meeting_closing",
+        "meeting_rude",
     ],
 )
 def test_new_line_kinds_are_accepted_by_the_contract(kind):

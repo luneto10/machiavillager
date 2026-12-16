@@ -8,7 +8,12 @@ from machiavillager.application.prompt_builder import (
     PromptMessage,
     persona_for_phase,
 )
-from machiavillager.application.prompt_parts import WORLD_RULE, briefing_facts, briefing_secrecy
+from machiavillager.application.prompt_parts import (
+    WORLD_RULE,
+    brand_rule,
+    briefing_facts,
+    briefing_secrecy,
+)
 from machiavillager.domain.plan import SCHEME_ROLES, shown_scheme
 from machiavillager.domain.protocol import MeetingNeededData
 from machiavillager.domain.protocol.common import MeetingTopic, Scheme
@@ -49,6 +54,10 @@ def build_meeting_prompt(
     # The plan is shown only to the bands that may hear it; the rule above wins over the topics.
     shown = shown_scheme(briefing.scheme, briefing.affinity, briefing.stance)
 
+    # The brand reaches the model only where the plan or the question names it.
+    names_brand = shown is not None or "question" in briefing.topics
+    brand = brand_rule(language) if names_brand else ""
+
     # Plain text on purpose: the placeholders and numbers must reach the model exactly as written.
     rules = (
         f"Write exactly {count} lines he says out loud, one per topic listed below, IN THAT ORDER, "
@@ -63,6 +72,7 @@ def build_meeting_prompt(
         "Never use em dashes or en dashes; use commas or periods.\n"
         "Address the player by the given name where it is natural.\n"
         f"{WORLD_RULE}"
+        f"{brand}"
         f"{secrecy} This secrecy rule wins over the topic meanings.\n"
         "Answer by calling deliver_meeting once with the lines array, in topic order, and nothing "
         "else."

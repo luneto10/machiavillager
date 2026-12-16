@@ -84,6 +84,7 @@ LineKind = Literal[
     "meeting_bond",
     "meeting_independence",
     "meeting_closing",
+    "meeting_rude",
 ]
 # The affinity band a pool is keyed by: the same five bands as AFFINITY_BANDS in npc_state.py.
 NpcBand = Literal["despised", "distrusted", "neutral", "liked", "adored"]

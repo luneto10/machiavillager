@@ -2,7 +2,12 @@ import pytest
 
 from machiavillager.application.meeting_prompt import MEETING_USER_MESSAGE, build_meeting_prompt
 from machiavillager.application.prompt_builder import PROFANITY_RULES
-from machiavillager.application.prompt_parts import SECRECY_RULES, WORLD_RULE
+from machiavillager.application.prompt_parts import (
+    DISSIDENT_RULE,
+    SECRECY_RULES,
+    WORLD_RULE,
+    brand_rule,
+)
 from machiavillager.domain.protocol import MeetingNeededData
 
 # Two phase sections, so the test can see that only the matching one reaches the prompt.
@@ -196,10 +201,43 @@ def test_stance_words_are_given_for_each_stance():
     words = {
         "undecided": "Toward his plan: has not decided.",
         "ally": "Toward his plan: is with him.",
-        "dissident": "Toward his plan: refused him.",
+        "dissident": "Toward his plan: this player turned down his proposal.",
     }
     for stance, line in words.items():
         assert line in _prompt(_briefing(stance=stance))[3].content
+
+
+def test_dissident_is_told_the_player_refused_him_and_not_the_other_way_round():
+    rules = _prompt(_briefing(affinity=90, stance="dissident"))[0].content
+
+    assert DISSIDENT_RULE in rules
+    assert "he never says that he refused" in rules
+    assert "does not invite or insist" in rules
+    assert SECRECY_RULES["despised"] in rules
+
+
+@pytest.mark.parametrize("stance", ["undecided", "ally"])
+def test_only_a_dissident_gets_the_dissident_rule(stance):
+    assert DISSIDENT_RULE not in _text(_prompt(_briefing(stance=stance)))
+
+
+def test_the_brand_is_spelled_the_same_way_in_portuguese_and_english():
+    pt = build_meeting_prompt(PERSONA, _briefing(affinity=50), language="pt-BR", profanity="mild")
+    en = _prompt(_briefing(affinity=50))
+
+    assert brand_rule("pt-BR") in pt[0].content
+    assert 'exactly as "Império Esmeralda"' in pt[0].content
+    assert 'exactly as "the Emerald Empire"' in en[0].content
+
+
+def test_the_brand_rule_is_left_out_when_the_plan_is_hidden_and_there_is_no_question():
+    assert "Whenever you name his empire" not in _text(_prompt(_briefing(affinity=10)))
+
+
+def test_the_brand_rule_is_given_when_the_question_names_the_empire():
+    rules = _prompt(_briefing(topics=QUESTION_TOPICS, village=VILLAGE, affinity=10))[0].content
+
+    assert "Whenever you name his empire" in rules
 
 
 def test_ally_gets_the_adored_secrecy_rule_whatever_the_affinity():

@@ -126,7 +126,7 @@ DIMENSION_NAMES: Final[dict[str, str]] = {
 STANCE_WORDS: Final[dict[Stance, str]] = {
     "undecided": "has not decided",
     "ally": "is with him",
-    "dissident": "refused him",
+    "dissident": "this player turned down his proposal",
 }
 # What he does if the speaker asks him to come. The mod decided it; the model only says it.
 COME_RULES: Final[dict[ComeAnswer, str]] = {

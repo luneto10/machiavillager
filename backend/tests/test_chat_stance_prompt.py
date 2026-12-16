@@ -1,4 +1,5 @@
 from machiavillager.application.prompt_builder import build_prompt
+from machiavillager.application.prompt_parts import CHAT_BRAND_RULE
 from machiavillager.domain.protocol import NpcSnapshot
 
 PERSONA = "## Shared\nYou are a townsman.\n"
@@ -46,8 +47,16 @@ def _npc_with_affinity(affinity: int) -> NpcSnapshot:
 
 
 def test_stance_words_are_in_the_state_when_the_mod_sent_it():
-    assert "Toward his plan: refused him" in _state_text("dissident", _npc())
+    assert "Toward his plan: this player turned down his proposal" in _state_text(
+        "dissident", _npc()
+    )
     assert "Toward his plan: is with him" in _state_text("ally", _npc())
+
+
+def test_the_chat_brand_rule_comes_with_the_plan_line_only():
+    assert CHAT_BRAND_RULE in _state_text("ally", _npc(), scheme="legion")
+    assert CHAT_BRAND_RULE not in _state_text("dissident", _npc(), scheme="legion")
+    assert CHAT_BRAND_RULE not in _state_text("ally", _npc())
 
 
 def test_no_plan_line_without_a_stance():

@@ -202,7 +202,8 @@ Unknown fields are rejected, never silently ignored.
   `meeting_independence` and `meeting_closing`. Each is written and checked like the older kinds,
   with its own placeholder rule in the backend (`{player}` at most once for `hurt`, `{player}` on
   every line for `meeting_opening`, `{x}` and `{z}` on every line for `meeting_village`, and no
-  braces for the rest).
+  braces for the rest). `meeting_rude` was added later: what he says when the player walks away in
+  the middle of the meeting. It has no braces and, like the other meeting kinds, a band.
 - **The band:** `lines_needed` and `deliver_lines` take an optional `band`, one of `despised`,
   `distrusted`, `neutral`, `liked` or `adored`, the same five bands as the affinity words. The
   mod sends it for the eight new kinds and leaves it out for `bark`, `hint` and `mutter`. The
