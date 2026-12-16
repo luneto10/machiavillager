@@ -46,7 +46,6 @@ def briefing_facts(
         f"{register_words(briefing.affinity)}",
         f"Toward his plan: {stance_words(briefing.stance)}.",
     ]
-    # The plan itself, only when the band may hear it: the brand and how it is built.
     if shown is not None:
         lines.append(plan_facts(shown))
     lines.append(f"His independence: {independence_words(briefing.independence)}.")

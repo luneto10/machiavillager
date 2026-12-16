@@ -174,7 +174,6 @@ def build_batch_prompt(
 ) -> list[PromptMessage]:
     """Batch rules, the phase's persona and the profanity rule as system text, then the request."""
 
-    # Only a banded kind names a feeling; the other kinds get no such line.
     feeling = f"{_band_rule(band)}\n" if band is not None else ""
     secrecy = _secrecy_rule(kind, band)
     clarity = MEETING_CLARITY if KIND_SPECS[kind].meeting else ""

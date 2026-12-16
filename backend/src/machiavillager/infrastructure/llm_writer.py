@@ -208,7 +208,6 @@ class LlmLineWriter:
         if not routes:
             raise NoUsableModelError()
 
-        # Rules and state become instructions; the last player line becomes the prompt.
         instructions, history, prompt = _split_messages(messages)
         answer = await run_chain(
             routes,
@@ -272,7 +271,6 @@ def _build_routes(pairs: list[Pair]) -> list[Route]:
 def _split_messages(messages: list[PromptMessage]) -> tuple[str, list[ModelMessage], str]:
     """Split the prompt into run instructions, earlier dialogue and the last player line."""
 
-    # System messages are rules, persona and state, so they become the instructions in order.
     instructions = system_instructions(messages)
     dialogue = [message for message in messages if message.role != "system"]
 

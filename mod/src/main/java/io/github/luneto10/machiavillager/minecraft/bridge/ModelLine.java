@@ -10,7 +10,6 @@ import java.util.OptionalInt;
  * overlay, both on the server thread, so a plain field is enough.
  */
 public final class ModelLine {
-    // Before any reply the bar says so, instead of showing nothing.
     private String text = ModelLabel.NO_REPLY_YET;
 
     /** Records the model that wrote the last reply, or none for a canned line. */

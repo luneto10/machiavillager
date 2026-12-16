@@ -37,7 +37,6 @@ public final class ChooseNextAction {
 
     /** The weighted odds of every action the situation allows right now. Used by choose and by dev tools. */
     public WeightedDice<NpcAction> odds(Situation now) {
-        // Each option proposes its candidates; impossible options propose nothing.
         WeightedDice.Builder<NpcAction> candidates = WeightedDice.builder();
         for (ActionOption option : catalog) {
             option.propose(now, candidates);

@@ -272,7 +272,6 @@ public final class StoryData extends SavedData {
                 plan.orElse(null));
     }
 
-    // The phase is saved by its constant name; any other text gives the fallback.
     static Phase savedPhase(String saved, Phase fallback) {
         for (Phase phase : Phase.values()) {
             if (phase.name().equals(saved)) {

@@ -19,7 +19,6 @@ public final class ScriptWait {
         if (!requested) {
             return true;
         }
-        // The script is here: pull at once, with no extra delay.
         if (scriptStored) {
             return true;
         }

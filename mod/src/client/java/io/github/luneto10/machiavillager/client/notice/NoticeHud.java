@@ -59,13 +59,11 @@ public final class NoticeHud implements HudElement {
 
     /** Takes a notice from the server. A hide notice clears the card at once. */
     public void show(NoticePayload notice) {
-        // Zero duration means hide now: there is nothing left to draw.
         if (notice.durationTicks() == NoticePayload.HIDE_DURATION_TICKS) {
             current = null;
             return;
         }
 
-        // A new notice replaces the old one and restarts the slide and the countdown.
         current = notice;
         startedAtMs = Util.getMillis();
     }
@@ -73,7 +71,6 @@ public final class NoticeHud implements HudElement {
     /** Draws the card for this frame, or nothing when no notice is live. */
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker delta) {
-        // No notice, or its time is up: nothing to draw, and the slot is cleared.
         if (current == null) {
             return;
         }
@@ -94,7 +91,6 @@ public final class NoticeHud implements HudElement {
         List<FormattedCharSequence> bodyLines = font.split(Component.literal(notice.body()), textWidth(width));
         int height = cardHeight(font, bodyLines.size());
 
-        // Centered horizontally, hanging at the top quarter of the screen.
         Frame frame = new Frame(
                 (g.guiWidth() - width) / 2,
                 g.guiHeight() / TOP_DIVISOR,
@@ -132,7 +128,6 @@ public final class NoticeHud implements HudElement {
         Component styledTitle = Component.literal(title).withStyle(ChatFormatting.BOLD);
         g.text(font, styledTitle, titleX, textTop, withAlpha(frame.accent(), frame.opacity()), true);
 
-        // The countdown sits at the right edge of the same line, in white.
         String seconds = String.valueOf(secondsLeft(remainingMs));
         int secondsX = frame.left() + frame.width() - PADDING - font.width(seconds);
         g.text(font, seconds, secondsX, textTop, withAlpha(COUNTDOWN_TEXT, frame.opacity()), true);
@@ -150,7 +145,6 @@ public final class NoticeHud implements HudElement {
     }
 
     private static void drawProgress(GuiGraphicsExtractor g, Frame frame, float remainingFraction) {
-        // The track shows the full length; the accent covers whatever time is still left.
         int barTop = frame.top() + frame.height() - PROGRESS_BAR_HEIGHT;
         int barBottom = barTop + PROGRESS_BAR_HEIGHT;
         int filledRight = frame.left() + Math.round(frame.width() * Math.max(NO_PROGRESS, remainingFraction));
@@ -165,12 +159,10 @@ public final class NoticeHud implements HudElement {
     }
 
     private static int textWidth(int cardWidth) {
-        // The text starts right of the accent stripe and keeps padding on its right.
         return cardWidth - ACCENT_STRIPE_WIDTH - 2 * PADDING;
     }
 
     private static int cardHeight(Font font, int bodyLineCount) {
-        // Padding, title, a gap, the wrapped body, and the progress bar at the bottom.
         int bodyHeight = bodyLineCount * (font.lineHeight + BODY_LINE_GAP);
         return PADDING + font.lineHeight + HEADER_GAP + bodyHeight + BOTTOM_GAP + PROGRESS_BAR_HEIGHT;
     }

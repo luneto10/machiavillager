@@ -63,12 +63,10 @@ public final class NpcSpeech {
         send(player, grayItalic(line.copy()));
     }
 
-    // The look of everything that is not plain chat: muttering, whispers, echoes and notices.
     private static Component grayItalic(MutableComponent line) {
         return line.withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
     }
 
-    // One loop for every kind of nearby speech: only the range and the line differ.
     private static void sendWithin(Entity speaker, double radiusSqr, Component line) {
         if (!(speaker.level() instanceof ServerLevel level)) {
             return;

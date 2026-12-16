@@ -41,13 +41,10 @@ public final class ActionExecutor {
 
     private final MinecraftServer server;
     private final StatusReporter status;
-    // Runs the speak action and owns the speech in progress.
     private final SpeechRunner speech;
     // Applies suggested affinity changes; shared with the dev nudge command so both use the same limits.
     private final RelationshipNudger nudger;
-    // The spoken lines: the pools the backend fills, and the fallbacks used while it is down.
     private final NpcLines lines;
-    // The whole talks of summoned meetings, waiting for their meeting to speak them.
     private final MeetingScripts scripts;
     // The one reply a meeting may await; a reply is kept only while its meeting waits for it.
     private final MeetingReplies replies;
@@ -168,7 +165,6 @@ public final class ActionExecutor {
             status.rejected(id, Reason.PLAYER_OFFLINE);
             return;
         }
-        // A meeting owns him until it ends.
         if (npc.get().inMeeting()) {
             status.rejected(id, Reason.BUSY);
             return;

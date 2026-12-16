@@ -26,7 +26,6 @@ MS_PER_SECOND: Final = 1000
 REASON_TIMEOUT: Final = "timeout"
 REASON_DISCONNECTED: Final = "disconnected"
 NO_MOD_MESSAGE: Final = "no mod is connected to the bridge"
-# Errors that mean the socket went away while we were sending to it.
 SEND_FAILURES: Final = (RuntimeError, OSError, WebSocketDisconnect)
 
 

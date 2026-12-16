@@ -62,7 +62,6 @@ def _replace_dash(match: re.Match[str]) -> str:
     before = text[: match.start()].rstrip()
     after = text[match.end() :].lstrip()
 
-    # At the very start or end there is nothing to join, so the dash goes.
     if not before or not after:
         return ""
 

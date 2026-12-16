@@ -82,13 +82,11 @@ final class MessageDecoder {
         };
     }
 
-    // An action message is one of several kinds; its "action" name decides which record it becomes.
     private static BridgeMessage actionMessage(JsonObject object) {
         return switch (string(object, "action")) {
             case "speak" -> speakAction(object);
             case "suggest_relationship" -> suggestRelationship(object);
             case "deliver_lines" -> deliverLines(object);
-            // The whole talk of a meeting, one line per topic.
             case "deliver_meeting" -> deliverMeeting(object);
             // The one line he says after the player's answer, which replaces the closing line.
             case "deliver_meeting_reply" -> deliverMeetingReply(object);
@@ -145,7 +143,6 @@ final class MessageDecoder {
                 requestId(object), string(args, MEETING_ID), stringList(args.get(LINES)), timeoutMs(object));
     }
 
-    // The meeting, the answer and the one line he says next.
     private static DeliverMeetingReplyAction deliverMeetingReply(JsonObject object) {
         JsonObject args = args(object);
         return new DeliverMeetingReplyAction(
@@ -183,7 +180,6 @@ final class MessageDecoder {
         };
     }
 
-    // "event" carries several kinds; the event name decides which record the object becomes.
     private static BridgeMessage event(JsonObject object) {
         return switch (string(object, "event")) {
             case "dev_model" -> devModel(object);

@@ -26,7 +26,6 @@ public final class SummonFacts {
         boolean flying = player.isFallFlying() || player.getAbilities().flying;
         boolean inVehicle = player.isPassenger();
 
-        // He never summons while he burns, sinks in lava or is being hit.
         boolean npcInDanger = npc.isOnFire()
                 || npc.isInLava()
                 || npc.getLastHurtByMob() != null

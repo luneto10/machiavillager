@@ -38,14 +38,12 @@ PLAN_VISIBLE_BANDS: Final[frozenset[NpcBand]] = frozenset({"neutral", "liked", "
 def plan_visible(band: NpcBand) -> bool:
     """Whether he may talk about his plan to a player in this band."""
 
-    # The set covers the bands where he is open; every other band keeps the plan secret.
     return band in PLAN_VISIBLE_BANDS
 
 
 def shown_scheme(scheme: Scheme | None, affinity: int, stance: Stance | None) -> Scheme | None:
     """The scheme when his plan may be said to this player, otherwise None."""
 
-    # No scheme (unknown to the mod), or a band that hears none of the plan: nothing is said.
     if scheme is None or not plan_visible(secrecy_band(affinity, stance)):
         return None
     return scheme

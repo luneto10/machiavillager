@@ -53,7 +53,6 @@ final class MessageEncoder {
     private static final String BAND = "band";
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-    // Gson writes the string lists, in the order they are held.
     private static final Type STRING_LIST = new TypeToken<List<String>>() {}.getType();
 
     private MessageEncoder() {}
@@ -126,7 +125,6 @@ final class MessageEncoder {
         return json;
     }
 
-    // The deliver_lines action: the lines keep their order, and the envelope matches the other actions.
     private static JsonObject deliverLinesJson(DeliverLinesAction deliver) {
         JsonObject args = new JsonObject();
         args.addProperty("kind", Wire.name(deliver.kind()));
@@ -144,7 +142,6 @@ final class MessageEncoder {
         return actionEnvelope("come_to", come.requestId(), args, come.timeoutMs());
     }
 
-    // The deliver_meeting action: the meeting it answers and its lines, in topic order.
     private static JsonObject deliverMeetingJson(DeliverMeetingAction deliver) {
         JsonObject args = new JsonObject();
         args.addProperty(MEETING_ID, deliver.meetingId());
@@ -152,7 +149,6 @@ final class MessageEncoder {
         return actionEnvelope("deliver_meeting", deliver.requestId(), args, deliver.timeoutMs());
     }
 
-    // The deliver_meeting_reply action: the meeting, how the answer was read, and the line he says next.
     private static JsonObject deliverMeetingReplyJson(DeliverMeetingReplyAction deliver) {
         JsonObject args = new JsonObject();
         args.addProperty(MEETING_ID, deliver.meetingId());
@@ -180,7 +176,6 @@ final class MessageEncoder {
         return eventEnvelope("lines_needed", event.eventId(), event.occurredAt(), data);
     }
 
-    // The meeting_needed event: the summons facts, the topics in order, and the village only when the talk names it.
     private static JsonObject meetingNeededJson(MeetingNeededEvent event) {
         JsonObject data = new JsonObject();
         writeMeetingFacts(data, event.meetingId(), event.playerName(), event.phase(), event.mood(),
@@ -196,7 +191,6 @@ final class MessageEncoder {
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }
 
-    // The meeting_reply event: the player's answer with the facts of the meeting and the talk so far.
     private static JsonObject meetingReplyJson(MeetingReplyEvent event) {
         JsonObject data = new JsonObject();
         writeMeetingFacts(data, event.meetingId(), event.playerName(), event.phase(), event.mood(),
@@ -272,7 +266,6 @@ final class MessageEncoder {
         event.npc().ifPresent(npc -> data.add("npc", npcJson(npc)));
         // The stance is written only when it is known: an unknown one is left out, never null.
         event.stance().ifPresent(stance -> data.addProperty("stance", Wire.name(stance)));
-        // The scheme is written only when his plan exists, never as null.
         addScheme(data, event.scheme().orElse(null));
         JsonObject json = eventEnvelope("player_chat", event.eventId(), event.occurredAt(), data);
         event.conversationId().ifPresent(id -> json.addProperty(CONVERSATION_ID, id));
@@ -309,7 +302,6 @@ final class MessageEncoder {
         return json;
     }
 
-    // The header every action shares: id, action name, args and timeout, in that order.
     private static JsonObject actionEnvelope(String action, String requestId, JsonObject args, int timeoutMs) {
         JsonObject json = envelope("action");
         json.addProperty(REQUEST_ID, requestId);

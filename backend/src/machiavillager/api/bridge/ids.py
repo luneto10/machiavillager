@@ -14,7 +14,6 @@ ID_BYTES: Final = 8
 
 
 def new_request_id() -> str:
-    # token_hex gives a short id made of safe characters, matching the protocol pattern.
     return REQUEST_ID_PREFIX + secrets.token_hex(ID_BYTES)
 
 

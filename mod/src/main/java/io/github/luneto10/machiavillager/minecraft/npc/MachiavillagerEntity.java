@@ -80,7 +80,6 @@ public class MachiavillagerEntity extends PathfinderMob {
         return brain.tryStartCatchUp(player, mob);
     }
 
-    // Empty while the pool is not ready; the goal then uses its hand-written line.
     private Optional<String> brainCatchUpLine(Player player) {
         return level() instanceof ServerLevel serverLevel ? brain.catchUpLine(serverLevel, player) : Optional.empty();
     }

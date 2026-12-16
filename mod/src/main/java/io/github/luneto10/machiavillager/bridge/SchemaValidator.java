@@ -18,7 +18,6 @@ final class SchemaValidator {
     // Classpath path of the schema. The build copies shared/protocol.schema.json here; nobody edits the copy.
     static final String SCHEMA_RESOURCE = "/machiavillager/protocol.schema.json";
 
-    // The one error reported when the text is not JSON at all.
     static final String NOT_JSON = "message is not valid JSON";
 
     // The first error is enough to name the broken rule, so each one is cut to a short length.

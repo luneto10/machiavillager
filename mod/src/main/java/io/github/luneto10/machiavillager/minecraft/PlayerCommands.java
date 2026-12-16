@@ -28,14 +28,12 @@ import net.minecraft.world.phys.Vec3;
 final class PlayerCommands {
     private PlayerCommands() {}
 
-    // /machiavillager summons on|off: every player may turn his summons off or on for themselves.
     static LiteralArgumentBuilder<CommandSourceStack> summons() {
         return Commands.literal("summons")
                 .then(Commands.literal("off").executes(context -> runSummons(context, true)))
                 .then(Commands.literal("on").executes(context -> runSummons(context, false)));
     }
 
-    // /machiavillager spawn
     static LiteralArgumentBuilder<CommandSourceStack> spawn() {
         return Commands.literal("spawn").requires(OPERATOR).executes(PlayerCommands::runSpawn);
     }
@@ -71,7 +69,6 @@ final class PlayerCommands {
         CommandSourceStack source = context.getSource();
         Vec3 pos = source.getPosition();
 
-        // Bring the existing one instead of creating a second.
         List<MachiavillagerEntity> existing = MachiavillagerLookup.findAll(source.getServer());
         if (!existing.isEmpty()) {
             MachiavillagerEntity npc = existing.getFirst();
@@ -83,7 +80,6 @@ final class PlayerCommands {
             return 1;
         }
 
-        // First spawn: he arrives where the command was typed.
         ModEntities.MACHIAVILLAGER.spawn(source.getLevel(), BlockPos.containing(pos), EntitySpawnReason.COMMAND);
 
         // Created now, so the respawn saved for his death is no longer needed.

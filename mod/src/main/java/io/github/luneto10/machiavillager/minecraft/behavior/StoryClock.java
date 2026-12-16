@@ -17,7 +17,6 @@ final class StoryClock {
     private static final double PRESENCE_RADIUS = 32.0; // same radius he sees players in
 
     private final Countdown clock = Countdown.every(STORY_CLOCK_TICKS);
-    // Independence also drifts with time: alone it rises, in company it falls.
     private final IndependenceDrift drift = new IndependenceDrift();
     // In memory only: after a restart the first hint waits the minimum again.
     private long activeTicksSinceHint;
@@ -46,21 +45,17 @@ final class StoryClock {
         boolean playersNear = level.getNearestPlayer(npc, PRESENCE_RADIUS) != null;
         driftIndependence(level, playersNear);
 
-        // Nobody close enough to watch him: the story waits.
         if (!playersNear) {
             return;
         }
 
-        // The hint clock counts the same active time as the story clock.
         activeTicksSinceHint += STORY_CLOCK_TICKS;
 
-        // Remember the phase before growing, so a change can be logged.
         StoryData data = StoryData.get(level.getServer());
         Phase before = data.progress().phase();
         data.setProgress(data.progress().grow(STORY_CLOCK_TICKS, StoryData.personality(level.getServer())));
         Phase after = data.progress().phase();
 
-        // Logged only on a real change, so the log stays quiet otherwise.
         if (before != after) {
             Machiavillager.LOGGER.info("Machiavillager phase: {} -> {}", before, after);
         }

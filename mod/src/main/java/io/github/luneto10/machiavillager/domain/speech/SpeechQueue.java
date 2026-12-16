@@ -33,7 +33,6 @@ public final class SpeechQueue {
      * on the first tick; each later line waits until the one before it has been read.
      */
     public Optional<String> tick() {
-        // Still reading the line on screen: nothing new yet.
         if (waitTicks > 0) {
             waitTicks--;
             return Optional.empty();
@@ -42,7 +41,6 @@ public final class SpeechQueue {
         if (line == null) {
             return Optional.empty();
         }
-        // The reader needs this many ticks before the next line may start.
         waitTicks = ReadingTime.ticksFor(line);
         spoken++;
         return Optional.of(line);

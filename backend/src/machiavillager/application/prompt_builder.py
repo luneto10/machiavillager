@@ -109,7 +109,6 @@ class ConversationLine:
 def persona_for_phase(persona: str, phase: str) -> str:
     """Keep the shared sections and only this phase's section, with its heading renamed."""
 
-    # Sections keep their order; a phase heading decides whether the lines under it stay.
     kept: list[str] = []
     keeping = True
     for line in persona.splitlines(keepends=True):
@@ -120,7 +119,6 @@ def persona_for_phase(persona: str, phase: str) -> str:
                 kept.append(f"{PHASE_HEADING_NOW}\n")
             continue
 
-        # Any other level-2 heading is shared, so it is always kept.
         if line.startswith("## "):
             keeping = True
         if keeping:
@@ -171,12 +169,10 @@ def _state_block(
 ) -> str:
     """Describe his state in words for the system prompt."""
 
-    # Overheard speech adds the silence rule and private chat says it is private; the rest add none.
     overheard = [OVERHEARD_LINE] if addressed == "near" else []
     if addressed == "private":
         overheard = [PRIVATE_LINE]
 
-    # The stance is said only when the mod sent it; otherwise the plan is not mentioned.
     plan = [f"Toward his plan: {stance_words(stance)}"] if stance is not None else []
 
     # Without game state the model is told to stay vague, instead of inventing numbers.

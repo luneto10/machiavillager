@@ -254,7 +254,6 @@ class ComeToAction(ActionEnvelope):
     timeout_ms: TimeoutMs = timeout_ms_field(5000)
 
 
-# Every action the backend can send, told apart by the action name.
 BackendAction = Annotated[
     SpeakAction
     | SuggestRelationshipAction

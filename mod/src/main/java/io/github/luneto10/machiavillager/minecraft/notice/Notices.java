@@ -25,7 +25,6 @@ public final class Notices {
 
     /** Shows a notice to one player. */
     public static void show(ServerPlayer player, NoticePayload notice) {
-        // A player with the mod gets the full card; the client does the drawing.
         if (ServerPlayNetworking.canSend(player, NoticePayload.TYPE)) {
             ServerPlayNetworking.send(player, notice);
             return;

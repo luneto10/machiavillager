@@ -49,7 +49,6 @@ _TRAILING_PUNCTUATION: Final = re.compile(r"[\s,!?.:]*")
 def _player_is_address(line: str) -> bool:
     """Whether every {player} in the line is a call or an address, never a subject."""
 
-    # A line without {player} has nothing to check, so it passes.
     for match in _PLAYER_PLACEHOLDER.finditer(line):
         before = line[: match.start()]
         after = line[match.end() :]
@@ -104,7 +103,6 @@ def fits_kind(kind: LineKind, line: str) -> bool:
     if not spec.to_himself and _is_fragment(line):
         return False
 
-    # A line that names nobody carries no braces at all.
     if spec.braceless:
         return "{" not in line and "}" not in line
 

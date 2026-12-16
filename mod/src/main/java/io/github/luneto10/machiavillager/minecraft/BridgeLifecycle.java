@@ -170,13 +170,11 @@ public final class BridgeLifecycle {
         NpcLines lines = new NpcLines(server, () -> started.state() == BridgeState.CONNECTED, started::trySend);
         // Fresh per start, so a restart forgets the talks still waiting from the last run.
         MeetingScripts talks = new MeetingScripts();
-        // Fresh per start too, so a restart forgets a reply it was still waiting for.
         MeetingReplies slot = new MeetingReplies();
         ActionExecutor actions = new ActionExecutor(
                 server, started, SpeechRules.unpromptedCooldown(System.getenv()), line, nudges, lines, talks, slot);
         // Read with the other bridge settings, so a restart picks up a changed variable.
         boolean requireName = ChatAddressing.requireName(System.getenv());
-        // Built per start too, so a restart starts with no recorded waits and picks up a changed value.
         NearChatCooldown nearCooldown = new NearChatCooldown(NearChatCooldown.cooldownTicks(System.getenv()));
         // The session is published whole and before the socket starts, so the first action finds everything.
         activeSession = new Session(lines, started, actions, requireName, nearCooldown, line, nudges, talks, slot);
@@ -236,7 +234,6 @@ public final class BridgeLifecycle {
             sender.level().getServer().execute(() -> onPrivateChat(sender, body.get()));
             return false;
         }
-        // Not asking for an answer from this player: the line goes the normal way.
         Optional<Consumer<String>> answer = MeetingAnswers.claim(sender.getUUID());
         if (answer.isEmpty()) {
             return true;
@@ -329,7 +326,6 @@ public final class BridgeLifecycle {
         return field(Session::executor).orElse(null);
     }
 
-    // One field of the current session, or empty when no server runs or the field is off.
     private static <T> Optional<T> field(Function<Session, T> read) {
         Session session = activeSession;
         return session == null ? Optional.empty() : Optional.ofNullable(read.apply(session));

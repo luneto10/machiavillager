@@ -148,7 +148,6 @@ class Settings(BaseSettings):
     def llm_base_url(self, provider: str) -> str | None:
         """Base URL of that provider: fixed for the public ones, from the environment for Azure."""
 
-        # Azure has no fixed host, so its URL is whatever the environment set (None when unset).
         if provider == AZURE_PROVIDER:
             return self.azure_base_url
         return LLM_BASE_URLS.get(provider)

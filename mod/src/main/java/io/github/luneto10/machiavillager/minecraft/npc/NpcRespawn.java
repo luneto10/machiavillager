@@ -69,7 +69,6 @@ public final class NpcRespawn {
         return plan.isPresent() && respawn(server, data, plan.get());
     }
 
-    // Once a second: only the one saved plan is read, and nothing happens until it is due.
     private static void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
         if (now % CHECK_INTERVAL_TICKS != 0) {

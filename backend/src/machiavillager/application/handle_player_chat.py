@@ -55,7 +55,6 @@ KINDNESS_REASONS: Final = {1: "apology", 2: "kind words"}
 def conversation_key(event: PlayerChatEvent) -> str:
     """The thread a chat line belongs to: its conversation, or the player when there is none."""
 
-    # Without a conversation id, each player keeps his own thread.
     if event.conversation_id is not None:
         return event.conversation_id
     return f"player:{event.data.player_uuid}"
@@ -235,7 +234,6 @@ class HandlePlayerChat:
     def _take_pending(self, player: str) -> PlayerChatEvent | None:
         """Store the lines held during the last reply in order; return the newest to answer."""
 
-        # Nothing held means no reply is due and the player is free for the next line.
         parked = self._pending.pop(player, [])
         if not parked:
             return None
@@ -333,7 +331,6 @@ class HandlePlayerChat:
     def _remember(self, key: str, lines: list[str], status: TerminalStatus) -> None:
         """Store only what he actually got out, so later replies build on what was said."""
 
-        # A completed reply was said in full; a cut-off one only up to the spoken lines.
         if isinstance(status, Succeeded):
             said = list(lines)
         elif isinstance(status, Interrupted):

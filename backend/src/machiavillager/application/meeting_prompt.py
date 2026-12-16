@@ -89,7 +89,6 @@ def _topic_meaning(topic: MeetingTopic, briefing: MeetingNeededData, shown: Sche
             f"they join him in the Emerald Empire as the {role}, named in the language of the talk."
         )
 
-    # The status talks about the plan only when the plan line is in the facts.
     if topic == "status" and shown is not None:
         return "what he has been up to lately for his plan, fitting his phase."
     return TOPIC_MEANINGS[topic]
@@ -100,7 +99,6 @@ def _facts_block(briefing: MeetingNeededData, shown: Scheme | None) -> str:
 
     lines = briefing_facts(briefing, shown)
 
-    # Only a meeting with a village carries its numbers, so none reaches the prompt otherwise.
     if briefing.village is not None:
         lines.append(
             f"Village: x {briefing.village.x}, z {briefing.village.z}. "

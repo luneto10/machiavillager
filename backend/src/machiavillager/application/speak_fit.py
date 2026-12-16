@@ -42,7 +42,6 @@ def _clean(line: str) -> str:
 def _split_long(line: str) -> list[str]:
     """Cut one stripped line into pieces no longer than the line limit."""
 
-    # Short lines pass through untouched; only over-long ones need cutting.
     pieces: list[str] = []
     rest = line
     while len(rest) > MAX_LINE_LENGTH:
@@ -50,7 +49,6 @@ def _split_long(line: str) -> list[str]:
         pieces.append(rest[:cut].rstrip())
         rest = rest[cut:].lstrip()
 
-    # The last piece is within the limit already, so it is kept as it is.
     pieces.append(rest)
     return pieces
 
@@ -69,5 +67,4 @@ def _cut_point(text: str) -> int:
     if space > 0:
         return space
 
-    # No space to break on, so the text is cut mid-word at the limit.
     return MAX_LINE_LENGTH

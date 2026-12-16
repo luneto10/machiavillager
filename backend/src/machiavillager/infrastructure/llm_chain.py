@@ -113,7 +113,6 @@ async def run_chain[Out: BaseModel](
         elapsed_ms = (time.perf_counter() - started) * 1000
         return ChainAnswer(label, result.output, result.usage, elapsed_ms)
 
-    # Every model failed: the collected errors go up so the caller can name them.
     raise ChainExhaustedError("no model in the chain answered", errors)
 
 
@@ -235,7 +234,6 @@ class ChainWriter[Out: BaseModel]:
     async def _ask(self, messages: list[PromptMessage]) -> ChainAnswer[Out] | None:
         """Run the chain on a built prompt; None, logged once, when every model failed."""
 
-        # System messages are the rules; the last message is the request.
         instructions, prompt = split_messages(messages)
         try:
             return await run_chain(
