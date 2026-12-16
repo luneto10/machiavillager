@@ -3,14 +3,15 @@
 import logging
 import re
 import time
-from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Final
 
 from pydantic import ValidationError
 
-from machiavillager.application.ports import BatchWriter, BridgeUnavailable, GameBridge
+from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
+from machiavillager.application.delivery import send_logged
+from machiavillager.application.ports import BatchWriter, GameBridge
 from machiavillager.domain.protocol import (
     MAX_BATCH_LINES,
     MAX_TIMEOUT_MS,
@@ -19,13 +20,10 @@ from machiavillager.domain.protocol import (
     DeliverLinesArgs,
     LineKind,
     LinesNeededEvent,
-    Succeeded,
 )
 from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
 
 logger = logging.getLogger(__name__)
-
-HOUR_SECONDS: Final = 3600.0
 
 # A batch with fewer valid lines is not sent: a thin pool is not worth a delivery.
 MIN_VALID_LINES: Final = 5
@@ -172,44 +170,36 @@ class HandleLinesNeeded:
         self._bridge = bridge
         self._new_request_id = new_request_id
         self._clock = clock
-        self._batches_per_hour = batches_per_hour
+        self._cap = HourlyCap(batches_per_hour, clock)
         self._refresh_seconds = refresh_seconds
         self._retry_seconds = retry_seconds
-        self._in_flight: set[LineKey] = set()
+        self._in_flight = InFlightGuard[LineKey]()
         self._last_attempt: dict[LineKey, _Attempt] = {}
-        # Start times of the attempts in the last hour, oldest first.
-        self._attempts: deque[float] = deque()
 
     async def __call__(self, event: LinesNeededEvent) -> None:
         key: LineKey = (event.data.kind, event.data.phase, event.data.mood, event.data.band)
         now = self._clock()
 
-        # Attempts older than an hour stop counting toward the cap before it is checked.
-        self._forget_old_attempts(now)
         reason = self._skip_reason(key, now)
+
+        # The cap counts every attempt in the last hour, empty ones too, so the budget holds. It is
+        # asked last because asking is what counts the attempt.
+        if reason is None and not self._cap.try_acquire():
+            reason = "hourly_cap"
         if reason is not None:
             logger.info("lines_needed skipped: %s", reason)
             return
 
-        # Recorded before the writer runs, so a second event for this key is skipped while it works.
-        self._attempts.append(now)
-        self._in_flight.add(key)
+        # Held while the writer runs, so a second event for this key is skipped while it works.
         produced = False
         try:
-            produced = await self._deliver(key)
+            with self._in_flight.hold(key):
+                produced = await self._deliver(key)
         finally:
-            self._in_flight.discard(key)
             self._last_attempt[key] = _Attempt(at=now, produced=produced)
 
-    def _forget_old_attempts(self, now: float) -> None:
-        """Drop the attempts that are over an hour old."""
-
-        # The deque is in time order, so the old ones are always at the front.
-        while self._attempts and now - self._attempts[0] >= HOUR_SECONDS:
-            self._attempts.popleft()
-
     def _skip_reason(self, key: LineKey, now: float) -> str | None:
-        """Why this event gets no batch, or None when it may be written."""
+        """Why this event gets no batch before the hourly cap is asked, or None."""
 
         # Two batches for one key at once would fill its pool twice.
         if key in self._in_flight:
@@ -221,10 +211,6 @@ class HandleLinesNeeded:
             wait = self._refresh_seconds if last.produced else self._retry_seconds
             if now - last.at < wait:
                 return "key_cooldown"
-
-        # The cap counts every attempt in the last hour, empty ones too, so the budget holds.
-        if len(self._attempts) >= self._batches_per_hour:
-            return "hourly_cap"
         return None
 
     async def _deliver(self, key: LineKey) -> bool:
@@ -248,15 +234,9 @@ class HandleLinesNeeded:
             args=_batch_args(key, lines),
             timeout_ms=MAX_TIMEOUT_MS,
         )
-        try:
-            status = await self._bridge.request(action)
-        except BridgeUnavailable:
-            logger.info("lines %s not sent: no mod is connected", action.request_id)
-            return False
-
         # Only a stored batch counts as sent; any other end leaves the key on the short retry wait.
-        if not isinstance(status, Succeeded):
-            logger.info("deliver_lines not stored: %s", status.status)
+        status = await send_logged(self._bridge, action, "lines")
+        if status is None:
             return False
 
         # Only the request id and the status are logged, never the lines.

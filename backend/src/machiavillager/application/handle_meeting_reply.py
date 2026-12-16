@@ -2,14 +2,14 @@
 
 import logging
 import time
-from collections import deque
 from collections.abc import Callable
 from typing import Final, get_args
 
+from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
+from machiavillager.application.delivery import send_logged
 from machiavillager.application.handle_meeting_needed import BRACES
 from machiavillager.application.meeting_reply_prompt import build_meeting_reply_prompt
 from machiavillager.application.ports import (
-    BridgeUnavailable,
     GameBridge,
     MeetingReplyRequest,
     MeetingReplyResult,
@@ -23,14 +23,12 @@ from machiavillager.domain.protocol import (
     DeliverMeetingReplyArgs,
     MeetingReplyData,
     MeetingReplyEvent,
-    Succeeded,
 )
 from machiavillager.domain.protocol.common import MAX_MEETING_LINE_LENGTH, ReplyAnswer
 from machiavillager.domain.text_clean import speakable
 
 logger = logging.getLogger(__name__)
 
-HOUR_SECONDS: Final = 3600.0
 REPLY_ANSWERS: Final = get_args(ReplyAnswer)
 
 
@@ -82,51 +80,27 @@ class HandleMeetingReply:
         self._bridge = bridge
         self._new_request_id = new_request_id
         self._read_persona = read_persona
-        self._clock = clock
         self._language = language
         self._profanity = profanity
-        self._replies_per_hour = replies_per_hour
-        self._in_flight: set[str] = set()
-        # Start times of the replies in the last hour, oldest first.
-        self._attempts: deque[float] = deque()
+        self._cap = HourlyCap(replies_per_hour, clock)
+        self._in_flight = InFlightGuard[str]()
 
     async def __call__(self, event: MeetingReplyEvent) -> None:
         meeting_id = event.data.meeting_id
-        now = self._clock()
-
-        # Attempts older than an hour stop counting toward the cap before it is checked.
-        self._forget_old_attempts(now)
-        reason = self._skip_reason(meeting_id)
-        if reason is not None:
-            logger.info("meeting_reply skipped: %s", reason)
-            return
-
-        # Recorded before the writer runs, so a second reply for this meeting is skipped meanwhile.
-        self._attempts.append(now)
-        self._in_flight.add(meeting_id)
-        try:
-            await self._deliver(event.data)
-        finally:
-            self._in_flight.discard(meeting_id)
-
-    def _forget_old_attempts(self, now: float) -> None:
-        """Drop the attempts that are over an hour old."""
-
-        # The deque is in time order, so the old ones are always at the front.
-        while self._attempts and now - self._attempts[0] >= HOUR_SECONDS:
-            self._attempts.popleft()
-
-    def _skip_reason(self, meeting_id: str) -> str | None:
-        """Why this reply gets no answer, or None when it may be written."""
 
         # Two replies for one meeting at once would send it twice.
         if meeting_id in self._in_flight:
-            return "in_flight"
+            logger.info("meeting_reply skipped: in_flight")
+            return
 
         # The cap counts every attempt in the last hour, failed ones too, so the budget holds.
-        if len(self._attempts) >= self._replies_per_hour:
-            return "hourly_cap"
-        return None
+        if not self._cap.try_acquire():
+            logger.info("meeting_reply skipped: hourly_cap")
+            return
+
+        # Held while the writer runs, so a second reply for this meeting is skipped meanwhile.
+        with self._in_flight.hold(meeting_id):
+            await self._deliver(event.data)
 
     async def _deliver(self, data: MeetingReplyData) -> None:
         """Classify the answer and send his line, only when it passes the checks."""
@@ -161,15 +135,8 @@ class HandleMeetingReply:
             args=DeliverMeetingReplyArgs(meeting_id=data.meeting_id, answer=answer, line=line),
             timeout_ms=MAX_TIMEOUT_MS,
         )
-        try:
-            status = await self._bridge.request(action)
-        except BridgeUnavailable:
-            logger.info("meeting reply %s not sent: no mod is connected", action.request_id)
-            return
-
-        # Only a stored line counts as sent; the mod falls back to its closing pool otherwise.
-        if not isinstance(status, Succeeded):
-            logger.info("deliver_meeting_reply not stored: %s", status.status)
+        status = await send_logged(self._bridge, action, "meeting reply")
+        if status is None:
             return
 
         # Only the ids, the answer and the status are logged, never the line or the player's text.

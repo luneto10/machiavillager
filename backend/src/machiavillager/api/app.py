@@ -10,6 +10,7 @@ from machiavillager.api.bridge import ModConnections, router
 from machiavillager.api.bridge.ids import new_request_id
 from machiavillager.api.bridge.requests import ModGameBridge, PendingRequests
 from machiavillager.api.dev import router as dev_router
+from machiavillager.api.services import Services
 from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
@@ -156,22 +157,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     pending = PendingRequests()
     app.state.mod_connections = connections
     app.state.pending_requests = pending
-    app.state.game_bridge = ModGameBridge(connections, pending)
-    # Read by handle_event: when on, he repeats each player chat line back.
-    app.state.dev_echo = effective.dev_echo
-    # Read by handle_event: dev_model switches the model on this writer, so it stays on state.
+    game_bridge = ModGameBridge(connections, pending)
     writer = LlmLineWriter.from_settings(effective)
-    app.state.llm_writer = writer
-    # Read by handle_event and the welcome: the dev-only model switch and suggestions need this.
-    app.state.dev_endpoints = effective.dev_endpoints
-    # Read by handle_event: when set, a player's chat line gets his AI reply.
-    app.state.handle_player_chat = _build_player_chat(effective, app.state.game_bridge, writer)
-    # Read by handle_event: when set, a lines_needed event gets a batch written and sent.
-    app.state.handle_lines_needed = _build_lines_needed(effective, app.state.game_bridge)
-    # Read by handle_event: when set, a meeting_needed event gets its whole talk written and sent.
-    app.state.handle_meeting_needed = _build_meeting_needed(effective, app.state.game_bridge)
-    # Read by handle_event: when set, a meeting_reply event gets his closing line written and sent.
-    app.state.handle_meeting_reply = _build_meeting_reply(effective, app.state.game_bridge)
+
+    # Everything handle_event, the welcome and the dev routes read, built once and never changed.
+    app.state.services = Services(
+        game_bridge=game_bridge,
+        llm_writer=writer,
+        dev_echo=effective.dev_echo,
+        dev_endpoints=effective.dev_endpoints,
+        handle_player_chat=_build_player_chat(effective, game_bridge, writer),
+        handle_lines_needed=_build_lines_needed(effective, game_bridge),
+        handle_meeting_needed=_build_meeting_needed(effective, game_bridge),
+        handle_meeting_reply=_build_meeting_reply(effective, game_bridge),
+    )
     app.include_router(router)
 
     if effective.dev_endpoints:

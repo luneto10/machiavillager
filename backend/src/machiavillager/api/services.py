@@ -1,0 +1,37 @@
+"""What the app wires once at startup, held in one typed place instead of loose app.state fields."""
+
+from dataclasses import dataclass
+
+from starlette.requests import HTTPConnection
+
+from machiavillager.application.handle_lines_needed import HandleLinesNeeded
+from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
+from machiavillager.application.handle_meeting_reply import HandleMeetingReply
+from machiavillager.application.handle_player_chat import HandlePlayerChat
+from machiavillager.application.ports import GameBridge
+from machiavillager.infrastructure.llm_writer import LlmLineWriter
+
+
+@dataclass(frozen=True)
+class Services:
+    """The bridge to the mod, the chat writer, the dev switches and each event's handler."""
+
+    game_bridge: GameBridge
+    # Held so the dev-only dev_model event can switch its model at run time.
+    llm_writer: LlmLineWriter
+    # When on, he repeats each player chat line back instead of answering it.
+    dev_echo: bool = False
+    # Gates the dev-only model switch and the model list in the welcome.
+    dev_endpoints: bool = False
+    # A handler is None when no model has a key to write for it; its event is then only logged.
+    handle_player_chat: HandlePlayerChat | None = None
+    handle_lines_needed: HandleLinesNeeded | None = None
+    handle_meeting_needed: HandleMeetingNeeded | None = None
+    handle_meeting_reply: HandleMeetingReply | None = None
+
+
+def get_services(connection: HTTPConnection) -> Services:
+    """The app's services, for a route or a socket. The one place app.state is read for them."""
+
+    services: Services = connection.app.state.services
+    return services

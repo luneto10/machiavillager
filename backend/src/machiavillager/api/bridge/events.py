@@ -6,16 +6,13 @@ as a real one.
 
 import asyncio
 import logging
-from collections.abc import Coroutine
+from collections.abc import Awaitable, Callable, Coroutine
+from dataclasses import dataclass
 from typing import Any, Final
 
-from starlette.datastructures import State
-
 from machiavillager.api.bridge.ids import new_request_id
-from machiavillager.application.handle_lines_needed import HandleLinesNeeded
-from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
-from machiavillager.application.handle_meeting_reply import HandleMeetingReply
-from machiavillager.application.handle_player_chat import HandlePlayerChat, reply_action
+from machiavillager.api.services import Services
+from machiavillager.application.handle_player_chat import reply_action
 from machiavillager.application.ports import BridgeUnavailable, GameBridge
 from machiavillager.domain.protocol import (
     MAX_LINE_LENGTH,
@@ -36,60 +33,84 @@ logger = logging.getLogger(__name__)
 ECHO_PREFIX: Final = "(echo) "
 # The mod paces the line itself, so the longest allowed wait is the safe choice for a test.
 ECHO_TIMEOUT_MS: Final = MAX_TIMEOUT_MS
+# A handler takes one event and answers it in the background.
+Handler = Callable[[Any], Awaitable[None]]
 # asyncio keeps only weak references to tasks. This set keeps the reply tasks alive until they end.
 _reply_tasks: set[asyncio.Task[None]] = set()
 
 
-async def handle_event(event: ModEvent, app_state: State) -> None:
+@dataclass(frozen=True)
+class _Route:
+    """How one event type is logged, answered and reported when its handler fails."""
+
+    # The INFO line for an arrival. Ids and counts only: the chat text is never logged.
+    describe: Callable[[Any], str]
+    # The handler for this event, or None when the app has none and the event is only logged.
+    handler: Callable[[Services], Handler | None]
+    # Names the failure in the log: "<failure> failed: <error type>".
+    failure: str
+
+
+def _chat_handler(services: Services) -> Handler | None:
+    # The dev echo wins: it is an explicit dev choice, so it never shares the AI reply's path.
+    if services.dev_echo:
+        return lambda event: _answer_with_echo(event, services.game_bridge)
+    return services.handle_player_chat
+
+
+# Every event that is answered in the background. A new event type is one more entry here.
+_ROUTES: Final[dict[type, _Route]] = {
+    LinesNeededEvent: _Route(
+        lambda event: f"lines_needed event_id={event.event_id} kind={event.data.kind}",
+        lambda services: services.handle_lines_needed,
+        "lines batch",
+    ),
+    MeetingNeededEvent: _Route(
+        lambda event: f"meeting_needed event_id={event.event_id} topics={len(event.data.topics)}",
+        lambda services: services.handle_meeting_needed,
+        "meeting script",
+    ),
+    MeetingReplyEvent: _Route(
+        lambda event: f"meeting_reply event_id={event.event_id} talk={len(event.data.talk)}",
+        lambda services: services.handle_meeting_reply,
+        "meeting reply",
+    ),
+    PlayerChatEvent: _Route(
+        lambda event: f"player_chat event_id={event.event_id} addressed={event.data.addressed}",
+        _chat_handler,
+        "player chat reply",
+    ),
+}
+
+
+async def handle_event(event: ModEvent, services: Services) -> None:
     """Handle one event from the mod. Returns at once, so the socket loop keeps reading."""
 
     # The model switch needs no reply and never reaches the chat path, so it returns here.
     if isinstance(event, DevModelEvent):
-        _apply_dev_model(event.data, app_state)
+        _apply_dev_model(event.data, services)
         return
 
-    # A batch is written in the background and sent on its own, so it never touches the chat path.
-    if isinstance(event, LinesNeededEvent):
-        logger.info("lines_needed event_id=%s kind=%s", event.event_id, event.data.kind)
-        if app_state.handle_lines_needed is not None:
-            _spawn(_deliver_lines(app_state.handle_lines_needed, event))
-        return
+    route = _ROUTES[type(event)]
+    logger.info("%s", route.describe(event))
 
-    # A meeting is written in the background too: one call for the talk, and the socket reads on.
-    if isinstance(event, MeetingNeededEvent):
-        logger.info("meeting_needed event_id=%s topics=%d", event.event_id, len(event.data.topics))
-        if app_state.handle_meeting_needed is not None:
-            _spawn(_deliver_meeting(app_state.handle_meeting_needed, event))
-        return
-
-    # A reply to the closing question is written in the background too, as the talk is.
-    if isinstance(event, MeetingReplyEvent):
-        logger.info("meeting_reply event_id=%s talk=%d", event.event_id, len(event.data.talk))
-        if app_state.handle_meeting_reply is not None:
-            _spawn(_deliver_meeting_reply(app_state.handle_meeting_reply, event))
-        return
-
-    # Ids and the address only: the chat text itself is never logged at INFO.
-    logger.info("player_chat event_id=%s addressed=%s", event.event_id, event.data.addressed)
-
-    # The dev echo wins: it is an explicit dev choice, so it never shares the AI reply's path.
-    if app_state.dev_echo:
-        _spawn(_answer_with_echo(event, app_state.game_bridge))
-    elif app_state.handle_player_chat is not None:
-        _spawn(_reply_to_chat(app_state.handle_player_chat, event))
+    # Written in the background and sent on its own, so no model call blocks the socket loop.
+    handler = route.handler(services)
+    if handler is not None:
+        _spawn(_guarded(handler, event, route.failure))
 
 
-def _apply_dev_model(data: DevModelData, app_state: State) -> None:
+def _apply_dev_model(data: DevModelData, services: Services) -> None:
     """Dev only: switch the model that answers, or go back to the chain from the environment."""
 
     # Off unless dev endpoints are on, so a normal run cannot be steered from the game.
-    if not app_state.dev_endpoints:
+    if not services.dev_endpoints:
         logger.info("dev_model ignored: dev endpoints are off")
         return
 
     pair = data.model if data.op == "set" else None
     try:
-        app_state.llm_writer.use_model(pair)
+        services.llm_writer.use_model(pair)
     except ValueError as error:
         # The reason names the provider or the pair; the key itself is never in the message.
         logger.info("dev_model %s refused: %s", data.op, error)
@@ -103,36 +124,14 @@ def _spawn(work: Coroutine[Any, Any, None]) -> None:
     task.add_done_callback(_reply_tasks.discard)
 
 
-async def _reply_to_chat(handler: HandlePlayerChat, event: PlayerChatEvent) -> None:
+async def _guarded(handler: Handler, event: ModEvent, failure: str) -> None:
+    """Run a handler as a task that never raises: no handler guards every step it takes."""
+
     try:
         await handler(event)
     except Exception as error:
         # Only the type name: the error text can hold player words or provider details.
-        logger.warning("player chat reply failed: %s", type(error).__name__)
-
-
-async def _deliver_lines(handler: HandleLinesNeeded, event: LinesNeededEvent) -> None:
-    try:
-        await handler(event)
-    except Exception as error:
-        # Only the type name, as for chat: the error text can hold provider details.
-        logger.warning("lines batch failed: %s", type(error).__name__)
-
-
-async def _deliver_meeting(handler: HandleMeetingNeeded, event: MeetingNeededEvent) -> None:
-    try:
-        await handler(event)
-    except Exception as error:
-        # Only the type name, as for chat: the error text can hold player words or provider details.
-        logger.warning("meeting script failed: %s", type(error).__name__)
-
-
-async def _deliver_meeting_reply(handler: HandleMeetingReply, event: MeetingReplyEvent) -> None:
-    try:
-        await handler(event)
-    except Exception as error:
-        # Only the type name: the error text can hold player words or provider details.
-        logger.warning("meeting reply failed: %s", type(error).__name__)
+        logger.warning("%s failed: %s", failure, type(error).__name__)
 
 
 def echo_action(event: PlayerChatEvent) -> SpeakAction:

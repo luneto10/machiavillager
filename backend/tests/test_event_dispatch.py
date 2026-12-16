@@ -4,18 +4,19 @@ import asyncio
 import logging
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
 import pytest
-from fakes import HELLO, TOKEN
+from fakes import HELLO, TOKEN, make_services
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from starlette.datastructures import State
 
 from machiavillager.api.app import create_app
 from machiavillager.api.bridge.events import handle_event
+from machiavillager.api.services import Services
 from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
     LinesNeededData,
@@ -28,8 +29,6 @@ from machiavillager.domain.protocol import (
 from machiavillager.infrastructure.settings import Settings, get_settings
 
 EXAMPLES_DIR = Path(__file__).resolve().parents[2] / "shared" / "examples" / "valid"
-# Every handler the app can hand an event to, so each test can set exactly one of them.
-HANDLER_ATTRS = ("handle_lines_needed", "handle_meeting_needed", "handle_meeting_reply")
 
 
 class FakeHandler:
@@ -48,7 +47,7 @@ class FakeHandler:
 class Case(NamedTuple):
     """What one event type needs in each dispatch test."""
 
-    attr: str  # the app state attribute that holds this event's handler
+    attr: str  # the Services field that holds this event's handler
     make_event: Callable[[], Any]
     log_line: str  # what the log says when the event arrives
     example: str  # the shared example the socket test sends
@@ -140,21 +139,14 @@ CASES = {
 }
 
 
-def _state(attr: str, handler: FakeHandler | None) -> State:
-    state = State()
-    state.dev_endpoints = False
-    state.dev_echo = False
-    state.handle_player_chat = None
-    # Only the handler under test is set; the others are None, so nothing else reaches it.
-    for other in HANDLER_ATTRS:
-        setattr(state, other, None)
-    setattr(state, attr, handler)
-    return state
+def _services(attr: str, handler: FakeHandler | None) -> Services:
+    # Only the handler under test is set; the others stay None, so nothing else reaches it.
+    return make_services(**{attr: handler})
 
 
-def _handle(event: Any, state: State) -> None:
+def _handle(event: Any, services: Services) -> None:
     async def run() -> None:
-        await handle_event(event, state)
+        await handle_event(event, services)
         # The handler runs as its own task, so one turn of the loop lets it start.
         await asyncio.sleep(0)
 
@@ -167,7 +159,7 @@ def test_event_reaches_its_handler(case: Case, caplog):
     event = case.make_event()
 
     with caplog.at_level(logging.INFO):
-        _handle(event, _state(case.attr, handler))
+        _handle(event, _services(case.attr, handler))
 
     assert handler.events == [event]
     assert case.log_line in caplog.text
@@ -176,7 +168,7 @@ def test_event_reaches_its_handler(case: Case, caplog):
 @pytest.mark.parametrize("case", list(CASES.values()), ids=list(CASES))
 def test_event_without_a_handler_is_only_logged(case: Case, caplog):
     with caplog.at_level(logging.INFO):
-        _handle(case.make_event(), _state(case.attr, None))
+        _handle(case.make_event(), _services(case.attr, None))
 
     assert case.log_line in caplog.text
 
@@ -191,7 +183,7 @@ def test_event_sent_over_the_socket_reaches_its_handler(case: Case):
     app = create_app(settings)
     # The bridge route reads its token through get_settings, so the test settings go there too.
     app.dependency_overrides[get_settings] = lambda: settings
-    setattr(app.state, case.attr, handler)
+    app.state.services = replace(app.state.services, **{case.attr: handler})
     client = TestClient(app)
 
     with client.websocket_connect("/bridge", headers={"Authorization": f"Bearer {TOKEN}"}) as mod:

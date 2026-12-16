@@ -108,11 +108,6 @@ COME_RULES: Final[dict[ComeAnswer, str]] = {
 # The model writes these where his coordinates go and the backend fills them in, so the digits are
 # exact and never spelled out. He picks the words around them, so the line sounds like his own.
 COORDINATE_PLACEHOLDERS: Final = ("{x}", "{y}", "{z}")
-MOOD_LABELS: Final[dict[NpcMood, str]] = {
-    "calm": "calm",
-    "bored": "bored",
-    "irritated": "irritated",
-}
 
 
 def band_sample_value(band: NpcBand) -> int:
@@ -205,8 +200,8 @@ def come_words(answer: ComeAnswer) -> str:
 def mood_words(mood: NpcMood) -> str:
     """Name his current mood as a short label."""
 
-    # Lowercase on purpose: the state block reads as "Mood: irritated".
-    return MOOD_LABELS[mood]
+    # The contract values are already the lowercase words the state block reads: "Mood: irritated".
+    return mood
 
 
 def _check_score(value: int) -> None:

@@ -1,4 +1,5 @@
 from machiavillager.application.conversation_store import (
+    MAX_CONVERSATIONS,
     MAX_LINES,
     SILENCE_SECONDS,
     ConversationStore,
@@ -54,3 +55,27 @@ def test_an_active_conversation_does_not_expire_mid_talk():
 
     # Silence is counted from the newest line, so 100 s after the first is still only 50 s quiet.
     assert len(store.recent(KEY, now=100.0)) == 2
+
+
+def test_the_least_recently_written_conversation_is_dropped_past_the_cap():
+    store = ConversationStore(max_conversations=2)
+    store.add("a", _line("a1"), now=0.0)
+    store.add("b", _line("b1"), now=0.0)
+    # Writing to "a" again makes "b" the oldest, so "b" goes when "c" arrives.
+    store.add("a", _line("a2"), now=0.0)
+    store.add("c", _line("c1"), now=0.0)
+
+    assert store.recent("b", now=0.0) == []
+    assert [line.text for line in store.recent("a", now=0.0)] == ["a1", "a2"]
+    assert [line.text for line in store.recent("c", now=0.0)] == ["c1"]
+
+
+def test_every_conversation_is_kept_up_to_the_cap():
+    store = ConversationStore()
+
+    for number in range(MAX_CONVERSATIONS):
+        store.add(f"key-{number}", _line("hi"), now=0.0)
+
+    assert all(
+        len(store.recent(f"key-{number}", now=0.0)) == 1 for number in range(MAX_CONVERSATIONS)
+    )

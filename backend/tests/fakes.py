@@ -13,6 +13,7 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCall
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from machiavillager.api.app import create_app
+from machiavillager.api.services import Services
 from machiavillager.domain.protocol import PROTOCOL_VERSION, Succeeded
 from machiavillager.infrastructure.settings import Settings, get_settings
 
@@ -41,6 +42,12 @@ class FakeBridge:
             request_id=action.request_id,
             status="succeeded",
         )
+
+
+def make_services(**fields: Any) -> Services:
+    """Services with a fake bridge and no chat model, except the fields a test sets itself."""
+
+    return Services(**({"game_bridge": FakeBridge(), "llm_writer": None} | fields))
 
 
 class FakeClock:

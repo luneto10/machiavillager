@@ -1,4 +1,5 @@
 import time
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -35,6 +36,14 @@ def test_unknown_address_is_rejected_before_reaching_the_handler():
     with make_client(dev_endpoints=True, dev_echo=False) as client:
         response = _chat(client, addressed="shout")
 
+    assert response.status_code == 422
+
+
+def test_a_player_name_the_contract_refuses_is_rejected_not_a_server_error():
+    with make_client(dev_endpoints=True, dev_echo=False) as client:
+        response = _chat(client, player_name="bad name!")
+
+    # The shared name pattern runs at the route, so it never reaches the domain to raise a 500.
     assert response.status_code == 422
 
 
@@ -118,14 +127,18 @@ def test_player_chat_gets_the_ai_reply_over_the_real_bridge():
         connect_fake_mod(client) as mod,
     ):
         # The app's real bridge, a fake writer: the reply path runs end to end without a model.
-        client.app.state.handle_player_chat = HandlePlayerChat(
-            _FixedWriter(),
-            client.app.state.game_bridge,
-            ConversationStore(),
-            lambda: "Persona.",
-            "mild",
-            new_request_id,
-            time.monotonic,
+        services = client.app.state.services
+        client.app.state.services = replace(
+            services,
+            handle_player_chat=HandlePlayerChat(
+                _FixedWriter(),
+                services.game_bridge,
+                ConversationStore(),
+                lambda: "Persona.",
+                "mild",
+                new_request_id,
+                time.monotonic,
+            ),
         )
         response = _chat(client, text="hi there", addressed="private", player_uuid=PLAYER_UUID)
         action = parse_message(mod.receive_text())
