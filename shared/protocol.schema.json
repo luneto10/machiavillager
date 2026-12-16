@@ -847,6 +847,16 @@
           "title": "Stance",
           "type": "string"
         },
+        "scheme": {
+          "description": "How the Emerald Empire is built in this world. Set by the mod when it knows. Required when \"question\" is in topics, so the question can name his post. \"legion\", \"emerald_bank\" or \"the_order\". Explicit null is rejected. Example: \"legion\".",
+          "enum": [
+            "legion",
+            "emerald_bank",
+            "the_order"
+          ],
+          "title": "Scheme",
+          "type": "string"
+        },
         "topics": {
           "description": "The parts of the talk, in the order they are spoken. Between 2 and 7 items, no repeats. Starts with \"opening\", ends with \"closing\". \"village\" is listed only when village is set. \"question\" is listed only second to last, right before \"closing\". Example: [\"opening\", \"status\", \"closing\"].",
           "items": {
@@ -997,6 +1007,16 @@
             "dissident"
           ],
           "title": "Stance",
+          "type": "string"
+        },
+        "scheme": {
+          "description": "How the Emerald Empire is built here. Set by the mod when it knows. Optional: without it the plan is not mentioned. \"legion\", \"emerald_bank\" or \"the_order\". Explicit null is rejected. Example: \"legion\".",
+          "enum": [
+            "legion",
+            "emerald_bank",
+            "the_order"
+          ],
+          "title": "Scheme",
           "type": "string"
         },
         "text": {
@@ -1266,6 +1286,16 @@
             "dissident"
           ],
           "title": "Stance",
+          "type": "string"
+        },
+        "scheme": {
+          "description": "How the Emerald Empire is built here. Set by the mod when it knows. Optional: without it the plan is not mentioned. \"legion\", \"emerald_bank\" or \"the_order\". Explicit null is rejected. Example: \"legion\".",
+          "enum": [
+            "legion",
+            "emerald_bank",
+            "the_order"
+          ],
+          "title": "Scheme",
           "type": "string"
         }
       },

@@ -1,3 +1,5 @@
+import pytest
+
 from machiavillager.application.line_batch_prompt import SECRECY_RULES, WORLD_RULE
 from machiavillager.application.meeting_prompt import MEETING_USER_MESSAGE, build_meeting_prompt
 from machiavillager.application.prompt_builder import PROFANITY_RULES
@@ -20,9 +22,23 @@ def _briefing(**fields) -> MeetingNeededData:
         "affinity": 35,
         "independence": 80,
         "stance": "undecided",
+        "scheme": "legion",
         "topics": ["opening", "status", "bond", "closing"],
     }
-    return MeetingNeededData(**{**base, **fields})
+    data = {**base, **fields}
+    # A scheme of None means the mod did not send one: the key is left out, never sent as null.
+    if data["scheme"] is None:
+        del data["scheme"]
+    return MeetingNeededData(**data)
+
+
+# A talk that asks the question: it needs a village to point at, and a scheme for the post.
+QUESTION_TOPICS = ["opening", "village", "question", "closing"]
+VILLAGE = {"x": 120, "z": -340}
+PLAN_LINE = (
+    "His plan: the Emerald Empire, built as an empire held by an army: "
+    "he wants generals and soldiers under his command."
+)
 
 
 def _prompt(briefing: MeetingNeededData, profanity: str = "mild") -> list:
@@ -119,14 +135,58 @@ def test_profanity_rule_reaches_the_prompt_for_each_level():
 
 
 def test_question_topic_is_listed_with_its_meaning():
-    facts = _prompt(_briefing(topics=["opening", "question", "closing"]))[3].content
+    facts = _prompt(_briefing(topics=QUESTION_TOPICS, village=VILLAGE))[3].content
 
-    assert "2. question: he asks the player" in facts
-    assert "whether they join him in his plan" in facts
+    assert "3. question: he asks the player" in facts
+    assert "whether they join him in the Emerald Empire as the general" in facts
+
+
+@pytest.mark.parametrize(
+    ("scheme", "role"),
+    [("legion", "general"), ("emerald_bank", "treasurer"), ("the_order", "prophet")],
+)
+def test_question_names_the_post_of_each_scheme(scheme: str, role: str):
+    briefing = _briefing(topics=QUESTION_TOPICS, village=VILLAGE, scheme=scheme)
+
+    assert f"as the {role}, named in the language of the talk" in _prompt(briefing)[3].content
+
+
+def test_question_keeps_the_secrecy_rule_first_for_a_despised_player():
+    text = _text(_prompt(_briefing(topics=QUESTION_TOPICS, village=VILLAGE, affinity=10)))
+
+    assert SECRECY_RULES["despised"] in text
+    assert "This secrecy rule wins over the topic meanings." in text
+
+
+def test_plan_line_is_given_to_the_bands_that_may_hear_it():
+    for affinity in (50, 70, 90):
+        assert PLAN_LINE in _prompt(_briefing(affinity=affinity))[3].content
+
+
+def test_plan_line_is_hidden_from_the_bands_that_hear_none_of_it():
+    assert "His plan:" not in _text(_prompt(_briefing(affinity=10)))
+    assert "His plan:" not in _text(_prompt(_briefing(affinity=30)))
+    assert "His plan:" not in _text(_prompt(_briefing(affinity=90, stance="dissident")))
+
+
+def test_ally_hears_the_plan_whatever_the_affinity():
+    assert PLAN_LINE in _prompt(_briefing(affinity=10, stance="ally"))[3].content
+
+
+def test_plan_line_is_absent_without_a_scheme():
+    assert "His plan:" not in _text(_prompt(_briefing(affinity=90, scheme=None)))
+
+
+def test_status_talks_about_the_plan_only_when_the_plan_is_shown():
+    shown = _prompt(_briefing(affinity=50))[3].content
+    hidden = _prompt(_briefing(affinity=10))[3].content
+
+    assert "2. status: what he has been up to lately for his plan, fitting his phase." in shown
+    assert "2. status: what he has been up to lately, fitting his phase." in hidden
 
 
 def test_closing_meaning_says_it_must_not_repeat_the_question():
-    facts = _prompt(_briefing(topics=["opening", "question", "closing"]))[3].content
+    facts = _prompt(_briefing(topics=QUESTION_TOPICS, village=VILLAGE))[3].content
 
     assert "he does not repeat it" in facts
     assert "whether or not the player answered" in facts

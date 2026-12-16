@@ -28,7 +28,11 @@ def _briefing(**fields) -> MeetingReplyData:
         "text": "yes, I am in",
         "talk": ["Sit down, Luciano.", "I have been counting seeds all week."],
     }
-    return MeetingReplyData(**{**base, **fields})
+    data = {**base, **fields}
+    # A scheme of None means the mod did not send one: the key is left out, never sent as null.
+    if data.get("scheme") is None:
+        data.pop("scheme", None)
+    return MeetingReplyData(**data)
 
 
 def _prompt(briefing: MeetingReplyData, profanity: str = "mild") -> list:
@@ -127,3 +131,29 @@ def test_secrecy_follows_the_stance_first():
     assert SECRECY_RULES["adored"] in ally_low
     assert SECRECY_RULES["despised"] in dissident_high
     assert SECRECY_RULES["neutral"] in undecided
+
+
+# The plan: the same visibility rule as the meeting. The reaction may name the post on agree.
+PLAN_LINE = (
+    "His plan: the Emerald Empire, built as an empire held by an army: "
+    "he wants generals and soldiers under his command."
+)
+
+
+def test_plan_line_is_given_to_a_band_that_may_hear_it():
+    assert PLAN_LINE in _prompt(_briefing(affinity=50, scheme="legion"))[3].content
+
+
+def test_plan_line_is_hidden_from_a_distrusted_player():
+    assert "His plan:" not in _prompt(_briefing(affinity=30, scheme="legion"))[3].content
+
+
+def test_plan_line_is_absent_without_a_scheme():
+    assert "His plan:" not in _prompt(_briefing(affinity=90, scheme=None))[3].content
+
+
+def test_reply_may_name_the_plan_on_agree_but_promises_nothing():
+    rules = _prompt(_briefing())[0].content
+
+    assert "may name the Emerald Empire and the post he offered" in rules
+    assert "promises nothing in return" in rules

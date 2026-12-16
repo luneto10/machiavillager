@@ -3,12 +3,14 @@ package io.github.luneto10.machiavillager.minecraft.behavior;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.StoryProgress;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -51,6 +53,7 @@ final class BrainDebugOverlay {
             int maxDecisionTicks,
             StoryProgress progress,
             Relationships relationships,
+            Optional<Plan> plan,
             String meetingWith,
             Supplier<String> aiLine) {
         // Dev only, and only on the refresh tick.
@@ -73,7 +76,7 @@ final class BrainDebugOverlay {
 
         // Each player sees their own relationship bar, so affinity is never shown to the wrong person.
         for (ServerPlayer player : level.players()) {
-            updateRelationshipBar(player, relationships);
+            updateRelationshipBar(player, relationships, plan);
         }
     }
 
@@ -159,7 +162,7 @@ final class BrainDebugOverlay {
         }
     }
 
-    private void updateRelationshipBar(ServerPlayer player, Relationships relationships) {
+    private void updateRelationshipBar(ServerPlayer player, Relationships relationships, Optional<Plan> plan) {
         UUID playerId = player.getUUID();
         ServerBossEvent bar = relationshipBars.computeIfAbsent(
                 playerId, id -> newBar(BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.NOTCHED_10));
@@ -168,9 +171,11 @@ final class BrainDebugOverlay {
         int affinity = relationships.affinityOf(playerId);
         boolean cares = relationships.caresAbout(playerId);
         String heart = cares ? CARES_MARK : "";
+        // The scheme follows the stance, and only shows once his plan exists.
+        String scheme = plan.map(current -> SEPARATOR + current.scheme().wireName()).orElse("");
         bar.setName(Component.literal("You" + SEPARATOR + "affinity " + affinity
                 + SEPARATOR + "independence " + relationships.independence()
-                + SEPARATOR + relationships.commitmentOf(playerId).stance().wireName() + heart));
+                + SEPARATOR + relationships.commitmentOf(playerId).stance().wireName() + scheme + heart));
         bar.setProgress((float) affinity / Relationships.MAX);
         bar.setColor(cares ? BossEvent.BossBarColor.PINK : BossEvent.BossBarColor.BLUE);
     }

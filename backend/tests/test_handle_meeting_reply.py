@@ -67,7 +67,9 @@ class FakeBridge:
         )
 
 
-def _event(meeting_id: str = "meet_01HZX8K2M9") -> MeetingReplyEvent:
+def _event(meeting_id: str = "meet_01HZX8K2M9", scheme: str | None = None) -> MeetingReplyEvent:
+    # The scheme is optional on the contract: it is added only when the test gives one.
+    optional: dict[str, str] = {} if scheme is None else {"scheme": scheme}
     return MeetingReplyEvent(
         v=PROTOCOL_VERSION,
         type="event",
@@ -84,6 +86,7 @@ def _event(meeting_id: str = "meet_01HZX8K2M9") -> MeetingReplyEvent:
             stance="ally",
             text="Yes, I am in.",
             talk=["Luciano, sit down, we need to talk.", "Will you join me in the plan?"],
+            **optional,
         ),
     )
 
@@ -127,6 +130,16 @@ def test_happy_path_sends_the_answer_and_the_line_for_the_same_meeting():
     assert action.args.answer == "agree"
     assert action.args.line == GOOD_LINE
     assert action.timeout_ms == 120_000
+
+
+def test_the_scheme_reaches_the_reply_prompt_as_the_plan():
+    # Affinity 71 is a liked band, so the plan may be said in the reaction.
+    writer = FakeReplyWriter(_result())
+
+    _run(_handler(writer, FakeBridge()), _event(scheme="legion"))
+
+    facts = writer.requests[0].messages[3].content
+    assert "His plan: the Emerald Empire, built as an empire held by an army" in facts
 
 
 def test_the_writer_gets_the_player_answer_as_the_last_user_message():

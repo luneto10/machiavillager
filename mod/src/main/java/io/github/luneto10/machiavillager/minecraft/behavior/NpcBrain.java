@@ -17,6 +17,8 @@ import io.github.luneto10.machiavillager.domain.lines.LineRules;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingRules;
 import io.github.luneto10.machiavillager.domain.meeting.RetrySchedule;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
+import io.github.luneto10.machiavillager.domain.story.PlanRules;
 import io.github.luneto10.machiavillager.domain.time.Countdown;
 import io.github.luneto10.machiavillager.domain.time.PerPlayerCooldown;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
@@ -116,6 +118,7 @@ public final class NpcBrain {
                 MAX_DECISION_TICKS,
                 data.progress(),
                 data.relationships(),
+                data.plan(),
                 meeting == null ? null : nameOf(meeting.target(), level),
                 BridgeLifecycle::aiLineText);
     }
@@ -494,11 +497,23 @@ public final class NpcBrain {
             return;
         }
 
+        // The first village he finds becomes the plan's target; a target that is already set never changes.
+        rememberPlanTarget(level, village.get());
+
         // Taken only once a village is known, so a line is never used up on a hint that cannot name one.
         lines.get().take(LineKind.HINT, currentPhase(level), mood, AffinityBand.NONE, forced).ifPresent(template -> {
             BlockPos at = village.get();
             NpcSpeech.say(npc, LineRules.fill(template, listener.getPlainTextName(), at.getX(), at.getZ()));
         });
+    }
+
+    // Aims his plan at the village the hint just found, but only while the plan has no target yet.
+    private static void rememberPlanTarget(ServerLevel level, BlockPos at) {
+        StoryData data = StoryData.get(level.getServer());
+        Plan plan = data.ensurePlan(StoryData.planSeed(level.getServer()));
+        if (!PlanRules.hasTarget(plan)) {
+            data.setPlan(PlanRules.withTarget(plan, at.getX(), at.getZ()));
+        }
     }
 
     /** Mutters one line for the current story phase. Only players within whisper range overhear it. */

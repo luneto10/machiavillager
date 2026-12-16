@@ -34,6 +34,7 @@ import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -274,7 +275,8 @@ public final class MessageCodec {
                     data.get("independence").getAsInt(),
                     stance(string(data, "stance")),
                     topics(data.getAsJsonArray("topics")),
-                    optionalVillage(data));
+                    optionalVillage(data),
+                    optionalScheme(data));
         } catch (IllegalArgumentException broken) {
             throw new DecodeException(broken.getMessage());
         }
@@ -294,7 +296,8 @@ public final class MessageCodec {
                 data.get("independence").getAsInt(),
                 stance(string(data, "stance")),
                 string(data, "text"),
-                lines(data.getAsJsonArray("talk")));
+                lines(data.getAsJsonArray("talk")),
+                optionalScheme(data));
     }
 
     // The schema holds the spellings, so every name maps to a stance or an answer.
@@ -324,6 +327,19 @@ public final class MessageCodec {
         return new MeetingVillage(village.get("x").getAsInt(), village.get("z").getAsInt());
     }
 
+    // Absent means no scheme: the key is only sent once his plan exists, so it is never null on the wire.
+    private static Scheme optionalScheme(JsonObject data) {
+        if (!data.has("scheme")) {
+            return null;
+        }
+        return scheme(string(data, "scheme"));
+    }
+
+    // The schema holds the spellings, so every name maps to a scheme.
+    private static Scheme scheme(String wire) {
+        return Scheme.fromWire(wire).orElseThrow(() -> new DecodeException("unknown scheme"));
+    }
+
     private static DevModelEvent devModel(JsonObject object) {
         JsonObject data = object.getAsJsonObject("data");
         return new DevModelEvent(
@@ -344,7 +360,8 @@ public final class MessageCodec {
                 Addressed.fromWire(string(data, "addressed")),
                 optionalString(object, CONVERSATION_ID),
                 optionalNpc(data),
-                optionalStance(data));
+                optionalStance(data),
+                Optional.ofNullable(optionalScheme(data)));
     }
 
     // Optional: a player_chat without a stance omits the key; the schema refuses an explicit null.
@@ -545,6 +562,10 @@ public final class MessageCodec {
             village.addProperty("z", event.village().z());
             data.add("village", village);
         }
+        // The scheme is written only when his plan exists, never as null.
+        if (event.scheme() != null) {
+            data.addProperty("scheme", event.scheme().wireName());
+        }
         json.add("data", data);
         return json;
     }
@@ -565,6 +586,10 @@ public final class MessageCodec {
         data.addProperty("stance", event.stance().wireName());
         data.addProperty("text", event.text());
         data.add("talk", stringArray(event.talk()));
+        // The scheme is written only when his plan exists, never as null.
+        if (event.scheme() != null) {
+            data.addProperty("scheme", event.scheme().wireName());
+        }
         json.add("data", data);
         return json;
     }
@@ -649,6 +674,8 @@ public final class MessageCodec {
         event.npc().ifPresent(npc -> data.add("npc", npcJson(npc)));
         // The stance is written only when it is known: an unknown one is left out, never null.
         event.stance().ifPresent(stance -> data.addProperty("stance", stance.wireName()));
+        // The scheme is written only when his plan exists, never as null.
+        event.scheme().ifPresent(scheme -> data.addProperty("scheme", scheme.wireName()));
         json.add("data", data);
         event.conversationId().ifPresent(id -> json.addProperty(CONVERSATION_ID, id));
         return json;

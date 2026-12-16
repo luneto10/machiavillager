@@ -275,6 +275,29 @@ Unknown fields are rejected, never silently ignored.
   choice without mixing it into feelings. Keeping the state changes in the mod means the LLM can
   classify but never decide what the game remembers.
 
+### 19. The plan's scheme: how the Emerald Empire is built
+
+- **Decision:** each world rolls one scheme for the plan, one of three: `legion`, `emerald_bank` or
+  `the_order`. The brand is always "the Emerald Empire"; the scheme says how it is built. The mod
+  rolls it and stores it. The backend only reads it and never changes it.
+- **Values:** `scheme` is `legion`, `emerald_bank` or `the_order`. Any other value is refused.
+- **Where it goes:** an optional `scheme` on `meeting_needed.data`, `meeting_reply.data` and
+  `player_chat.data`. Absent means the mod did not say, so the plan is not mentioned. Explicit `null`
+  is refused, as for `stance`.
+- **The question needs a scheme and a village:** when `question` is in `topics`, `scheme` is required,
+  and `village` is required too: the question is asked only once the plan has a target village. The
+  `village` field is required only when `village` is in `topics` and refused otherwise, so a question
+  also lists `village` in `topics`. These rules live in the model, not in the JSON Schema, so the
+  generated invalid cases do not cover them; `backend/tests/test_meeting_reply_contract.py` does.
+- **Use:** the plan is a fact in the prompts, not something the model picks. It is said only to a band
+  that may hear it: neutral, liked and adored, or an ally whatever the affinity. Despised, distrusted and
+  dissidents hear nothing of it. The chat prompt follows the same rule and adds no secrecy rule of its
+  own. Without game state, chat gives no plan line.
+- **Posts:** the question names the post of the scheme (general, treasurer or prophet). The backend
+  derives it from `scheme`; the post is not sent on the wire.
+- **Why:** the plan is a real thing in the world, so the model must not invent it. The mod owns the state,
+  and the scheme it rolled is the one the game reads.
+
 ## Consequences
 
 - The bridge has its own thread and queue and hands work to the server thread with `server.execute`.

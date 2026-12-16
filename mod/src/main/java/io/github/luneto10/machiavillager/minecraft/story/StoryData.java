@@ -10,6 +10,8 @@ import io.github.luneto10.machiavillager.domain.lines.LineKey;
 import io.github.luneto10.machiavillager.domain.lines.SavedLinePools;
 import io.github.luneto10.machiavillager.domain.story.Personality;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
+import io.github.luneto10.machiavillager.domain.story.PlanRules;
 import io.github.luneto10.machiavillager.domain.story.RespawnPlan;
 import io.github.luneto10.machiavillager.domain.story.StoryProgress;
 import java.util.HashMap;
@@ -68,7 +70,9 @@ public final class StoryData extends SavedData {
                             .forGetter(data -> idKeyed(data.linePools)),
                     // Optional, so saves from before the death respawn still load: nothing is pending.
                     RESPAWN_CODEC.optionalFieldOf("respawn")
-                            .forGetter(data -> Optional.ofNullable(data.respawn)))
+                            .forGetter(data -> Optional.ofNullable(data.respawn)),
+                    // Optional, so saves from before the plan still load: no plan until a village is found.
+                    PlanCodec.FIELD.forGetter(data -> Optional.ofNullable(data.plan)))
             .apply(instance, StoryData::restore));
 
     private static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
@@ -80,9 +84,11 @@ public final class StoryData extends SavedData {
     private Map<LineKey, List<String>> linePools;
     // Null while he is alive: a pending respawn exists only between his death and his return.
     private RespawnPlan respawn;
+    // Null until the first village is found: the plan is rolled then, and only then does it exist.
+    private Plan plan;
 
     public StoryData() {
-        this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null);
+        this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null);
     }
 
     private StoryData(
@@ -90,12 +96,14 @@ public final class StoryData extends SavedData {
             Relationships relationships,
             Set<UUID> summonOptOut,
             Map<LineKey, List<String>> linePools,
-            RespawnPlan respawn) {
+            RespawnPlan respawn,
+            Plan plan) {
         this.progress = progress;
         this.relationships = relationships;
         this.summonOptOut = summonOptOut;
         this.linePools = linePools;
         this.respawn = respawn;
+        this.plan = plan;
     }
 
     /** Loads the story of this server, or creates a fresh one the first time. */
@@ -109,6 +117,14 @@ public final class StoryData extends SavedData {
      */
     public static Personality personality(MinecraftServer server) {
         return Personality.rolled(new Random(server.overworld().getSeed()));
+    }
+
+    // Mixed into the world seed, so the plan's roll is not the same draw as the personality's.
+    private static final long PLAN_SEED_SALT = 0x9E3779B97F4A7C15L;
+
+    /** The seed his plan rolls from: the world seed mixed with a constant. The same world always rolls the same scheme. */
+    public static long planSeed(MinecraftServer server) {
+        return server.overworld().getSeed() ^ PLAN_SEED_SALT;
     }
 
     public StoryProgress progress() {
@@ -200,6 +216,33 @@ public final class StoryData extends SavedData {
         setDirty();
     }
 
+    /** His plan, empty until the first village is found. */
+    public Optional<Plan> plan() {
+        return Optional.ofNullable(plan);
+    }
+
+    /** Saves this plan as it is given. Replaces any earlier plan. */
+    public void setPlan(Plan value) {
+        plan = Objects.requireNonNull(value, "plan");
+        setDirty();
+    }
+
+    /** Returns the saved plan, rolling and saving it from this seed the first time only. */
+    public Plan ensurePlan(long seed) {
+        // Rolled once per world: after the first call the saved plan is kept, whatever the seed.
+        if (plan == null) {
+            setPlan(PlanRules.fresh(seed));
+        }
+        return plan;
+    }
+
+    /** Locks the scheme once the question was asked. A locked or missing plan is left alone, so it is saved once. */
+    public void lockPlan() {
+        if (plan != null && !plan.locked()) {
+            setPlan(PlanRules.lock(plan));
+        }
+    }
+
     private static StoryData restore(
             double ambition,
             String phase,
@@ -209,7 +252,8 @@ public final class StoryData extends SavedData {
             Map<UUID, Commitment> commitments,
             List<UUID> summonOptOut,
             Map<String, List<String>> linePools,
-            Optional<RespawnPlan> respawn) {
+            Optional<RespawnPlan> respawn,
+            Optional<Plan> plan) {
         StoryProgress restoredProgress =
                 StoryProgress.restored(ambition, Phase.valueOf(phase), Phase.valueOf(highestPhase));
         return new StoryData(
@@ -217,7 +261,8 @@ public final class StoryData extends SavedData {
                 Relationships.restored(affinities, commitments, independence),
                 Set.copyOf(summonOptOut),
                 parsePools(linePools),
-                respawn.orElse(null));
+                respawn.orElse(null),
+                plan.orElse(null));
     }
 
     // Validated by the domain: unknown ids and invalid lines are dropped, so an edited save cannot break the bank.

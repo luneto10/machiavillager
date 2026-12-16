@@ -7,6 +7,8 @@ import io.github.luneto10.machiavillager.domain.bridge.Addressed;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
+import io.github.luneto10.machiavillager.domain.story.Plan;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
@@ -53,6 +55,8 @@ public final class PlayerChatReporter {
         NpcSnapshot snapshot = snapshot(server, level, npc, sender, cameRecently);
         // The stance is sent only when one was saved for this player; an unanswered player has none to send.
         Optional<Stance> stance = StoryData.get(server).relationships().storedStance(sender.getUUID());
+        // The scheme is sent only once his plan exists, so an earlier line carries none.
+        Optional<Scheme> scheme = StoryData.get(server).plan().map(Plan::scheme);
         return Optional.of(new PlayerChatEvent(
                 EventIds.newEventId(),
                 Instant.now(),
@@ -62,7 +66,8 @@ public final class PlayerChatReporter {
                 addressed,
                 Optional.empty(),
                 Optional.of(snapshot),
-                stance));
+                stance,
+                scheme));
     }
 
     // Phase and independence come from the story, mood from the brain, affinity toward this speaker.

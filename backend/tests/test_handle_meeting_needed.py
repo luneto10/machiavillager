@@ -75,6 +75,7 @@ def _event(
     meeting_id: str = "meet_01HZX8K2M9",
     topics: list[str] | None = None,
     village: dict | None = None,
+    scheme: str | None = None,
 ) -> MeetingNeededEvent:
     fields: dict[str, Any] = {
         "meeting_id": meeting_id,
@@ -88,6 +89,8 @@ def _event(
     }
     if village is not None:
         fields["village"] = village
+    if scheme is not None:
+        fields["scheme"] = scheme
     return MeetingNeededEvent(
         v=PROTOCOL_VERSION,
         type="event",
@@ -313,3 +316,25 @@ def test_mod_refusing_the_talk_is_logged_not_raised(caplog):
         _run(_handler(FakeMeetingWriter(VILLAGE_LINES), bridge), _village_event())
 
     assert "deliver_meeting not stored: failed" in caplog.text
+
+
+def test_the_scheme_reaches_the_prompt_as_the_plan_and_the_post():
+    # Affinity 62 is a liked band, so the plan may be said; the question names the general.
+    event = _event(
+        topics=["opening", "village", "question", "closing"],
+        village={"x": 120, "z": -340},
+        scheme="legion",
+    )
+    lines = [
+        "Luciano, sit down, we need to talk.",
+        "The village at 120, -340 is worth a look.",
+        "Will you join me as my general?",
+        "That is all, you may go.",
+    ]
+    writer = FakeMeetingWriter(lines)
+
+    _run(_handler(writer, FakeBridge()), event)
+
+    facts = writer.requests[0].messages[3].content
+    assert "His plan: the Emerald Empire, built as an empire held by an army" in facts
+    assert "as the general, named in the language of the talk" in facts

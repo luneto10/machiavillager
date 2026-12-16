@@ -123,6 +123,8 @@ def _chat_event(
     event_id: str = "evt_test00000001",
     conversation_id: str | None = None,
     npc: NpcSnapshot | None = None,
+    stance: str | None = None,
+    scheme: str | None = None,
 ) -> PlayerChatEvent:
     event_fields: dict[str, Any] = {}
     if conversation_id is not None:
@@ -130,6 +132,11 @@ def _chat_event(
     data_fields: dict[str, Any] = {}
     if npc is not None:
         data_fields["npc"] = npc
+    # Optional on the contract: a field is sent only when the test gives it, never as null.
+    if stance is not None:
+        data_fields["stance"] = stance
+    if scheme is not None:
+        data_fields["scheme"] = scheme
     return PlayerChatEvent(
         v=PROTOCOL_VERSION,
         type="event",
@@ -220,6 +227,28 @@ def test_history_reaches_the_prompt_on_the_second_line():
     assert [m.content for m in second_messages if m.role == "assistant"] == ["Hello."]
     assert any("first line" in m.content for m in second_messages if m.role == "user")
     assert "second line" in second_messages[-1].content
+
+
+def test_the_scheme_reaches_the_chat_prompt_when_the_band_may_hear_it():
+    # An ally hears the plan whatever the affinity, so the state block names the brand.
+    writer = FakeWriter(("Hello.",))
+    handler = _handler(writer, FakeBridge(_succeeded()))
+
+    _run(handler, _chat_event(npc=_npc("calm"), stance="ally", scheme="legion"))
+
+    state = writer.calls[0][0][3].content
+    assert "His plan: the Emerald Empire, built as an empire held by an army" in state
+
+
+def test_the_plan_stays_out_of_chat_for_a_distrusted_player():
+    # Affinity 30 is a distrusted band, so the plan is not said even with a scheme.
+    writer = FakeWriter(("Hello.",))
+    handler = _handler(writer, FakeBridge(_succeeded()))
+    npc = _npc("calm").model_copy(update={"affinity": 30})
+
+    _run(handler, _chat_event(npc=npc, scheme="legion"))
+
+    assert "His plan:" not in writer.calls[0][0][3].content
 
 
 def test_irritated_mood_asks_for_the_irritated_chain():

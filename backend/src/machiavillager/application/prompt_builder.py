@@ -13,8 +13,9 @@ from machiavillager.domain.npc_state import (
     register_words,
     stance_words,
 )
+from machiavillager.domain.plan import plan_facts, shown_scheme
 from machiavillager.domain.protocol import NpcSnapshot
-from machiavillager.domain.protocol.common import ChatAddress, Stance
+from machiavillager.domain.protocol.common import ChatAddress, Scheme, Stance
 
 # Fixed rules are privileged: the persona and the players can never override them.
 PHASE_HEADING_PREFIX: Final = "## Phase: "
@@ -136,6 +137,7 @@ def build_prompt(
     profanity: ProfanityLevel = "mild",
     addressed: ChatAddress = "name",
     stance: Stance | None = None,
+    scheme: Scheme | None = None,
 ) -> list[PromptMessage]:
     """Assemble rules, persona, profanity, state and dialogue, in reading order."""
 
@@ -148,7 +150,7 @@ def build_prompt(
         PromptMessage("system", FIXED_RULES),
         PromptMessage("system", persona_for_phase(persona, phase)),
         PromptMessage("system", PROFANITY_RULES[profanity]),
-        PromptMessage("system", _state_block(speaker, npc, addressed, stance)),
+        PromptMessage("system", _state_block(speaker, npc, addressed, stance, scheme)),
     ]
 
     # Dialogue keeps its original order, so the model reads the thread as it happened.
@@ -161,7 +163,11 @@ def build_prompt(
 
 
 def _state_block(
-    speaker: str, npc: NpcSnapshot | None, addressed: ChatAddress, stance: Stance | None
+    speaker: str,
+    npc: NpcSnapshot | None,
+    addressed: ChatAddress,
+    stance: Stance | None,
+    scheme: Scheme | None,
 ) -> str:
     """Describe his state in words for the system prompt."""
 
@@ -177,6 +183,10 @@ def _state_block(
     if npc is None:
         return "\n".join(["Game state unknown right now; stay vague about it.", *plan, *overheard])
 
+    # The plan is said only when the band may hear it; chat has no secrecy rule of its own.
+    shown = shown_scheme(scheme, npc.affinity, stance)
+    plan_lines = [plan_facts(shown)] if shown is not None else []
+
     # Names are listed as they are; "nobody" keeps the line present when no one is near.
     nearby = ", ".join(npc.nearby_players) or "nobody"
     return "\n".join(
@@ -186,6 +196,7 @@ def _state_block(
             f"With {speaker}: {affinity_words(npc.affinity)}",
             f"How to treat {speaker}: {register_words(npc.affinity)}",
             *plan,
+            *plan_lines,
             f"Independence: {independence_words(npc.independence)}",
             f"Nearby: {nearby}",
             f"Where you are: {dimension_words(npc.dimension)}",
