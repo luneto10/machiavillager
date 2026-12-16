@@ -2,13 +2,11 @@
 
 import logging
 import random
-import time
 from typing import Final
 
 import pydantic_ai
 from pydantic import BaseModel, Field
-from pydantic_ai import Agent, ToolOutput
-from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior
+from pydantic_ai import Agent
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -16,10 +14,6 @@ from pydantic_ai.messages import (
     TextPart,
     UserPromptPart,
 )
-from pydantic_ai.models import Model
-from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
-from pydantic_ai.providers.openai import OpenAIProvider
-from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RunUsage
 
 from machiavillager.application.ports import Feeling, Reply
@@ -27,12 +21,17 @@ from machiavillager.application.prompt_builder import PromptMessage
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.protocol.common import MAX_FEELING_REASON_LENGTH, MAX_MODELS
 from machiavillager.domain.text_clean import speakable
-from machiavillager.infrastructure.model_params import settings_for_label
-from machiavillager.infrastructure.settings import (
-    AZURE_PROVIDER,
-    Settings,
-    parse_model_pair,
+from machiavillager.infrastructure.llm_chain import (
+    Pair,
+    build_chain,
+    build_model,
+    build_routes,
+    describe_error,
+    log_skipped,
+    run_chain,
+    system_instructions,
 )
+from machiavillager.infrastructure.settings import Settings, parse_model_pair
 
 logger = logging.getLogger(__name__)
 
@@ -41,9 +40,6 @@ pydantic_ai.BANNER_ENABLED = False
 
 SPEAK_TOOL_NAME: Final = "speak"
 SPEAK_TOOL_DESCRIPTION: Final = "Say lines out loud in Minecraft chat."
-
-# One output retry per model: a bad answer costs one more try, then the next model takes over.
-MODEL_RETRIES: Final = 1
 
 # Spoken when no model answers, so he stays in character instead of going silent.
 CANNED_LINES: Final = (
@@ -98,8 +94,6 @@ class NoUsableModelError(Exception):
     """Every pair in the chain was skipped for lack of a key."""
 
 
-# A model in a chain, with the provider:model label the mod shows for it.
-Pair = tuple[str, Model]
 # A model's agent, built once, with the label it answers under.
 Route = tuple[str, Agent[None, SpeakOutput]]
 
@@ -147,9 +141,7 @@ class LlmLineWriter:
         calm = build_chain(settings, settings.llm_chain, skipped, available)
         irritated = build_chain(settings, settings.llm_chain_irritated, skipped, available)
 
-        # One INFO line names what was left out; keys are never printed.
-        if skipped:
-            logger.info("LLM pairs skipped, no key: %s", ", ".join(sorted(skipped)))
+        log_skipped("LLM", skipped)
         return cls(
             calm,
             irritated,
@@ -196,15 +188,6 @@ class LlmLineWriter:
         self._irritated_routes = _build_routes([override, *self._irritated_pairs])
         logger.info("LLM model override set to %s", pair)
 
-    def _settings_for(self, label: str) -> ModelSettings:
-        """The request settings for one route. The reply cap bounds cost and latency."""
-
-        return settings_for_label(
-            label,
-            max_tokens=self._max_tokens,
-            timeout_seconds=self._timeout_seconds,
-        )
-
     async def write_reply(self, messages: list[PromptMessage], *, irritated: bool) -> Reply:
         """Return the fitted lines with model and latency. No lines means he chose silence.
 
@@ -215,7 +198,7 @@ class LlmLineWriter:
             return await self._answer(messages, irritated=irritated)
         except Exception as error:
             # Only type names are logged: the error text can hold player words or provider details.
-            logger.warning("LLM reply failed, speaking a canned line: %s", _describe(error))
+            logger.warning("LLM reply failed, speaking a canned line: %s", describe_error(error))
             return Reply(lines=[random.choice(CANNED_LINES)])
 
     async def _answer(self, messages: list[PromptMessage], *, irritated: bool) -> Reply:
@@ -227,52 +210,30 @@ class LlmLineWriter:
 
         # Rules and state become instructions; the last player line becomes the prompt.
         instructions, history, prompt = _split_messages(messages)
+        answer = await run_chain(
+            routes,
+            prompt,
+            instructions=instructions,
+            history=history,
+            timeout_seconds=self._timeout_seconds,
+            max_tokens=self._max_tokens,
+            log_name="LLM",
+        )
 
-        # Timed from the first attempt, so the latency is the whole wait the player sat through.
-        started = time.perf_counter()
-        errors: list[Exception] = []
-        for label, agent in routes:
-            try:
-                result = await agent.run(
-                    prompt,
-                    message_history=history,
-                    instructions=instructions,
-                    model_settings=self._settings_for(label),
-                )
-            except (ModelAPIError, UnexpectedModelBehavior) as error:
-                # A bad answer from one model does not end the chain; the next model gets its turn.
-                # Azure content filters answer 400 (ModelHTTPError): the next model takes over.
-                errors.append(error)
-                # Type name only: the error text can hold player words or provider details.
-                # The HTTP status (429 rate limit, 404 no access) says why; it holds no player text.
-                status = getattr(error, "status_code", None)
-                logger.info(
-                    "LLM %s failed (%s, status=%s), trying the next",
-                    label,
-                    type(error).__name__,
-                    status,
-                )
-                continue
+        # Emoji are read aloud as nonsense, so they go first; then the lines are fitted.
+        output = answer.output
+        lines = fit_to_speak(speakable(output.lines))
 
-            elapsed_ms = (time.perf_counter() - started) * 1000
-
-            # Emoji are read aloud as nonsense, so they go first; then the lines are fitted.
-            lines = fit_to_speak(speakable(result.output.lines))
-
-            # An empty list is a choice to stay quiet, so it is logged as one instead of replaced.
-            outcome = "reply" if lines else "chose silence"
-            self._log_answer(outcome, label, result.usage, elapsed_ms)
-            feeling = _to_feeling(result.output.feeling_delta, result.output.feeling_reason)
-            return Reply(
-                lines=lines,
-                model=label,
-                latency_ms=round(elapsed_ms),
-                feeling=feeling,
-                come=result.output.come,
-            )
-
-        # Every model failed: the collected errors go up so write_reply can name them.
-        raise ExceptionGroup("no model in the chain answered", errors)
+        # An empty list is a choice to stay quiet, so it is logged as one instead of replaced.
+        outcome = "reply" if lines else "chose silence"
+        self._log_answer(outcome, answer.label, answer.usage, answer.elapsed_ms)
+        return Reply(
+            lines=lines,
+            model=answer.label,
+            latency_ms=round(answer.elapsed_ms),
+            feeling=_to_feeling(output.feeling_delta, output.feeling_reason),
+            come=output.come,
+        )
 
     def _log_answer(self, outcome: str, label: str, usage: RunUsage, elapsed_ms: float) -> None:
         """Log which model answered and what it cost. Never logs the text."""
@@ -303,79 +264,16 @@ def _to_feeling(delta: int, reason: str) -> Feeling | None:
 
 
 def _build_routes(pairs: list[Pair]) -> list[Route]:
-    """One agent per model, built once, each keeping the label it answers under."""
+    """One agent per model, built once, each speaking only through the speak tool."""
 
-    # Built here, not per reply, so a reply only pays for the request itself.
-    return [(label, _build_agent(model)) for label, model in pairs]
-
-
-def _build_agent(model: Model) -> Agent[None, SpeakOutput]:
-    """An agent whose only output is the speak tool."""
-
-    # The speak tool is the only output, so a plain-text reply is rejected by the agent.
-    return Agent(
-        model,
-        output_type=ToolOutput(
-            SpeakOutput,
-            name=SPEAK_TOOL_NAME,
-            description=SPEAK_TOOL_DESCRIPTION,
-        ),
-        retries=MODEL_RETRIES,
-    )
-
-
-def build_chain(
-    settings: Settings,
-    chain_text: str,
-    skipped: set[str],
-    available: list[str],
-) -> list[Pair]:
-    """The pairs of a chain that have a key, in order; the rest are reported as skipped."""
-
-    pairs: list[Pair] = []
-    for item in chain_text.split(","):
-        if not item.strip():
-            continue
-        provider, model_id = parse_model_pair(item.strip())
-        pair = f"{provider}:{model_id}"
-
-        # A provider without a key would fail with 401 on every call, so the pair is left out.
-        key = settings.llm_key(provider)
-        base_url = settings.llm_base_url(provider)
-        if key is None or base_url is None:
-            skipped.add(pair)
-
-            # Azure's URL is per resource, so a missing one is named here; the key is never shown.
-            if provider == AZURE_PROVIDER and base_url is None:
-                logger.info("LLM pair %s skipped, MACHIAVILLAGER_AZURE_BASE_URL is not set", pair)
-            continue
-        pairs.append((pair, build_model(model_id, base_url, key)))
-
-        # Listed once even when both chains name it, for the dev model suggestions.
-        if pair not in available:
-            available.append(pair)
-    return pairs
-
-
-def build_model(model_id: str, base_url: str, key: str) -> OpenAIChatModel:
-    """One OpenAI-compatible chat model pointed at its provider's base URL."""
-
-    client = OpenAIProvider(base_url=base_url, api_key=key)
-
-    # gpt-oss reasons before it answers; low effort keeps the reply inside the time budget.
-    model_settings = (
-        OpenAIChatModelSettings(openai_reasoning_effort="low")
-        if model_id.startswith("openai/gpt-oss")
-        else None
-    )
-    return OpenAIChatModel(model_id, provider=client, settings=model_settings)
+    return build_routes(pairs, SpeakOutput, SPEAK_TOOL_NAME, SPEAK_TOOL_DESCRIPTION)
 
 
 def _split_messages(messages: list[PromptMessage]) -> tuple[str, list[ModelMessage], str]:
     """Split the prompt into run instructions, earlier dialogue and the last player line."""
 
     # System messages are rules, persona and state, so they become the instructions in order.
-    instructions = "\n\n".join(message.content for message in messages if message.role == "system")
+    instructions = system_instructions(messages)
     dialogue = [message for message in messages if message.role != "system"]
 
     # The last player line is the prompt; his own lines after it are dropped, a run ends on it.
@@ -397,12 +295,3 @@ def _to_model_message(message: PromptMessage) -> ModelMessage:
     if message.role == "assistant":
         return ModelResponse(parts=[TextPart(content=message.content)])
     return ModelRequest(parts=[UserPromptPart(content=message.content)])
-
-
-def _describe(error: BaseException) -> str:
-    """Exception type names only, including the members of an exception group."""
-
-    # An ExceptionGroup lists one error per model tried; their names show which failed.
-    inner = [type(member).__name__ for member in getattr(error, "exceptions", ())]
-    name = type(error).__name__
-    return f"{name} ({', '.join(inner)})" if inner else name

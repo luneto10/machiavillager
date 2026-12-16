@@ -5,8 +5,9 @@ generated from them by scripts/export_protocol_schema.py, and the invalid exampl
 from the same rules. The mod's Java tests read the shared files, so both sides enforce the same
 rules. Design and wire rules: docs/decisions/0004-bridge-protocol.md.
 
-The package is split by message kind: handshake.py, actions.py, statuses.py, events.py and
-errors.py hold the models, common.py the shared pieces. New actions go in actions.py and new
+The package is split by message kind: handshake.py, actions.py, statuses.py, events.py,
+meeting.py (the meeting events and actions) and errors.py hold the models, common.py the shared
+pieces. New actions go in actions.py and new
 events in events.py; then add them to the Message union below.
 """
 
@@ -20,10 +21,6 @@ from machiavillager.domain.protocol.actions import (
     ComeToArgs,
     DeliverLinesAction,
     DeliverLinesArgs,
-    DeliverMeetingAction,
-    DeliverMeetingArgs,
-    DeliverMeetingReplyAction,
-    DeliverMeetingReplyArgs,
     SpeakAction,
     SpeakArgs,
     SuggestRelationshipAction,
@@ -70,17 +67,23 @@ from machiavillager.domain.protocol.events import (
     DevModelEvent,
     LinesNeededData,
     LinesNeededEvent,
-    MeetingNeededData,
-    MeetingNeededEvent,
-    MeetingReplyData,
-    MeetingReplyEvent,
-    MeetingVillage,
     ModEvent,
     NpcSnapshot,
     PlayerChatData,
     PlayerChatEvent,
 )
 from machiavillager.domain.protocol.handshake import Hello, Welcome
+from machiavillager.domain.protocol.meeting import (
+    DeliverMeetingAction,
+    DeliverMeetingArgs,
+    DeliverMeetingReplyAction,
+    DeliverMeetingReplyArgs,
+    MeetingNeededData,
+    MeetingNeededEvent,
+    MeetingReplyData,
+    MeetingReplyEvent,
+    MeetingVillage,
+)
 from machiavillager.domain.protocol.statuses import (
     TERMINAL_STATUS_TYPES,
     Accepted,

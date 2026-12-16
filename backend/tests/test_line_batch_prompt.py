@@ -3,11 +3,10 @@ import pytest
 from machiavillager.application.line_batch_prompt import (
     BATCH_USER_MESSAGE,
     MEETING_CLARITY,
-    SECRECY_RULES,
-    WORLD_RULE,
     build_batch_prompt,
 )
 from machiavillager.application.prompt_builder import PROFANITY_RULES
+from machiavillager.application.prompt_parts import SECRECY_RULES, WORLD_RULE
 from machiavillager.domain.npc_state import affinity_words, register_words
 
 PERSONA = """\

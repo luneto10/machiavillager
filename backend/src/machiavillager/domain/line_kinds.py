@@ -1,0 +1,47 @@
+"""What each kind of line may carry. Pure: the validator and the prompt builder read this table."""
+
+from dataclasses import dataclass
+from typing import Final, Literal
+
+from machiavillager.domain.protocol.common import LineKind
+
+# How a kind uses {player}: never, whenever it fits, at most once, or in every line.
+PlayerUse = Literal["none", "optional", "once", "required"]
+
+
+@dataclass(frozen=True)
+class KindSpec:
+    """The placeholders one kind of line carries, and the few other traits that set it apart."""
+
+    player: PlayerUse
+    # True: {x} and {z} are in every line. False: neither is in any line.
+    coordinates: bool = False
+    # A mutter is said to himself, so it may start lowercase; the rest are spoken to someone.
+    to_himself: bool = False
+    # Said in a meeting he summoned, so each line has to stand on its own.
+    meeting: bool = False
+    # Talks about his plans: how much he tells depends on his trust in the player.
+    secret: bool = False
+
+    @property
+    def braceless(self) -> bool:
+        """Whether no brace of any kind may reach the mod's speech."""
+
+        # A line that names nobody and points nowhere has no use for a placeholder.
+        return self.player == "none" and not self.coordinates
+
+
+# One entry per LineKind. A kind added to the contract fails the lookup here, not silently.
+KIND_SPECS: Final[dict[LineKind, KindSpec]] = {
+    "bark": KindSpec(player="optional"),
+    "hint": KindSpec(player="optional", coordinates=True),
+    "mutter": KindSpec(player="none", to_himself=True),
+    "hurt": KindSpec(player="once"),
+    "teleport": KindSpec(player="none"),
+    "meeting_opening": KindSpec(player="required", meeting=True),
+    "meeting_status": KindSpec(player="none", meeting=True, secret=True),
+    "meeting_village": KindSpec(player="optional", coordinates=True, meeting=True),
+    "meeting_bond": KindSpec(player="none", meeting=True),
+    "meeting_independence": KindSpec(player="none", meeting=True, secret=True),
+    "meeting_closing": KindSpec(player="none", meeting=True),
+}

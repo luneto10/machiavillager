@@ -8,6 +8,8 @@ from machiavillager.application.prompt_builder import (
     PromptMessage,
     persona_for_phase,
 )
+from machiavillager.application.prompt_parts import SECRECY_RULES, WORLD_RULE
+from machiavillager.domain.line_kinds import KIND_SPECS, KindSpec
 from machiavillager.domain.npc_state import affinity_words, band_sample_value, register_words
 from machiavillager.domain.protocol import LineKind
 from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
@@ -109,21 +111,6 @@ KIND_RULES: Final[dict[LineKind, str]] = {
     ),
 }
 
-# The brace rule per kind: a mutter is told no braces at all, so no placeholder name reaches it.
-BRACE_RULES: Final[dict[LineKind, str]] = {
-    "bark": "The only brace allowed is {player}; write no other braces.",
-    "hint": "The only braces allowed are {player}, {x} and {z}; write no other braces.",
-    "mutter": "Write no braces at all.",
-    "hurt": "The only brace allowed is {player}, at most once; write no other braces.",
-    "teleport": "Write no braces at all.",
-    "meeting_opening": "The only brace allowed is {player}; write no other braces.",
-    "meeting_status": "Write no braces at all.",
-    "meeting_village": "The only braces allowed are {player}, {x} and {z}; write no other braces.",
-    "meeting_bond": "Write no braces at all.",
-    "meeting_independence": "Write no braces at all.",
-    "meeting_closing": "Write no braces at all.",
-}
-
 # The tone per mood, so each mood gets its own bite instead of one vague word.
 MOOD_RULES: Final[dict[NpcMood, str]] = {
     "calm": (
@@ -136,28 +123,6 @@ MOOD_RULES: Final[dict[NpcMood, str]] = {
 }
 
 
-# The kinds that talk about his plans: how much he tells depends on his trust in the player.
-SECRET_KINDS: Final[tuple[LineKind, ...]] = ("meeting_status", "meeting_independence")
-
-# How much of his plans he gives away per band. The register only sets the tone, not the content.
-SECRECY_RULES: Final[dict[NpcBand, str]] = {
-    "despised": (
-        "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
-        "He says plainly, in his own words, that it is none of their business."
-    ),
-    "distrusted": (
-        "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
-        "He says plainly, in his own words, that he does not discuss it with them."
-    ),
-    "neutral": (
-        "Secrecy: he stays vague. He may hint that something is going on, with no names, "
-        "places or details."
-    ),
-    "liked": ("Secrecy: he may hint at his plans in his own words, without the full details."),
-    "adored": ("Secrecy: he may share his plans openly, as he would with family."),
-}
-
-
 # Meeting lines are drawn one per topic from separate pools, so each one has to stand on its own.
 MEETING_CLARITY: Final = (
     "Clarity: the line must make sense on its own, as part of a short serious meeting he called. "
@@ -165,18 +130,25 @@ MEETING_CLARITY: Final = (
     "no unrelated topics.\n"
 )
 
-# He cannot see the world in these prompts, so any claim about it would be made up.
-WORLD_RULE: Final = (
-    "Never state anything about the current weather, the time of day or his surroundings: "
-    "he cannot see them right now.\n"
-)
+
+def _brace_rule(spec: KindSpec) -> str:
+    """Which braces a kind may write: a mutter is told none, so no placeholder name reaches it."""
+
+    # Worded from the same spec the validator checks the lines against.
+    if spec.braceless:
+        return "Write no braces at all."
+    if spec.coordinates:
+        return "The only braces allowed are {player}, {x} and {z}; write no other braces."
+    if spec.player == "once":
+        return "The only brace allowed is {player}, at most once; write no other braces."
+    return "The only brace allowed is {player}; write no other braces."
 
 
 def _secrecy_rule(kind: LineKind, band: NpcBand | None) -> str:
     """The secrecy line for a kind that talks about his plans, or nothing for the other kinds."""
 
     # Only plan-talking kinds with a band get it; the secrecy rule wins over the kind rule.
-    if kind not in SECRET_KINDS or band is None:
+    if not KIND_SPECS[kind].secret or band is None:
         return ""
     return f"{SECRECY_RULES[band]} This secrecy rule wins over the kind rule above.\n"
 
@@ -205,7 +177,7 @@ def build_batch_prompt(
     # Only a banded kind names a feeling; the other kinds get no such line.
     feeling = f"{_band_rule(band)}\n" if band is not None else ""
     secrecy = _secrecy_rule(kind, band)
-    clarity = MEETING_CLARITY if kind.startswith("meeting_") else ""
+    clarity = MEETING_CLARITY if KIND_SPECS[kind].meeting else ""
 
     # Written as plain text: the model needs exact placeholders, so no format string is used.
     # The brace rule is the one the contract enforces, so the model sees it before it writes.
@@ -221,7 +193,7 @@ def build_batch_prompt(
         f"{MOOD_RULES[mood]}\n"
         "The mood sets only the tone. The kind rule below always wins.\n"
         f"{KIND_RULES[kind]}\n"
-        f"{BRACE_RULES[kind]}\n"
+        f"{_brace_rule(KIND_SPECS[kind])}\n"
         f"{feeling}"
         f"{secrecy}"
         f"{clarity}"

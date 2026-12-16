@@ -1,19 +1,17 @@
 """Dev-only HTTP endpoints. Mounted only when MACHIAVILLAGER_DEV_ENDPOINTS is true."""
 
-import secrets
 from datetime import UTC, datetime
 from typing import Annotated, Any, Final
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field, StringConstraints
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 
 from machiavillager.api.bridge.events import handle_event
-from machiavillager.api.bridge.ids import new_request_id
+from machiavillager.api.bridge.ids import new_event_id, new_request_id
+from machiavillager.api.services import Services, get_services
 from machiavillager.application.ports import BridgeUnavailable, GameBridge
 from machiavillager.domain.protocol import (
-    MAX_CHAT_TEXT_LENGTH,
-    MAX_PLAYER_NAME_LENGTH,
     MAX_SPEAK_LINES,
     MAX_TIMEOUT_MS,
     MIN_TIMEOUT_MS,
@@ -27,6 +25,7 @@ from machiavillager.domain.protocol import (
     SpeakArgs,
     SpeakLine,
 )
+from machiavillager.domain.protocol.common import ChatText, PlayerName, without_none
 
 # Long enough for a few lines to be paced by the mod, short enough to fail fast while testing.
 # The protocol maximum: 8 long lines paced by reading time can take close to two minutes, so a
@@ -34,9 +33,6 @@ from machiavillager.domain.protocol import (
 DEFAULT_TIMEOUT_MS: Final = MAX_TIMEOUT_MS
 # A fixed fake player, so a simulated chat looks the same from one run to the next.
 DEV_PLAYER_UUID: Final = UUID("00000000-0000-4000-8000-000000000001")
-EVENT_ID_PREFIX: Final = "evt_"
-# 8 random bytes give 16 hex characters, inside the 8-32 the protocol pattern allows.
-EVENT_ID_BYTES: Final = 8
 
 router = APIRouter(prefix="/dev", tags=["dev"])
 
@@ -51,22 +47,17 @@ class SpeakRequest(BaseModel):
 class ChatRequest(BaseModel):
     """A chat line as if a player had typed it. The address says how the mod would have sent it."""
 
-    player_name: Annotated[str, StringConstraints(min_length=1, max_length=MAX_PLAYER_NAME_LENGTH)]
-    text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_CHAT_TEXT_LENGTH)]
+    # The shared types, so a name or text the contract refuses is a 422 here, never a 500 later.
+    player_name: PlayerName
+    text: ChatText
     addressed: ChatAddress = "name"
     player_uuid: PlayerUuid = DEV_PLAYER_UUID
     conversation_id: ConversationId | None = None
 
 
-def get_game_bridge(request: Request) -> GameBridge:
+def get_game_bridge(services: Annotated[Services, Depends(get_services)]) -> GameBridge:
     # Looked up per request, so the route uses the one bridge that create_app stored.
-    bridge: GameBridge = request.app.state.game_bridge
-    return bridge
-
-
-def new_event_id() -> str:
-    # Made here because the mod normally makes it. Same shape, so the contract accepts it.
-    return EVENT_ID_PREFIX + secrets.token_hex(EVENT_ID_BYTES)
+    return services.game_bridge
 
 
 @router.post(
@@ -109,11 +100,11 @@ async def speak(
         "reaches. With MACHIAVILLAGER_DEV_ECHO on, he repeats the line back."
     ),
 )
-async def chat(body: ChatRequest, request: Request) -> dict[str, str]:
+async def chat(
+    body: ChatRequest, services: Annotated[Services, Depends(get_services)]
+) -> dict[str, str]:
     # Optional fields are left out instead of passed as None: the models are strict.
-    event_fields: dict[str, Any] = {}
-    if body.conversation_id is not None:
-        event_fields["conversation_id"] = body.conversation_id
+    event_fields = without_none(conversation_id=body.conversation_id)
 
     event = PlayerChatEvent(
         v=PROTOCOL_VERSION,
@@ -129,5 +120,5 @@ async def chat(body: ChatRequest, request: Request) -> dict[str, str]:
         ),
         **event_fields,
     )
-    await handle_event(event, request.app.state)
+    await handle_event(event, services)
     return {"event_id": event.event_id}

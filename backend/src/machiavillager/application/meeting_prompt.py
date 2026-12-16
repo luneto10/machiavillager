@@ -2,23 +2,14 @@
 
 from typing import Final
 
-from machiavillager.application.line_batch_prompt import SECRECY_RULES, WORLD_RULE
 from machiavillager.application.prompt_builder import (
     PROFANITY_RULES,
     ProfanityLevel,
     PromptMessage,
     persona_for_phase,
 )
-from machiavillager.domain.npc_state import (
-    affinity_words,
-    independence_words,
-    mood_words,
-    phase_words,
-    register_words,
-    secrecy_band,
-    stance_words,
-)
-from machiavillager.domain.plan import SCHEME_ROLES, plan_facts, shown_scheme
+from machiavillager.application.prompt_parts import WORLD_RULE, briefing_facts, briefing_secrecy
+from machiavillager.domain.plan import SCHEME_ROLES, shown_scheme
 from machiavillager.domain.protocol import MeetingNeededData
 from machiavillager.domain.protocol.common import MeetingTopic, Scheme
 
@@ -53,7 +44,7 @@ def build_meeting_prompt(
 
     # The count is in the rules, so the model writes one line per topic and no more.
     count = len(briefing.topics)
-    secrecy = SECRECY_RULES[secrecy_band(briefing.affinity, briefing.stance)]
+    secrecy = briefing_secrecy(briefing)
 
     # The plan is shown only to the bands that may hear it; the rule above wins over the topics.
     shown = shown_scheme(briefing.scheme, briefing.affinity, briefing.stance)
@@ -107,19 +98,7 @@ def _topic_meaning(topic: MeetingTopic, briefing: MeetingNeededData, shown: Sche
 def _facts_block(briefing: MeetingNeededData, shown: Scheme | None) -> str:
     """The real facts of the meeting, in words, and the topics in the order they are spoken."""
 
-    # Words for the feelings, never the numbers: the model must not be able to repeat them.
-    lines = [
-        f"Player: {briefing.player_name}.",
-        f"His phase: {phase_words(briefing.phase)}.",
-        f"His mood: {mood_words(briefing.mood)}.",
-        f"Toward this player: {affinity_words(briefing.affinity)}. "
-        f"{register_words(briefing.affinity)}",
-        f"Toward his plan: {stance_words(briefing.stance)}.",
-    ]
-    # The plan itself, only when the band may hear it: the brand and how it is built.
-    if shown is not None:
-        lines.append(plan_facts(shown))
-    lines.append(f"His independence: {independence_words(briefing.independence)}.")
+    lines = briefing_facts(briefing, shown)
 
     # Only a meeting with a village carries its numbers, so none reaches the prompt otherwise.
     if briefing.village is not None:

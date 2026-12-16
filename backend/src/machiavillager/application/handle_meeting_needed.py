@@ -3,17 +3,13 @@
 import logging
 import re
 import time
-from collections import deque
 from collections.abc import Callable
 from typing import Final
 
+from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
+from machiavillager.application.delivery import send_logged
 from machiavillager.application.meeting_prompt import build_meeting_prompt
-from machiavillager.application.ports import (
-    BridgeUnavailable,
-    GameBridge,
-    MeetingRequest,
-    MeetingWriter,
-)
+from machiavillager.application.ports import GameBridge, MeetingRequest, MeetingWriter
 from machiavillager.application.prompt_builder import ProfanityLevel
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
@@ -22,14 +18,12 @@ from machiavillager.domain.protocol import (
     DeliverMeetingArgs,
     MeetingNeededData,
     MeetingNeededEvent,
-    Succeeded,
 )
 from machiavillager.domain.protocol.common import MAX_MEETING_LINE_LENGTH
 from machiavillager.domain.text_clean import speakable
 
 logger = logging.getLogger(__name__)
 
-HOUR_SECONDS: Final = 3600.0
 # The script is plain spoken text: no placeholder braces reach the mod's speech.
 BRACES: Final = ("{", "}")
 
@@ -109,51 +103,27 @@ class HandleMeetingNeeded:
         self._bridge = bridge
         self._new_request_id = new_request_id
         self._read_persona = read_persona
-        self._clock = clock
         self._language = language
         self._profanity = profanity
-        self._meetings_per_hour = meetings_per_hour
-        self._in_flight: set[str] = set()
-        # Start times of the scripts in the last hour, oldest first.
-        self._attempts: deque[float] = deque()
+        self._cap = HourlyCap(meetings_per_hour, clock)
+        self._in_flight = InFlightGuard[str]()
 
     async def __call__(self, event: MeetingNeededEvent) -> None:
         meeting_id = event.data.meeting_id
-        now = self._clock()
-
-        # Attempts older than an hour stop counting toward the cap before it is checked.
-        self._forget_old_attempts(now)
-        reason = self._skip_reason(meeting_id)
-        if reason is not None:
-            logger.info("meeting_needed skipped: %s", reason)
-            return
-
-        # Recorded before the writer runs, so a second event for this meeting is skipped meanwhile.
-        self._attempts.append(now)
-        self._in_flight.add(meeting_id)
-        try:
-            await self._deliver(event.data)
-        finally:
-            self._in_flight.discard(meeting_id)
-
-    def _forget_old_attempts(self, now: float) -> None:
-        """Drop the attempts that are over an hour old."""
-
-        # The deque is in time order, so the old ones are always at the front.
-        while self._attempts and now - self._attempts[0] >= HOUR_SECONDS:
-            self._attempts.popleft()
-
-    def _skip_reason(self, meeting_id: str) -> str | None:
-        """Why this event gets no script, or None when it may be written."""
 
         # Two scripts for one meeting at once would send it twice.
         if meeting_id in self._in_flight:
-            return "in_flight"
+            logger.info("meeting_needed skipped: in_flight")
+            return
 
         # The cap counts every attempt in the last hour, failed ones too, so the budget holds.
-        if len(self._attempts) >= self._meetings_per_hour:
-            return "hourly_cap"
-        return None
+        if not self._cap.try_acquire():
+            logger.info("meeting_needed skipped: hourly_cap")
+            return
+
+        # Held while the writer runs, so a second event for this meeting is skipped meanwhile.
+        with self._in_flight.hold(meeting_id):
+            await self._deliver(event.data)
 
     async def _deliver(self, data: MeetingNeededData) -> None:
         """Write the whole talk in one call and send it, only when it passes the checks."""
@@ -186,15 +156,8 @@ class HandleMeetingNeeded:
             args=DeliverMeetingArgs(meeting_id=data.meeting_id, lines=lines),
             timeout_ms=MAX_TIMEOUT_MS,
         )
-        try:
-            status = await self._bridge.request(action)
-        except BridgeUnavailable:
-            logger.info("meeting %s not sent: no mod is connected", action.request_id)
-            return
-
-        # Only a stored talk counts as sent; the mod falls back to its pools on any other end.
-        if not isinstance(status, Succeeded):
-            logger.info("deliver_meeting not stored: %s", status.status)
+        status = await send_logged(self._bridge, action, "meeting")
+        if status is None:
             return
 
         # Only the request id and the status are logged, never the lines.

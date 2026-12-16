@@ -2,8 +2,9 @@ import asyncio
 import logging
 
 import pytest
-from pydantic_ai.exceptions import ModelHTTPError, ModelTimeoutError
-from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
+from fakes import function_model, plain_text_model, rate_limited_model
+from pydantic_ai.exceptions import ModelTimeoutError
+from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.settings import ModelSettings
@@ -18,10 +19,10 @@ from machiavillager.application.prompt_builder import (
 from machiavillager.domain.npc_state import register_words
 from machiavillager.domain.protocol import NpcSnapshot
 from machiavillager.domain.protocol.common import MAX_LINE_LENGTH, MAX_SPEAK_LINES
+from machiavillager.infrastructure.llm_chain import Pair
 from machiavillager.infrastructure.llm_writer import (
     CANNED_LINES,
     LlmLineWriter,
-    Pair,
     _split_messages,
     _to_feeling,
 )
@@ -47,37 +48,15 @@ def _speak(*lines: str) -> ModelResponse:
 def _answers(*lines: str) -> FunctionModel:
     """A fake model that always answers with these lines."""
 
-    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return _speak(*lines)
-
-    return FunctionModel(reply, model_name="fake-ok")
-
-
-def _fails_with_429() -> FunctionModel:
-    """A fake model whose provider answers HTTP 429, like a rate limit."""
-
-    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        raise ModelHTTPError(status_code=429, model_name="fake-429", body={"error": "rate"})
-
-    return FunctionModel(reply, model_name="fake-429")
+    return function_model(_speak(*lines))
 
 
 def _times_out() -> FunctionModel:
     """A fake model that never answers within the request budget."""
 
-    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        raise ModelTimeoutError(model_name="fake-slow", message="timed out")
-
-    return FunctionModel(reply, model_name="fake-slow")
-
-
-def _plain_text() -> FunctionModel:
-    """A fake model that answers in plain text, so the speak tool is never called."""
-
-    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        return ModelResponse(parts=[TextPart(content="no tool call here")], model_name="fake-text")
-
-    return FunctionModel(reply, model_name="fake-text")
+    return function_model(
+        ModelTimeoutError(model_name="fake-slow", message="timed out"), "fake-slow"
+    )
 
 
 def _chain(*models: Model) -> list[Pair]:
@@ -114,7 +93,7 @@ def test_first_model_answers_with_its_lines():
 
 
 def test_provider_error_falls_through_to_the_next_model():
-    writer = _writer(_chain(_fails_with_429(), _answers("second")))
+    writer = _writer(_chain(rate_limited_model(), _answers("second")))
 
     assert _reply(writer) == ["second"]
 
@@ -126,7 +105,7 @@ def test_timeout_falls_through_to_the_next_model():
 
 
 def test_bad_answer_without_a_speak_call_falls_through_to_the_next_model(caplog):
-    writer = _writer([("groq:fake-text", _plain_text()), ("groq:fake-ok", _answers("second"))])
+    writer = _writer([("groq:fake-text", plain_text_model()), ("groq:fake-ok", _answers("second"))])
 
     with caplog.at_level(logging.INFO):
         reply = asyncio.run(writer.write_reply(_prompt(), irritated=False))
@@ -137,7 +116,7 @@ def test_bad_answer_without_a_speak_call_falls_through_to_the_next_model(caplog)
 
 
 def test_every_model_failing_speaks_a_canned_line(caplog):
-    writer = _writer(_chain(_fails_with_429(), _plain_text(), _times_out()))
+    writer = _writer(_chain(rate_limited_model(), plain_text_model(), _times_out()))
 
     with caplog.at_level(logging.WARNING):
         lines = _reply(writer)
@@ -327,7 +306,7 @@ def test_reply_reports_the_model_and_latency_that_answered():
 
 
 def test_canned_line_has_no_model_and_no_latency():
-    writer = _labelled_writer(_fails_with_429())
+    writer = _labelled_writer(rate_limited_model())
 
     reply = asyncio.run(writer.write_reply(_prompt(), irritated=False))
 

@@ -10,7 +10,8 @@ from pydantic_ai.settings import ModelSettings
 
 from machiavillager.application.prompt_builder import PromptMessage
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
-from machiavillager.infrastructure.llm_writer import LlmLineWriter, Pair
+from machiavillager.infrastructure.llm_chain import Pair
+from machiavillager.infrastructure.llm_writer import LlmLineWriter
 from machiavillager.infrastructure.model_params import (
     NO_CLIENT_RETRIES,
     request_settings,

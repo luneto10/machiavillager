@@ -11,12 +11,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from fakes import make_services
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
-from starlette.datastructures import State
 
 from machiavillager.api.app import create_app
 from machiavillager.api.bridge.events import handle_event
+from machiavillager.api.services import Services
 from machiavillager.domain.protocol import (
     DevModelData,
     DevModelEvent,
@@ -32,9 +33,9 @@ MODEL = "groq:openai/gpt-oss-120b"
 PINNED_CHAIN = "groq:qwen/qwen3.8-27b,groq:openai/gpt-oss-120b,nvidia:nvidia/nemotron-3.5-bolt-e4b"
 
 
-def _handle(event: DevModelEvent, state: State) -> None:
+def _handle(event: DevModelEvent, services: Services) -> None:
     # The handler is async so the socket loop never waits on it; a sync test just runs it to end.
-    asyncio.run(handle_event(event, state))
+    asyncio.run(handle_event(event, services))
 
 
 class FakeWriter:
@@ -50,13 +51,8 @@ class FakeWriter:
             raise self._error
 
 
-def _state(*, dev_endpoints: bool, writer: FakeWriter) -> State:
-    state = State()
-    state.dev_endpoints = dev_endpoints
-    state.dev_echo = False
-    state.handle_player_chat = None
-    state.llm_writer = writer
-    return state
+def _state(*, dev_endpoints: bool, writer: FakeWriter) -> Services:
+    return make_services(dev_endpoints=dev_endpoints, llm_writer=writer)
 
 
 def _dev_model(data: dict[str, Any]) -> DevModelEvent:

@@ -1,5 +1,7 @@
 import logging
 import time
+from collections.abc import Callable
+from typing import Protocol
 
 from fastapi import FastAPI
 
@@ -8,6 +10,7 @@ from machiavillager.api.bridge import ModConnections, router
 from machiavillager.api.bridge.ids import new_request_id
 from machiavillager.api.bridge.requests import ModGameBridge, PendingRequests
 from machiavillager.api.dev import router as dev_router
+from machiavillager.api.services import Services
 from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
@@ -43,6 +46,23 @@ def _configure_logging() -> None:
     logger.propagate = False
 
 
+class _ModelWriter(Protocol):
+    @property
+    def has_models(self) -> bool: ...
+
+
+def _if_keyed[Handler](
+    writer: _ModelWriter, no_key_note: str, build: Callable[[], Handler]
+) -> Handler | None:
+    """The handler built by `build`, or None, with a note logged, when no model has a key."""
+
+    # One place for the check, so every handler is skipped the same way and the note is logged.
+    if not writer.has_models:
+        logger.info("no LLM key set: %s", no_key_note)
+        return None
+    return build()
+
+
 def _build_player_chat(
     settings: Settings,
     bridge: GameBridge,
@@ -50,19 +70,20 @@ def _build_player_chat(
 ) -> HandlePlayerChat | None:
     """The AI reply to player chat, or None when no model has a key to write it."""
 
-    if not writer.has_models:
-        logger.info("no LLM key set: player chat gets no AI reply")
-        return None
-    return HandlePlayerChat(
+    return _if_keyed(
         writer,
-        bridge,
-        ConversationStore(),
-        read_persona,
-        settings.profanity,
-        new_request_id,
-        time.monotonic,
-        # Dev only: replies say which model wrote them, and the dev routes are the only switch.
-        show_model=settings.dev_endpoints,
+        "player chat gets no AI reply",
+        lambda: HandlePlayerChat(
+            writer,
+            bridge,
+            ConversationStore(),
+            read_persona,
+            settings.profanity,
+            new_request_id,
+            time.monotonic,
+            # Dev only: replies say which model wrote them, and the dev routes are the only switch.
+            show_model=settings.dev_endpoints,
+        ),
     )
 
 
@@ -70,17 +91,18 @@ def _build_lines_needed(settings: Settings, bridge: GameBridge) -> HandleLinesNe
     """The batch handler for lines_needed, or None when no batch model has a key to write it."""
 
     writer = LlmBatchWriter.from_settings(settings)
-    if not writer.has_models:
-        logger.info("no LLM key set: no line batches are written")
-        return None
-    return HandleLinesNeeded(
+    return _if_keyed(
         writer,
-        bridge,
-        new_request_id,
-        time.monotonic,
-        batches_per_hour=settings.lines_batches_per_hour,
-        refresh_seconds=settings.lines_refresh_seconds,
-        retry_seconds=settings.lines_retry_seconds,
+        "no line batches are written",
+        lambda: HandleLinesNeeded(
+            writer,
+            bridge,
+            new_request_id,
+            time.monotonic,
+            batches_per_hour=settings.lines_batches_per_hour,
+            refresh_seconds=settings.lines_refresh_seconds,
+            retry_seconds=settings.lines_retry_seconds,
+        ),
     )
 
 
@@ -88,18 +110,19 @@ def _build_meeting_needed(settings: Settings, bridge: GameBridge) -> HandleMeeti
     """The meeting handler, or None when no main-chain model has a key to write a talk."""
 
     writer = LlmMeetingWriter.from_settings(settings)
-    if not writer.has_models:
-        logger.info("no LLM key set: no meeting scripts are written")
-        return None
-    return HandleMeetingNeeded(
+    return _if_keyed(
         writer,
-        bridge,
-        new_request_id,
-        read_persona,
-        time.monotonic,
-        language=settings.lines_language,
-        profanity=settings.profanity,
-        meetings_per_hour=settings.meetings_per_hour,
+        "no meeting scripts are written",
+        lambda: HandleMeetingNeeded(
+            writer,
+            bridge,
+            new_request_id,
+            read_persona,
+            time.monotonic,
+            language=settings.lines_language,
+            profanity=settings.profanity,
+            meetings_per_hour=settings.meetings_per_hour,
+        ),
     )
 
 
@@ -107,18 +130,19 @@ def _build_meeting_reply(settings: Settings, bridge: GameBridge) -> HandleMeetin
     """The handler for a player's reply to the closing question, or None when no model has a key."""
 
     writer = LlmMeetingReplyWriter.from_settings(settings)
-    if not writer.has_models:
-        logger.info("no LLM key set: no meeting replies are written")
-        return None
-    return HandleMeetingReply(
+    return _if_keyed(
         writer,
-        bridge,
-        new_request_id,
-        read_persona,
-        time.monotonic,
-        language=settings.lines_language,
-        profanity=settings.profanity,
-        replies_per_hour=settings.meeting_replies_per_hour,
+        "no meeting replies are written",
+        lambda: HandleMeetingReply(
+            writer,
+            bridge,
+            new_request_id,
+            read_persona,
+            time.monotonic,
+            language=settings.lines_language,
+            profanity=settings.profanity,
+            replies_per_hour=settings.meeting_replies_per_hour,
+        ),
     )
 
 
@@ -133,22 +157,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     pending = PendingRequests()
     app.state.mod_connections = connections
     app.state.pending_requests = pending
-    app.state.game_bridge = ModGameBridge(connections, pending)
-    # Read by handle_event: when on, he repeats each player chat line back.
-    app.state.dev_echo = effective.dev_echo
-    # Read by handle_event: dev_model switches the model on this writer, so it stays on state.
+    game_bridge = ModGameBridge(connections, pending)
     writer = LlmLineWriter.from_settings(effective)
-    app.state.llm_writer = writer
-    # Read by handle_event and the welcome: the dev-only model switch and suggestions need this.
-    app.state.dev_endpoints = effective.dev_endpoints
-    # Read by handle_event: when set, a player's chat line gets his AI reply.
-    app.state.handle_player_chat = _build_player_chat(effective, app.state.game_bridge, writer)
-    # Read by handle_event: when set, a lines_needed event gets a batch written and sent.
-    app.state.handle_lines_needed = _build_lines_needed(effective, app.state.game_bridge)
-    # Read by handle_event: when set, a meeting_needed event gets its whole talk written and sent.
-    app.state.handle_meeting_needed = _build_meeting_needed(effective, app.state.game_bridge)
-    # Read by handle_event: when set, a meeting_reply event gets his closing line written and sent.
-    app.state.handle_meeting_reply = _build_meeting_reply(effective, app.state.game_bridge)
+
+    # Everything handle_event, the welcome and the dev routes read, built once and never changed.
+    app.state.services = Services(
+        game_bridge=game_bridge,
+        llm_writer=writer,
+        dev_echo=effective.dev_echo,
+        dev_endpoints=effective.dev_endpoints,
+        handle_player_chat=_build_player_chat(effective, game_bridge, writer),
+        handle_lines_needed=_build_lines_needed(effective, game_bridge),
+        handle_meeting_needed=_build_meeting_needed(effective, game_bridge),
+        handle_meeting_reply=_build_meeting_reply(effective, game_bridge),
+    )
     app.include_router(router)
 
     if effective.dev_endpoints:

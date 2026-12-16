@@ -3,15 +3,17 @@
 import asyncio
 import logging
 import threading
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
+from fakes import make_services
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from starlette.datastructures import State
 
 from machiavillager.api.app import create_app
 from machiavillager.api.bridge.events import handle_event
+from machiavillager.api.services import Services
 from machiavillager.domain.protocol import PROTOCOL_VERSION, LinesNeededData, LinesNeededEvent
 from machiavillager.infrastructure.settings import Settings, get_settings
 
@@ -40,13 +42,8 @@ class FakeLinesHandler:
         self.received.set()
 
 
-def _state(handler: FakeLinesHandler | None) -> State:
-    state = State()
-    state.dev_endpoints = False
-    state.dev_echo = False
-    state.handle_player_chat = None
-    state.handle_lines_needed = handler
-    return state
+def _state(handler: FakeLinesHandler | None) -> Services:
+    return make_services(handle_lines_needed=handler)
 
 
 def _lines_event() -> LinesNeededEvent:
@@ -60,9 +57,9 @@ def _lines_event() -> LinesNeededEvent:
     )
 
 
-def _handle(event: LinesNeededEvent, state: State) -> None:
+def _handle(event: LinesNeededEvent, services: Services) -> None:
     async def run() -> None:
-        await handle_event(event, state)
+        await handle_event(event, services)
         # The batch runs as its own task, so one turn of the loop lets it start.
         await asyncio.sleep(0)
 
@@ -96,7 +93,7 @@ def test_lines_needed_sent_over_the_socket_reaches_the_batch_handler():
     app = create_app(settings)
     # The bridge route reads its token through get_settings, so the test settings go there too.
     app.dependency_overrides[get_settings] = lambda: settings
-    app.state.handle_lines_needed = handler
+    app.state.services = replace(app.state.services, handle_lines_needed=handler)
     client = TestClient(app)
 
     with client.websocket_connect("/bridge", headers={"Authorization": f"Bearer {TOKEN}"}) as mod:

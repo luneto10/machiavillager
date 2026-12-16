@@ -1,10 +1,9 @@
 import asyncio
 import logging
 from datetime import UTC, datetime
-from types import SimpleNamespace
-from typing import Any
 
 import pytest
+from fakes import FakeBridge, FakeClock
 
 from machiavillager.application.handle_lines_needed import (
     MIN_VALID_LINES,
@@ -15,10 +14,8 @@ from machiavillager.application.ports import BridgeUnavailable
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
     PROTOCOL_VERSION,
-    DeliverLinesAction,
     LinesNeededData,
     LinesNeededEvent,
-    Succeeded,
 )
 
 REQUEST_ID = "act_0123456789abcdef"
@@ -52,38 +49,6 @@ class FakeBatchWriter:
         if not self._answers:
             return []
         return list(self._answers.pop(0))
-
-
-class FakeBridge:
-    """Stands in for the mod. Records each action; can raise as if no mod were connected."""
-
-    def __init__(self, error: Exception | None = None, status: str | None = None) -> None:
-        self._error = error
-        self._status = status
-        self.actions: list[DeliverLinesAction] = []
-
-    async def request(self, action: DeliverLinesAction) -> Any:
-        self.actions.append(action)
-        if self._error is not None:
-            raise self._error
-        if self._status is not None:
-            return SimpleNamespace(status=self._status)
-        return Succeeded(
-            v=PROTOCOL_VERSION,
-            type="action_status",
-            request_id=action.request_id,
-            status="succeeded",
-        )
-
-
-class FakeClock:
-    """A clock the test moves by hand, in seconds."""
-
-    def __init__(self, now: float = START) -> None:
-        self.now = now
-
-    def __call__(self) -> float:
-        return self.now
 
 
 def _handler(

@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING, Any, Final
 
 from fastapi import WebSocket, status
 from pydantic import ValidationError
-from starlette.datastructures import State
 
 from machiavillager.api.bridge.events import handle_event
+from machiavillager.api.services import Services, get_services
 from machiavillager.domain.protocol import (
     MAX_DETAIL_LENGTH,
     PROTOCOL_VERSION,
@@ -108,7 +108,7 @@ async def handshake(websocket: WebSocket) -> bool:
 
     # Dev info: the model list goes out only when dev endpoints are on and there is one to list.
     welcome_fields: dict[str, Any] = {}
-    models = _dev_models(websocket.app.state)
+    models = _dev_models(get_services(websocket))
     if models:
         welcome_fields["models"] = models
     await send(
@@ -118,13 +118,13 @@ async def handshake(websocket: WebSocket) -> bool:
     return True
 
 
-def _dev_models(app_state: State) -> list[str]:
+def _dev_models(services: Services) -> list[str]:
     """The provider:model pairs the mod may suggest; empty unless dev endpoints are on."""
 
     # Off by default, so a normal run never tells the mod which models it can use.
-    if not app_state.dev_endpoints:
+    if not services.dev_endpoints:
         return []
-    return app_state.llm_writer.available_models()
+    return services.llm_writer.available_models()
 
 
 async def serve(websocket: WebSocket, pending: "PendingRequests") -> None:
@@ -153,4 +153,4 @@ async def serve(websocket: WebSocket, pending: "PendingRequests") -> None:
                 MeetingReplyEvent,
             ),
         ):
-            await handle_event(message, websocket.app.state)
+            await handle_event(message, get_services(websocket))
