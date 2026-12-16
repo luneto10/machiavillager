@@ -1,8 +1,10 @@
 package io.github.luneto10.machiavillager.domain.behavior;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.luneto10.machiavillager.domain.Wire;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class ComeAnswerTest {
@@ -43,8 +45,10 @@ class ComeAnswerTest {
     @Test
     void wireNames_roundTrip_andUnknownIsRefused() {
         for (ComeAnswer answer : ComeAnswer.values()) {
-            assertEquals(answer, ComeAnswer.fromWire(answer.wireName()));
+            assertEquals(Optional.of(answer), Wire.parse(ComeAnswer.class, Wire.name(answer)));
         }
-        assertThrows(IllegalArgumentException.class, () -> ComeAnswer.fromWire("maybe"));
+        assertEquals("other_dimension", Wire.name(ComeAnswer.OTHER_DIMENSION));
+        assertEquals("just_came", Wire.name(ComeAnswer.JUST_CAME));
+        assertTrue(Wire.parse(ComeAnswer.class, "maybe").isEmpty());
     }
 }

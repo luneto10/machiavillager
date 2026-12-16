@@ -1,9 +1,9 @@
 package io.github.luneto10.machiavillager.domain.speech;
 
+import io.github.luneto10.machiavillager.domain.EnvSettings;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 /** Rules that limit how often he speaks. Pure Java: no Minecraft imports. */
 public final class SpeechRules {
@@ -16,23 +16,15 @@ public final class SpeechRules {
     /** Game ticks per second, the unit the cooldown is counted in. */
     public static final long TICKS_PER_SECOND = 20;
 
-    // Digits only, at most nine: a non-negative integer that cannot overflow a long when parsed.
-    private static final Pattern WHOLE_SECONDS = Pattern.compile("[0-9]{1,9}");
-
     private SpeechRules() {}
 
     /**
-     * The minimum wait between unprompted speeches. In Checkpoint 4 every speak counts as unprompted, because
-     * replies to a player arrive only in Checkpoint 5. Invalid or missing values fall back to the default.
+     * The minimum wait between unprompted speeches. A reply to a player is not unprompted: the executor lets it
+     * through and never counts it; every other speak counts, private ones included. Invalid or missing values fall
+     * back to the default; zero means no limit.
      */
     public static Duration unpromptedCooldown(Map<String, String> env) {
-        Objects.requireNonNull(env, "env");
-        String raw = env.get(COOLDOWN_VARIABLE);
-        // Missing or unreadable settings must not stop the server, so they fall back quietly.
-        if (raw == null || !WHOLE_SECONDS.matcher(raw.strip()).matches()) {
-            return UNPROMPTED_COOLDOWN_DEFAULT;
-        }
-        return Duration.ofSeconds(Long.parseLong(raw.strip()));
+        return EnvSettings.seconds(env, COOLDOWN_VARIABLE, UNPROMPTED_COOLDOWN_DEFAULT);
     }
 
     /** Converts a wait to game ticks. Zero means no limit, so the result is zero. */

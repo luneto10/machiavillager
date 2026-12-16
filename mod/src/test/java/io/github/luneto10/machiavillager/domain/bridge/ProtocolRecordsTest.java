@@ -4,8 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.luneto10.machiavillager.domain.Wire;
+import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
+import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +21,7 @@ import org.junit.jupiter.api.Test;
 /** Only what the records still do: copy their lists and refuse nulls. The wire limits are tested by the contract. */
 class ProtocolRecordsTest {
     private static final String ACTION_ID = "act_Ab12Cd34";
-    private static final MeetingVillage VILLAGE_AT = new MeetingVillage(120, -340);
+    private static final Plan.Target VILLAGE_AT = new Plan.Target(120, -340);
 
     @Test
     void speakAction_copiesLinesSoLaterChangesDoNotLeakIn() {
@@ -61,8 +65,8 @@ class ProtocolRecordsTest {
 
     @Test
     void errorCode_wireNamesMatchTheContract() {
-        assertEquals("bad_message", BridgeError.Code.BAD_MESSAGE.wireName());
-        assertEquals("unsupported_protocol", BridgeError.Code.UNSUPPORTED_PROTOCOL.wireName());
+        assertEquals("bad_message", Wire.name(BridgeError.Code.BAD_MESSAGE));
+        assertEquals("unsupported_protocol", Wire.name(BridgeError.Code.UNSUPPORTED_PROTOCOL));
     }
 
     @Test
@@ -74,7 +78,7 @@ class ProtocolRecordsTest {
     @Test
     void meetingNeeded_villageIsRefusedWhenTheTalkDoesNotNameIt() {
         assertThrows(IllegalArgumentException.class,
-                () -> meeting(List.of(Topic.OPENING, Topic.CLOSING), new MeetingVillage(120, -340)));
+                () -> meeting(List.of(Topic.OPENING, Topic.CLOSING), new Plan.Target(120, -340)));
     }
 
     @Test
@@ -103,13 +107,13 @@ class ProtocolRecordsTest {
                 () -> meeting(List.of(Topic.OPENING, Topic.QUESTION, Topic.VILLAGE, Topic.CLOSING), VILLAGE_AT, Scheme.LEGION));
     }
 
-    private static MeetingNeededEvent meeting(List<Topic> topics, MeetingVillage village) {
+    private static MeetingNeededEvent meeting(List<Topic> topics, Plan.Target village) {
         return meeting(topics, village, null);
     }
 
-    private static MeetingNeededEvent meeting(List<Topic> topics, MeetingVillage village, Scheme scheme) {
+    private static MeetingNeededEvent meeting(List<Topic> topics, Plan.Target village, Scheme scheme) {
         return new MeetingNeededEvent("evt_0123456789abcdef", Instant.EPOCH, "meet_0123456789abcdef", "Luciano",
-                "seeds", "calm", 50, 0, Stance.UNDECIDED, topics, village, scheme);
+                Phase.SEEDS, Mood.CALM, 50, 0, Stance.UNDECIDED, topics, village, scheme);
     }
 
     @Test
@@ -128,8 +132,8 @@ class ProtocolRecordsTest {
     @Test
     void addressed_wireNamesRoundTrip() {
         for (Addressed value : Addressed.values()) {
-            assertEquals(value, Addressed.fromWire(value.wireName()));
+            assertEquals(Optional.of(value), Wire.parse(Addressed.class, Wire.name(value)));
         }
-        assertEquals("butt_in", Addressed.BUTT_IN.wireName());
+        assertEquals("butt_in", Wire.name(Addressed.BUTT_IN));
     }
 }

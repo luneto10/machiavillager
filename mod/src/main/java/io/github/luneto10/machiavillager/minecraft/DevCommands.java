@@ -1,5 +1,10 @@
 package io.github.luneto10.machiavillager.minecraft;
 
+import static io.github.luneto10.machiavillager.minecraft.CommandSupport.OPERATOR;
+import static io.github.luneto10.machiavillager.minecraft.CommandSupport.fail;
+import static io.github.luneto10.machiavillager.minecraft.CommandSupport.playerId;
+import static io.github.luneto10.machiavillager.minecraft.CommandSupport.reply;
+
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -9,13 +14,12 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.luneto10.machiavillager.bridge.BridgeClient;
-import io.github.luneto10.machiavillager.bridge.BridgeStatusText;
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
-import io.github.luneto10.machiavillager.domain.bridge.BridgeState;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
@@ -32,27 +36,22 @@ import io.github.luneto10.machiavillager.minecraft.npc.NpcRespawn;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.phys.Vec3;
 
 /**
- * Commands under /machiavillager. Spawn and brain are operators only.
+ * Commands under /machiavillager. Spawn and brain are operators only. The always-on ones ({@code summons},
+ * {@code spawn}, {@code bridge status}) live in {@link PlayerCommands}; the rest are registered in dev only.
  * <ul>
  *   <li>{@code bridge status}: show the backend link state (operators only).</li>
  *   <li>{@code summons on|off}: let him summon you, or not. Open to every player.</li>
@@ -65,13 +64,12 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@code brain lines clear}: empty every line pool, in memory and saved, so fresh batches are asked for (dev).</li>
  *   <li>{@code brain set ambition|independence <0-100>}: edit the saved story (dev).</li>
  *   <li>{@code brain set affinity <0-100>}: set your own affinity exactly, no limits (dev).</li>
-
  *   <li>{@code brain set phase <partner|seeds|proposal|regime|war>}: put him in a phase, resetting the ratchet (dev).</li>
  *   <li>{@code brain set mood <calm|bored|irritated>}: change his mood (dev).</li>
  *   <li>{@code brain set stance <ally|dissident|undecided>}: set your stance on his plan (dev).</li>
-  *   <li>{@code brain set scheme <legion|emerald_bank|the_order>}: set the scheme of his plan, even when locked (dev).</li>
-  *   <li>{@code brain plan}: print his plan: scheme, target and lock (dev).</li>
-  *   <li>{@code brain plan target here}: aim his plan at the block you stand on, even when it has a target (dev).</li>
+ *   <li>{@code brain set scheme <legion|emerald_bank|the_order>}: set the scheme of his plan, even when locked (dev).</li>
+ *   <li>{@code brain plan}: print his plan: scheme, target and lock (dev).</li>
+ *   <li>{@code brain plan target here}: aim his plan at the block you stand on, even when it has a target (dev).</li>
  *   <li>{@code ai models}: list the models the backend offered in its welcome (dev, operators).</li>
  *   <li>{@code ai model <name>}: ask the backend to answer with this model; tab completes the list (dev, operators).</li>
  *   <li>{@code ai model reset}: go back to the backend's default model (dev, operators).</li>
@@ -91,6 +89,7 @@ public final class DevCommands {
     private static final String NOT_CONNECTED = "Bridge not connected.";
     private static final String NO_MODEL_NAME = "No model name given.";
     private static final String RESET_FEEDBACK = "Model reset requested.";
+    private static final String NO_NPC = "No Machiavillager found.";
 
     // Dev shortcuts: name -> action aimed at the player who typed the command.
     // Adding a new NpcAction? Add one line here to test it from chat.
@@ -102,12 +101,15 @@ public final class DevCommands {
             "summon", NpcAction.Summon::new,
             "mutter", player -> new NpcAction.Mutter());
 
-    // Operators only: the spawn and brain subtrees check this themselves, so the root stays open to everyone.
-    private static final Predicate<CommandSourceStack> OPERATOR = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
-
     // Tab completion for "ai model": the models from the last welcome, filtered by what is typed so far.
     private static final SuggestionProvider<CommandSourceStack> MODEL_SUGGESTIONS =
             (context, builder) -> SharedSuggestionProvider.suggest(modelList(), builder);
+
+    /** What one literal of an enum does when it is typed, given the value it names. */
+    @FunctionalInterface
+    private interface EnumRun<E> {
+        int run(CommandContext<CommandSourceStack> context, E value) throws CommandSyntaxException;
+    }
 
     private DevCommands() {}
 
@@ -119,9 +121,9 @@ public final class DevCommands {
     // The tree: /machiavillager <subcommand>
     private static LiteralArgumentBuilder<CommandSourceStack> root() {
         var root = Commands.literal("machiavillager")
-                .then(summons())
-                .then(spawn())
-                .then(bridge());
+                .then(PlayerCommands.summons())
+                .then(PlayerCommands.spawn())
+                .then(PlayerCommands.bridge());
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
             root.then(brain()); // dev only: debugging shortcuts
             root.then(ai()); // dev only: pick the model that answers
@@ -152,11 +154,11 @@ public final class DevCommands {
         CommandSourceStack source = context.getSource();
         List<String> models = modelList();
         if (models.isEmpty()) {
-            source.sendSuccess(() -> Component.literal(NO_MODELS), false);
+            reply(source, NO_MODELS);
             return 0;
         }
         for (String model : models) {
-            source.sendSuccess(() -> Component.literal(model), false);
+            reply(source, model);
         }
         return models.size();
     }
@@ -164,7 +166,7 @@ public final class DevCommands {
     private static int runAiSet(CommandContext<CommandSourceStack> context) {
         String name = StringArgumentType.getString(context, MODEL_ARG).trim();
         if (name.isEmpty()) {
-            context.getSource().sendFailure(Component.literal(NO_MODEL_NAME));
+            fail(context.getSource(), NO_MODEL_NAME);
             return 0;
         }
         String feedback = "Model request sent: " + name + ". The next reply shows who answered.";
@@ -178,79 +180,14 @@ public final class DevCommands {
     // Sends the request only when the link is up; otherwise the operator is told the bridge is not connected.
     private static int sendDevModel(
             CommandSourceStack source, DevModelOp op, Optional<String> model, String feedback) {
-        Optional<BridgeClient> connected = BridgeLifecycle.current()
-                .filter(client -> client.state() == BridgeState.CONNECTED);
-        if (connected.isEmpty()) {
-            source.sendFailure(Component.literal(NOT_CONNECTED));
+        boolean sent = BridgeLifecycle.current()
+                .map(client -> client.trySend(new DevModelEvent(EventIds.newEventId(), Instant.now(), op, model)))
+                .orElse(false);
+        if (!sent) {
+            fail(source, NOT_CONNECTED);
             return 0;
         }
-        connected.get().send(new DevModelEvent(EventIds.newEventId(), Instant.now(), op, model));
-        source.sendSuccess(() -> Component.literal(feedback), false);
-        return 1;
-    }
-
-    // /machiavillager spawn
-    private static LiteralArgumentBuilder<CommandSourceStack> spawn() {
-        return Commands.literal("spawn").requires(OPERATOR).executes(DevCommands::runSpawn);
-    }
-
-    // /machiavillager bridge status: operators only, and never shows the URL or the token.
-    private static LiteralArgumentBuilder<CommandSourceStack> bridge() {
-        return Commands.literal("bridge")
-                .requires(OPERATOR)
-                .then(Commands.literal("status").executes(DevCommands::runBridgeStatus));
-    }
-
-    private static int runBridgeStatus(CommandContext<CommandSourceStack> context) {
-        String message = BridgeLifecycle.current()
-                .map(client -> BridgeStatusText.describe(
-                        client.state(), client.connectedSince(), client.nextAttemptAt(), Instant.now()))
-                .orElse("Bridge: OFF (not started, see the log)");
-        context.getSource().sendSuccess(() -> Component.literal(message), false);
-        return 1;
-    }
-
-    // /machiavillager summons on|off: every player may turn his summons off or on for themselves.
-    private static LiteralArgumentBuilder<CommandSourceStack> summons() {
-        return Commands.literal("summons")
-                .then(Commands.literal("off").executes(context -> runSummons(context, true)))
-                .then(Commands.literal("on").executes(context -> runSummons(context, false)));
-    }
-
-    // Saves the choice for the player who typed it; the brain checks it before any summons.
-    private static int runSummons(CommandContext<CommandSourceStack> context, boolean optOut)
-            throws CommandSyntaxException {
-        CommandSourceStack source = context.getSource();
-        UUID playerId = source.getPlayerOrException().getUUID();
-        StoryData.get(source.getServer()).setOptedOut(playerId, optOut);
-        String message = optOut ? "He will not summon you anymore." : "He may summon you again.";
-        source.sendSuccess(() -> Component.literal(message), false);
-        return 1;
-    }
-
-    // There is only one Machiavillager: if he already exists, he is brought to you instead.
-    private static int runSpawn(CommandContext<CommandSourceStack> context) {
-        CommandSourceStack source = context.getSource();
-        Vec3 pos = source.getPosition();
-
-        // Bring the existing one instead of creating a second.
-        List<MachiavillagerEntity> existing = MachiavillagerLookup.findAll(source.getServer());
-        if (!existing.isEmpty()) {
-            MachiavillagerEntity npc = existing.getFirst();
-            npc.teleportTo(source.getLevel(), pos.x, pos.y, pos.z, Set.of(), npc.getYRot(), npc.getXRot(), true);
-
-            // He is here now, so a pending respawn would only make a second one.
-            StoryData.get(source.getServer()).clearRespawn();
-            source.sendSuccess(() -> Component.literal("Machiavillager already exists. He came to you."), false);
-            return 1;
-        }
-
-        // First spawn: he arrives where the command was typed.
-        ModEntities.MACHIAVILLAGER.spawn(source.getLevel(), BlockPos.containing(pos), EntitySpawnReason.COMMAND);
-
-        // Created now, so the respawn saved for his death is no longer needed.
-        StoryData.get(source.getServer()).clearRespawn();
-        source.sendSuccess(() -> Component.literal("Machiavillager has arrived. Hide your emeralds."), false);
+        reply(source, feedback);
         return 1;
     }
 
@@ -262,8 +199,7 @@ public final class DevCommands {
 
         // With no NPC loaded, report that instead of a zero count.
         int count = all.size();
-        String message = count == 0 ? "No Machiavillager found." : doneMessage.formatted(count);
-        source.sendSuccess(() -> Component.literal(message), false);
+        reply(source, count == 0 ? NO_NPC : doneMessage.formatted(count));
         return count;
     }
 
@@ -299,22 +235,22 @@ public final class DevCommands {
     // Applies the nudge through the bridge's nudger, so the caps and the refusal reasons are the real ones.
     private static int runNudge(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
-        UUID playerId = source.getPlayerOrException().getUUID();
+        UUID playerId = playerId(source);
         int delta = IntegerArgumentType.getInteger(context, NUDGE_ARG);
 
         // The nudger exists only while the bridge runs, so the operator is told when it is off.
         Optional<RelationshipNudger> nudger = BridgeLifecycle.nudger();
         if (nudger.isEmpty()) {
-            source.sendFailure(Component.literal("Nudge refused: bridge is off."));
+            fail(source, "Nudge refused: bridge is off.");
             return 0;
         }
         RelationshipNudges.Result result = nudger.get().suggest(playerId, delta, DEV_NUDGE_REASON);
         if (result instanceof RelationshipNudges.Applied applied) {
-            source.sendSuccess(() -> Component.literal("Nudge applied: " + applied.delta()), false);
+            reply(source, "Nudge applied: " + applied.delta());
             return 1;
         }
-        String reason = ((RelationshipNudges.Rejected) result).reason();
-        source.sendFailure(Component.literal("Nudge refused: " + reason));
+        String reason = ((RelationshipNudges.Rejected) result).reason().wire();
+        fail(source, "Nudge refused: " + reason);
         return 0;
     }
 
@@ -329,11 +265,11 @@ public final class DevCommands {
         // The lines exist only while the bridge runs, so the operator is told when they do not.
         Optional<NpcLines> lines = BridgeLifecycle.lines();
         if (lines.isEmpty()) {
-            source.sendFailure(Component.literal("Clear refused: bridge is off."));
+            fail(source, "Clear refused: bridge is off.");
             return 0;
         }
         int cleared = lines.get().clear();
-        source.sendSuccess(() -> Component.literal("Cleared " + cleared + " line pools."), false);
+        reply(source, "Cleared " + cleared + " line pools.");
         return cleared;
     }
 
@@ -346,16 +282,16 @@ public final class DevCommands {
         CommandSourceStack source = context.getSource();
         MinecraftServer server = source.getServer();
         if (!NpcRespawn.isPending(server)) {
-            source.sendSuccess(() -> Component.literal("No respawn pending."), false);
+            reply(source, "No respawn pending.");
             return 0;
         }
 
         // Fails only when no safe spot exists yet: the plan stays pending and the timed check retries it.
         if (!NpcRespawn.respawnNow(server)) {
-            source.sendFailure(Component.literal("Respawn failed: no safe spot yet. It retries every second."));
+            fail(source, "Respawn failed: no safe spot yet. It retries every second.");
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("Respawned him."), false);
+        reply(source, "Respawned him.");
         return 1;
     }
 
@@ -365,43 +301,31 @@ public final class DevCommands {
                 .then(Commands.literal("independence").then(valueArgument(DevCommands::runSetIndependence)))
                 .then(Commands.literal("affinity").then(valueArgument(DevCommands::runSetAffinity)));
 
-        // One literal per mood, named in lower case: "brain set mood calm".
-        var mood = Commands.literal("mood");
-        for (Mood value : Mood.values()) {
-            mood.then(Commands.literal(value.name().toLowerCase(Locale.ROOT))
-                    .executes(context -> runSetMood(context, value)));
-        }
+        // One literal per mood, phase, stance and scheme, named as on the wire: "brain set mood calm".
+        return set.then(enumLiterals("mood", Mood.values(), DevCommands::runSetMood))
+                .then(enumLiterals("phase", Phase.values(), DevCommands::runSetPhase))
+                .then(enumLiterals("stance", Stance.values(), DevCommands::runSetStance))
+                .then(enumLiterals("scheme", Scheme.values(), DevCommands::runSetScheme));
+    }
 
-        // One literal per phase, named in lower case: "brain set phase regime".
-        var phase = Commands.literal("phase");
-        for (Phase value : Phase.values()) {
-            phase.then(Commands.literal(value.name().toLowerCase(Locale.ROOT))
-                    .executes(context -> runSetPhase(context, value)));
+    // A literal named after the enum with one child per value, e.g. "phase" with "partner", "seeds", ...
+    private static <E extends Enum<E>> LiteralArgumentBuilder<CommandSourceStack> enumLiterals(
+            String name, E[] values, EnumRun<E> run) {
+        var literal = Commands.literal(name);
+        for (E value : values) {
+            literal.then(Commands.literal(Wire.name(value)).executes(context -> run.run(context, value)));
         }
-        // One literal per stance, named as on the wire: "brain set stance ally".
-        var stance = Commands.literal("stance");
-        for (Stance value : Stance.values()) {
-            stance.then(Commands.literal(value.wireName())
-                    .executes(context -> runSetStance(context, value)));
-        }
-        // One literal per scheme, named as on the wire: "brain set scheme legion".
-        var scheme = Commands.literal("scheme");
-        for (Scheme value : Scheme.values()) {
-            scheme.then(Commands.literal(value.wireName())
-                    .executes(context -> runSetScheme(context, value)));
-        }
-        return set.then(mood).then(phase).then(stance).then(scheme);
+        return literal;
     }
 
     // Sets the typing player's stance on his plan, with no streak. Written to the saved relationships.
     private static int runSetStance(CommandContext<CommandSourceStack> context, Stance value)
             throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
-        UUID playerId = source.getPlayerOrException().getUUID();
+        UUID playerId = playerId(source);
         StoryData data = StoryData.get(source.getServer());
         data.setCommitment(playerId, new Commitment(value, 0));
-        String message = "Stance is now " + data.stanceOf(playerId).wireName() + ".";
-        source.sendSuccess(() -> Component.literal(message), false);
+        reply(source, "Stance is now " + Wire.name(data.stanceOf(playerId)) + ".");
         return 1;
     }
 
@@ -417,16 +341,15 @@ public final class DevCommands {
     private static int runPlanShow(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         Optional<Plan> plan = StoryData.get(source.getServer()).plan();
-        String message = plan.map(DevCommands::describePlan)
-                .orElse("Plan: none yet, it is made when he finds a village.");
-        source.sendSuccess(() -> Component.literal(message), false);
+        reply(source, plan.map(DevCommands::describePlan)
+                .orElse("Plan: none yet, it is made when he finds a village."));
         return 1;
     }
 
     // The plan on one line: scheme, target and lock.
     private static String describePlan(Plan plan) {
         String target = plan.target().map(spot -> spot.x() + ", " + spot.z()).orElse("none");
-        return "Plan: scheme " + plan.scheme().wireName() + ", target " + target + ", locked " + plan.locked() + ".";
+        return "Plan: scheme " + Wire.name(plan.scheme()) + ", target " + target + ", locked " + plan.locked() + ".";
     }
 
     // Aims his plan at the block you stand on. Dev only: it replaces a target, which real play never does.
@@ -437,8 +360,7 @@ public final class DevCommands {
         Plan plan = data.ensurePlan(StoryData.planSeed(source.getServer()));
         BlockPos at = player.blockPosition();
         data.setPlan(PlanRules.forceTarget(plan, at.getX(), at.getZ()));
-        String message = "Plan target is now " + at.getX() + ", " + at.getZ() + ".";
-        source.sendSuccess(() -> Component.literal(message), false);
+        reply(source, "Plan target is now " + at.getX() + ", " + at.getZ() + ".");
         return 1;
     }
 
@@ -448,8 +370,7 @@ public final class DevCommands {
         StoryData data = StoryData.get(server);
         Plan plan = data.ensurePlan(StoryData.planSeed(server));
         data.setPlan(PlanRules.forceScheme(plan, value));
-        String message = "Scheme is now " + value.wireName() + ".";
-        context.getSource().sendSuccess(() -> Component.literal(message), false);
+        reply(context.getSource(), "Scheme is now " + Wire.name(value) + ".");
         return 1;
     }
 
@@ -465,8 +386,7 @@ public final class DevCommands {
         StoryData data = StoryData.get(server);
         data.setAmbition(IntegerArgumentType.getInteger(context, VALUE_ARG), StoryData.personality(server));
         StoryProgress progress = data.progress();
-        String message = "Ambition is now " + (int) progress.ambition() + " (" + progress.phase() + ").";
-        context.getSource().sendSuccess(() -> Component.literal(message), false);
+        reply(context.getSource(), "Ambition is now " + (int) progress.ambition() + " (" + progress.phase() + ").");
         return 1;
     }
 
@@ -474,22 +394,20 @@ public final class DevCommands {
     private static int runSetIndependence(CommandContext<CommandSourceStack> context) {
         StoryData data = StoryData.get(context.getSource().getServer());
         data.setIndependence(IntegerArgumentType.getInteger(context, VALUE_ARG));
-        String message = "Independence is now " + data.relationships().independence() + ".";
-        context.getSource().sendSuccess(() -> Component.literal(message), false);
+        reply(context.getSource(), "Independence is now " + data.relationships().independence() + ".");
         return 1;
     }
 
     // Sets the typing player's affinity exactly, skipping the AI limits, so testing can jump to any value.
     private static int runSetAffinity(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
-        UUID playerId = source.getPlayerOrException().getUUID();
+        UUID playerId = playerId(source);
         StoryData data = StoryData.get(source.getServer());
         int value = IntegerArgumentType.getInteger(context, VALUE_ARG);
 
         // Written straight to the saved relationships, not through the nudger, so no cap applies.
         data.setRelationships(data.relationships().withAffinity(playerId, value));
-        String message = "Affinity is now " + data.relationships().affinityOf(playerId) + ".";
-        source.sendSuccess(() -> Component.literal(message), false);
+        reply(source, "Affinity is now " + data.relationships().affinityOf(playerId) + ".");
         return 1;
     }
 
@@ -501,8 +419,8 @@ public final class DevCommands {
 
         // Shows the phase he landed in, with the ambition that put him there.
         StoryProgress progress = data.progress();
-        String message = "Phase is now " + progress.phase() + " (ambition " + (int) progress.ambition() + ").";
-        context.getSource().sendSuccess(() -> Component.literal(message), false);
+        reply(context.getSource(),
+                "Phase is now " + progress.phase() + " (ambition " + (int) progress.ambition() + ").");
         return 1;
     }
 
@@ -517,12 +435,11 @@ public final class DevCommands {
         CommandSourceStack source = context.getSource();
         List<MachiavillagerEntity> all = MachiavillagerLookup.findAll(source.getServer());
         if (all.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("No Machiavillager found."), false);
+            reply(source, NO_NPC);
             return 0;
         }
         for (MachiavillagerEntity npc : all) {
-            String line = "Odds: " + npc.describeOdds();
-            source.sendSuccess(() -> Component.literal(line), false);
+            reply(source, "Odds: " + npc.describeOdds());
         }
         return all.size();
     }
@@ -534,7 +451,7 @@ public final class DevCommands {
         CommandSourceStack source = context.getSource();
 
         // Fails early from the console: only a player has a target to aim at.
-        UUID playerId = source.getPlayerOrException().getUUID();
+        UUID playerId = playerId(source);
         NpcAction action = build.apply(playerId);
 
         // Every Machiavillager gets the same forced action.

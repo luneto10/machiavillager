@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.Wire;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -32,10 +33,10 @@ class LineKeyTest {
     @Test
     void lineKind_wireRoundTrips_andRefusesUnknownNames() {
         for (LineKind kind : LineKind.values()) {
-            assertEquals(Optional.of(kind), LineKind.fromWire(kind.wire()));
+            assertEquals(Optional.of(kind), Wire.parse(LineKind.class, Wire.name(kind)));
         }
-        assertTrue(LineKind.fromWire("Bark").isEmpty());
-        assertTrue(LineKind.fromWire(null).isEmpty());
+        assertTrue(Wire.parse(LineKind.class, "Bark").isEmpty());
+        assertTrue(Wire.parse(LineKind.class, null).isEmpty());
     }
 
     @Test

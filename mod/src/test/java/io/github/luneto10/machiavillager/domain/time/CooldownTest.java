@@ -50,7 +50,34 @@ class CooldownTest {
     }
 
     @Test
-    void zeroDuration_throws() {
-        assertThrows(IllegalArgumentException.class, () -> new Cooldown(0));
+    void zeroDuration_isAlwaysReady_evenRightAfterUse() {
+        Cooldown cooldown = new Cooldown(0);
+        cooldown.markUsed(START);
+
+        assertTrue(cooldown.isReady(START));
+        assertTrue(cooldown.isReady(START - 1));
+    }
+
+    @Test
+    void zeroDuration_tryUseAlwaysSucceeds() {
+        Cooldown cooldown = new Cooldown(0);
+
+        assertTrue(cooldown.tryUse(START));
+        assertTrue(cooldown.tryUse(START));
+    }
+
+    @Test
+    void negativeDuration_throws() {
+        assertThrows(IllegalArgumentException.class, () -> new Cooldown(-1));
+    }
+
+    @Test
+    void firstUseIsAllowed_thenTheFullGapMustPass() {
+        // The 60 second gap NpcLines uses for unprompted speech, in ticks.
+        Cooldown gap = new Cooldown(1_200);
+
+        assertTrue(gap.tryUse(0));
+        assertFalse(gap.isReady(1_199));
+        assertTrue(gap.isReady(1_200));
     }
 }

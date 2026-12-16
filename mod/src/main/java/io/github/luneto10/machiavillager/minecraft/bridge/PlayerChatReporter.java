@@ -27,9 +27,6 @@ public final class PlayerChatReporter {
     // The schema allows at most this many names in the snapshot.
     static final int MAX_NEARBY_PLAYERS = 16;
 
-    // He hears as far as his voice carries, so a line he could not hear is never sent.
-    private static final double REACH_SQR = Hearing.DISTANCE * Hearing.DISTANCE;
-
     private PlayerChatReporter() {}
 
     /**
@@ -47,7 +44,7 @@ public final class PlayerChatReporter {
         // A private message is text, not voice: it reaches him at any distance and from any dimension.
         // Distance across dimensions means nothing, so the other dimension is refused first.
         boolean heard = addressed == Addressed.PRIVATE
-                || (sender.level() == level && npc.distanceToSqr(sender) <= REACH_SQR);
+                || (sender.level() == level && npc.distanceToSqr(sender) <= Hearing.DISTANCE_SQR);
         if (!heard) {
             return Optional.empty();
         }
@@ -101,7 +98,7 @@ public final class PlayerChatReporter {
     private static List<String> nearbyNames(ServerLevel level, MachiavillagerEntity npc) {
         return level.players().stream()
                 .filter(player -> !player.isSpectator() && player.isAlive())
-                .filter(player -> player.distanceToSqr(npc) <= REACH_SQR)
+                .filter(player -> player.distanceToSqr(npc) <= Hearing.DISTANCE_SQR)
                 .limit(MAX_NEARBY_PLAYERS)
                 .map(ServerPlayer::getPlainTextName)
                 .toList();

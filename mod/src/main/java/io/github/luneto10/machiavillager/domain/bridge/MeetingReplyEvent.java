@@ -1,6 +1,8 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
+import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
+import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.time.Instant;
 import java.util.List;
@@ -14,8 +16,8 @@ import java.util.Objects;
  * @param occurredAt when the mod saw the answer, in UTC
  * @param meetingId the meeting the question belongs to, echoed back by the backend
  * @param playerName the summoned player's name
- * @param phase the story phase on the wire
- * @param mood the mood on the wire
+ * @param phase the story phase
+ * @param mood his mood
  * @param affinity how much he likes the player, 0 to 100
  * @param independence how far he has broken away, 0 to 100
  * @param stance where the player stands on his plan before this answer
@@ -28,8 +30,8 @@ public record MeetingReplyEvent(
         Instant occurredAt,
         String meetingId,
         String playerName,
-        String phase,
-        String mood,
+        Phase phase,
+        Mood mood,
         int affinity,
         int independence,
         Stance stance,

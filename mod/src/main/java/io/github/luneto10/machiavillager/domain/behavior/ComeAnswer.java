@@ -8,24 +8,13 @@ import java.util.Objects;
  */
 public enum ComeAnswer {
     /** He goes: calm, and he cares about the player. */
-    COMES("comes"),
+    COMES,
     /** He stays: not calm, or he does not care enough about the player. */
-    REFUSES("refuses"),
+    REFUSES,
     /** He never crosses a portal for anyone, so another dimension is always a no. */
-    OTHER_DIMENSION("other_dimension"),
+    OTHER_DIMENSION,
     /** He would go, but he just went to this player; the per-player cooldown is still running. */
-    JUST_CAME("just_came");
-
-    private final String wire;
-
-    ComeAnswer(String wire) {
-        this.wire = wire;
-    }
-
-    /** The lowercase name used on the wire, such as other_dimension. */
-    public String wireName() {
-        return wire;
-    }
+    JUST_CAME;
 
     /**
      * The answer for this request. {@code caresAbout} comes from {@link Relationships#caresAbout};
@@ -42,15 +31,5 @@ public enum ComeAnswer {
             return REFUSES;
         }
         return cameRecently ? JUST_CAME : COMES;
-    }
-
-    /** Finds the answer with this wire name. Throws on an unknown name, so a bad value never passes quietly. */
-    public static ComeAnswer fromWire(String name) {
-        for (ComeAnswer value : values()) {
-            if (value.wire.equals(name)) {
-                return value;
-            }
-        }
-        throw new IllegalArgumentException("unknown come answer: " + name);
     }
 }

@@ -1,0 +1,348 @@
+package io.github.luneto10.machiavillager.bridge;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
+import io.github.luneto10.machiavillager.domain.Wire;
+import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
+import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
+import io.github.luneto10.machiavillager.domain.bridge.BridgeError;
+import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
+import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
+import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
+import io.github.luneto10.machiavillager.domain.bridge.Hello;
+import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
+import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
+import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
+import io.github.luneto10.machiavillager.domain.bridge.ProtocolRules;
+import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
+import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
+import io.github.luneto10.machiavillager.domain.bridge.Welcome;
+import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
+import java.lang.reflect.Type;
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * Writes the domain records as the JSON shapes the schema accepts. Always writes v and type; omits optional fields
+ * that are absent, never writes null. Key order is part of the wire format, so each writer adds keys in the order the
+ * contract examples show.
+ */
+final class MessageEncoder {
+    private static final String REQUEST_ID = "request_id";
+    private static final String CONVERSATION_ID = "conversation_id";
+    private static final String IN_REPLY_TO = "in_reply_to";
+    private static final String PROTOCOL = "protocol";
+    private static final String REASON = "reason";
+    private static final String LINES = "lines";
+    private static final String MEETING_ID = "meeting_id";
+    private static final String PLAYER_NAME = "player_name";
+    private static final String PHASE = "phase";
+    private static final String MOOD = "mood";
+    private static final String SCHEME = "scheme";
+    private static final String BAND = "band";
+
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    // Gson writes the string lists, in the order they are held.
+    private static final Type STRING_LIST = new TypeToken<List<String>>() {}.getType();
+
+    private MessageEncoder() {}
+
+    static String encode(BridgeMessage message) {
+        return GSON.toJson(toJson(message));
+    }
+
+    private static JsonObject toJson(BridgeMessage message) {
+        return switch (message) {
+            case Hello hello -> helloJson(hello);
+            case Welcome welcome -> welcomeJson(welcome);
+            case SpeakAction speak -> speakJson(speak);
+            case SuggestRelationshipAction suggest -> suggestRelationshipJson(suggest);
+            case DeliverLinesAction deliver -> deliverLinesJson(deliver);
+            case ComeToAction come -> comeToJson(come);
+            case ActionStatus status -> statusJson(status);
+            case PlayerChatEvent event -> playerChatJson(event);
+            case DevModelEvent event -> devModelJson(event);
+            case LinesNeededEvent event -> linesNeededJson(event);
+            case MeetingNeededEvent event -> meetingNeededJson(event);
+            case MeetingReplyEvent event -> meetingReplyJson(event);
+            case DeliverMeetingAction deliver -> deliverMeetingJson(deliver);
+            case DeliverMeetingReplyAction deliver -> deliverMeetingReplyJson(deliver);
+            case BridgeError error -> errorJson(error);
+        };
+    }
+
+    private static JsonObject helloJson(Hello hello) {
+        JsonObject json = envelope("hello");
+        json.addProperty("mod_version", hello.modVersion());
+        json.addProperty(PROTOCOL, ProtocolRules.PROTOCOL_VERSION);
+        return json;
+    }
+
+    // The models key is written only when there are models, so a welcome without them keeps its old shape.
+    private static JsonObject welcomeJson(Welcome welcome) {
+        JsonObject json = envelope("welcome");
+        json.addProperty(PROTOCOL, ProtocolRules.PROTOCOL_VERSION);
+        if (!welcome.models().isEmpty()) {
+            json.add("models", stringList(welcome.models()));
+        }
+        return json;
+    }
+
+    private static JsonObject speakJson(SpeakAction speak) {
+        JsonObject args = new JsonObject();
+        args.add(LINES, stringList(speak.lines()));
+        // Private speech carries its recipient; normal speech omits the key entirely, never writes null.
+        speak.to().ifPresent(player -> args.addProperty("to", player.toString()));
+        JsonObject json = actionEnvelope("speak", speak.requestId(), args, speak.timeoutMs());
+        speak.conversationId().ifPresent(id -> json.addProperty(CONVERSATION_ID, id));
+        // Only a reply names the event it answers; an unprompted speech omits the key.
+        speak.inReplyTo().ifPresent(id -> json.addProperty(IN_REPLY_TO, id));
+        // Dev-only fields: the model that wrote the lines and its latency. Absent ones are left out, never null.
+        speak.model().ifPresent(name -> json.addProperty("model", name));
+        speak.latencyMs().ifPresent(ms -> json.addProperty("latency_ms", ms));
+        return json;
+    }
+
+    // The suggestion carries the player and the signed delta; the reason is text the backend wrote, sent as is.
+    private static JsonObject suggestRelationshipJson(SuggestRelationshipAction suggest) {
+        JsonObject args = new JsonObject();
+        args.addProperty("player", suggest.player().toString());
+        args.addProperty("affinity_delta", suggest.affinityDelta());
+        args.addProperty(REASON, suggest.reason());
+        JsonObject json = actionEnvelope("suggest_relationship", suggest.requestId(), args, suggest.timeoutMs());
+        // Only a suggestion that answers a chat line names it; an unprompted one omits the key.
+        suggest.inReplyTo().ifPresent(id -> json.addProperty(IN_REPLY_TO, id));
+        return json;
+    }
+
+    // The deliver_lines action: the lines keep their order, and the envelope matches the other actions.
+    private static JsonObject deliverLinesJson(DeliverLinesAction deliver) {
+        JsonObject args = new JsonObject();
+        args.addProperty("kind", Wire.name(deliver.kind()));
+        args.addProperty(PHASE, Wire.name(deliver.phase()));
+        args.addProperty(MOOD, Wire.name(deliver.mood()));
+        // The band goes out only for the kinds that carry one; a null band is left out, never written.
+        addIfPresent(args, BAND, deliver.band());
+        args.add(LINES, stringList(deliver.lines()));
+        return actionEnvelope("deliver_lines", deliver.requestId(), args, deliver.timeoutMs());
+    }
+
+    private static JsonObject comeToJson(ComeToAction come) {
+        JsonObject args = new JsonObject();
+        args.addProperty("player", come.player().toString());
+        return actionEnvelope("come_to", come.requestId(), args, come.timeoutMs());
+    }
+
+    // The deliver_meeting action: the meeting it answers and its lines, in topic order.
+    private static JsonObject deliverMeetingJson(DeliverMeetingAction deliver) {
+        JsonObject args = new JsonObject();
+        args.addProperty(MEETING_ID, deliver.meetingId());
+        args.add(LINES, stringList(deliver.lines()));
+        return actionEnvelope("deliver_meeting", deliver.requestId(), args, deliver.timeoutMs());
+    }
+
+    // The deliver_meeting_reply action: the meeting, how the answer was read, and the line he says next.
+    private static JsonObject deliverMeetingReplyJson(DeliverMeetingReplyAction deliver) {
+        JsonObject args = new JsonObject();
+        args.addProperty(MEETING_ID, deliver.meetingId());
+        args.addProperty("answer", Wire.name(deliver.answer()));
+        args.addProperty("line", deliver.line());
+        return actionEnvelope("deliver_meeting_reply", deliver.requestId(), args, deliver.timeoutMs());
+    }
+
+    // The dev_model event: data.model only for a set, never an explicit null.
+    private static JsonObject devModelJson(DevModelEvent event) {
+        JsonObject data = new JsonObject();
+        data.addProperty("op", Wire.name(event.op()));
+        event.model().ifPresent(name -> data.addProperty("model", name));
+        return eventEnvelope("dev_model", event.eventId(), event.occurredAt(), data);
+    }
+
+    // The lines_needed event: kind, phase and mood sit under data, the same shape the dev_model event uses.
+    private static JsonObject linesNeededJson(LinesNeededEvent event) {
+        JsonObject data = new JsonObject();
+        data.addProperty("kind", Wire.name(event.kind()));
+        data.addProperty(PHASE, Wire.name(event.phase()));
+        data.addProperty(MOOD, Wire.name(event.mood()));
+        // Same rule as the action: the band key is written only when there is one.
+        addIfPresent(data, BAND, event.band());
+        return eventEnvelope("lines_needed", event.eventId(), event.occurredAt(), data);
+    }
+
+    // The meeting_needed event: the summons facts, the topics in order, and the village only when the talk names it.
+    private static JsonObject meetingNeededJson(MeetingNeededEvent event) {
+        JsonObject data = new JsonObject();
+        writeMeetingFacts(data, event.meetingId(), event.playerName(), event.phase(), event.mood(),
+                event.affinity(), event.independence(), event.stance());
+        // Topics go out lowercase, the spelling the schema's enum uses.
+        data.add("topics", stringList(event.topics().stream().map(Wire::name).toList()));
+        // Same rule as the band: the village key is written only when there is one, never as null.
+        if (event.village() != null) {
+            data.add("village", villageJson(event.village()));
+        }
+        // The scheme is written only when his plan exists, never as null.
+        addScheme(data, event.scheme());
+        return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
+    }
+
+    // The meeting_reply event: the player's answer with the facts of the meeting and the talk so far.
+    private static JsonObject meetingReplyJson(MeetingReplyEvent event) {
+        JsonObject data = new JsonObject();
+        writeMeetingFacts(data, event.meetingId(), event.playerName(), event.phase(), event.mood(),
+                event.affinity(), event.independence(), event.stance());
+        data.addProperty("text", event.text());
+        data.add("talk", stringList(event.talk()));
+        addScheme(data, event.scheme());
+        return eventEnvelope("meeting_reply", event.eventId(), event.occurredAt(), data);
+    }
+
+    // The facts both meeting events carry, in the order the examples show them.
+    private static void writeMeetingFacts(
+            JsonObject data,
+            String meetingId,
+            String playerName,
+            Phase phase,
+            Mood mood,
+            int affinity,
+            int independence,
+            Stance stance) {
+        data.addProperty(MEETING_ID, meetingId);
+        data.addProperty(PLAYER_NAME, playerName);
+        data.addProperty(PHASE, Wire.name(phase));
+        data.addProperty(MOOD, Wire.name(mood));
+        data.addProperty("affinity", affinity);
+        data.addProperty("independence", independence);
+        data.addProperty("stance", Wire.name(stance));
+    }
+
+    private static JsonObject villageJson(Plan.Target village) {
+        JsonObject json = new JsonObject();
+        json.addProperty("x", village.x());
+        json.addProperty("z", village.z());
+        return json;
+    }
+
+    private static JsonObject statusJson(ActionStatus status) {
+        return switch (status) {
+            case ActionStatus.Accepted accepted -> statusEnvelope("accepted", accepted.requestId());
+            case ActionStatus.Running running -> statusEnvelope("running", running.requestId());
+            case ActionStatus.Succeeded succeeded -> statusEnvelope("succeeded", succeeded.requestId());
+            case ActionStatus.Failed failed -> withReason("failed", failed.requestId(), failed.reason());
+            case ActionStatus.Rejected rejected -> withReason("rejected", rejected.requestId(), rejected.reason());
+            case ActionStatus.Interrupted interrupted -> {
+                JsonObject json = statusEnvelope("interrupted", interrupted.requestId());
+                json.addProperty("spoken", interrupted.spoken());
+                json.addProperty("of", interrupted.of());
+                yield json;
+            }
+        };
+    }
+
+    private static JsonObject statusEnvelope(String status, String requestId) {
+        JsonObject json = envelope("action_status");
+        json.addProperty(REQUEST_ID, requestId);
+        json.addProperty("status", status);
+        return json;
+    }
+
+    private static JsonObject withReason(String status, String requestId, String reason) {
+        JsonObject json = statusEnvelope(status, requestId);
+        json.addProperty(REASON, reason);
+        return json;
+    }
+
+    private static JsonObject playerChatJson(PlayerChatEvent event) {
+        JsonObject data = new JsonObject();
+        data.addProperty("player_uuid", event.playerUuid().toString());
+        data.addProperty(PLAYER_NAME, event.playerName());
+        data.addProperty("text", event.text());
+        data.addProperty("addressed", Wire.name(event.addressed()));
+        // His state is optional: a player_chat sent without it omits the key entirely.
+        event.npc().ifPresent(npc -> data.add("npc", npcJson(npc)));
+        // The stance is written only when it is known: an unknown one is left out, never null.
+        event.stance().ifPresent(stance -> data.addProperty("stance", Wire.name(stance)));
+        // The scheme is written only when his plan exists, never as null.
+        addScheme(data, event.scheme().orElse(null));
+        JsonObject json = eventEnvelope("player_chat", event.eventId(), event.occurredAt(), data);
+        event.conversationId().ifPresent(id -> json.addProperty(CONVERSATION_ID, id));
+        return json;
+    }
+
+    // Phase and mood go out lowercase, the spelling the schema's enums use.
+    private static JsonObject npcJson(NpcSnapshot npc) {
+        JsonObject json = new JsonObject();
+        json.addProperty(PHASE, Wire.name(npc.phase()));
+        json.addProperty(MOOD, Wire.name(npc.mood()));
+        json.addProperty("affinity", npc.affinity());
+        json.addProperty("independence", npc.independence());
+        json.add("nearby_players", stringList(npc.nearbyPlayers()));
+        json.addProperty("dimension", npc.dimension());
+        json.addProperty("x", npc.x());
+        json.addProperty("y", npc.y());
+        json.addProperty("z", npc.z());
+        json.addProperty("if_asked_to_come", Wire.name(npc.ifAskedToCome()));
+        return json;
+    }
+
+    private static JsonObject errorJson(BridgeError error) {
+        JsonObject json = envelope("error");
+        json.addProperty("code", Wire.name(error.code()));
+        json.addProperty("detail", error.detail());
+        return json;
+    }
+
+    private static JsonObject envelope(String type) {
+        JsonObject json = new JsonObject();
+        json.addProperty("v", ProtocolRules.PROTOCOL_VERSION);
+        json.addProperty("type", type);
+        return json;
+    }
+
+    // The header every action shares: id, action name, args and timeout, in that order.
+    private static JsonObject actionEnvelope(String action, String requestId, JsonObject args, int timeoutMs) {
+        JsonObject json = envelope("action");
+        json.addProperty(REQUEST_ID, requestId);
+        json.addProperty("action", action);
+        json.add("args", args);
+        json.addProperty("timeout_ms", timeoutMs);
+        return json;
+    }
+
+    // The header every event shares: id, event name, time and data. Instant.toString is ISO-8601 in UTC, which is
+    // the date-time format the contract requires.
+    private static JsonObject eventEnvelope(String event, String eventId, Instant occurredAt, JsonObject data) {
+        JsonObject json = envelope("event");
+        json.addProperty("event_id", eventId);
+        json.addProperty("event", event);
+        json.addProperty("occurred_at", occurredAt.toString());
+        json.add("data", data);
+        return json;
+    }
+
+    private static void addScheme(JsonObject data, Scheme scheme) {
+        if (scheme != null) {
+            data.addProperty(SCHEME, Wire.name(scheme));
+        }
+    }
+
+    private static void addIfPresent(JsonObject json, String key, String value) {
+        if (value != null) {
+            json.addProperty(key, value);
+        }
+    }
+
+    private static JsonElement stringList(List<String> values) {
+        return GSON.toJsonTree(values, STRING_LIST);
+    }
+}

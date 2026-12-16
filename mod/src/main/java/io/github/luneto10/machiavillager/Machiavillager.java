@@ -20,7 +20,7 @@ public class Machiavillager implements ModInitializer {
 	public void onInitialize() {
 		LOGGER.info("Machiavillager is plotting. Emerald prices will never recover.");
 		ModEntities.register(); // first: commands below use the entity type
-		        		ServerLifecycleLog.register();
+		ServerLifecycleLog.register();
         BridgeLifecycle.register(); // starts the backend link with the server; off without a token
         NpcRespawn.register(); // death is not a reset: the due respawn is checked every second, bridge or not
         Notices.register(); // payload types must exist on both ends before any player joins

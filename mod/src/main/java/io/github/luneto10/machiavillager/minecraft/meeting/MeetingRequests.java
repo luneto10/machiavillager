@@ -1,0 +1,103 @@
+package io.github.luneto10.machiavillager.minecraft.meeting;
+
+import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.bridge.EventIds;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
+import io.github.luneto10.machiavillager.domain.meeting.Briefing;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingTalk;
+import io.github.luneto10.machiavillager.domain.meeting.Topic;
+import io.github.luneto10.machiavillager.domain.story.Plan;
+import io.github.luneto10.machiavillager.domain.story.PlanRules;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
+import io.github.luneto10.machiavillager.minecraft.story.StoryData;
+import io.github.luneto10.machiavillager.minecraft.world.VillageFinder;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * Builds what a meeting tells the backend, from the saved story. Both events carry the same facts about him and
+ * the player, so they are read in one place. Server thread only.
+ */
+final class MeetingRequests {
+    private MeetingRequests() {}
+
+    /** The village he talks about: the plan's target first, so a restart keeps it; the last one found otherwise. */
+    static Optional<Plan.Target> talkedVillage(StoryData data, VillageFinder villages) {
+        return data.plan()
+                .flatMap(Plan::target)
+                .or(() -> villages.lastKnown().map(at -> new Plan.Target(at.getX(), at.getZ())));
+    }
+
+    /** The facts the domain reads to pick which topics come up. */
+    static Briefing briefing(StoryData data, UUID target, boolean villageKnown) {
+        return new Briefing(
+                data.progress().phase(),
+                villageKnown,
+                data.relationships().affinityOf(target),
+                data.relationships().independence(),
+                data.stanceOf(target),
+                planReady(data));
+    }
+
+    /** The request for the whole talk, asked once at the warning. */
+    static MeetingNeededEvent needed(
+            String meetingId,
+            Mood mood,
+            ServerPlayer player,
+            UUID target,
+            StoryData data,
+            List<Topic> agenda,
+            Optional<Plan.Target> village) {
+        return new MeetingNeededEvent(
+                EventIds.newEventId(),
+                Instant.now(),
+                meetingId,
+                player.getPlainTextName(),
+                data.progress().phase(),
+                mood,
+                data.relationships().affinityOf(target),
+                data.relationships().independence(),
+                data.stanceOf(target),
+                agenda,
+                village.orElse(null),
+                planScheme(data));
+    }
+
+    /** The request for the line that answers what the player said; {@code spoken} is what he already said. */
+    static MeetingReplyEvent reply(
+            String meetingId,
+            Mood mood,
+            ServerPlayer player,
+            UUID target,
+            StoryData data,
+            String playerText,
+            List<String> spoken) {
+        return new MeetingReplyEvent(
+                EventIds.newEventId(),
+                Instant.now(),
+                meetingId,
+                player.getPlainTextName(),
+                data.progress().phase(),
+                mood,
+                data.relationships().affinityOf(target),
+                data.relationships().independence(),
+                data.stanceOf(target),
+                playerText,
+                MeetingTalk.fit(spoken),
+                planScheme(data));
+    }
+
+    // The question needs his plan with a target: only then the closing question is in the agenda.
+    private static boolean planReady(StoryData data) {
+        return data.plan().filter(PlanRules::hasTarget).isPresent();
+    }
+
+    // The scheme goes out only once his plan exists; without one the key is left out, never sent as null.
+    private static Scheme planScheme(StoryData data) {
+        return data.plan().map(Plan::scheme).orElse(null);
+    }
+}

@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.bridge;
 
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
 import io.github.luneto10.machiavillager.domain.bridge.Backoff;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeConfig;
@@ -119,6 +120,15 @@ public final class BridgeClient {
         }
     }
 
+    /** Like {@link #send}, but only while the link is up. True when the message was queued, false when it was not. */
+    public boolean trySend(BridgeMessage message) {
+        if (state != BridgeState.CONNECTED) {
+            return false;
+        }
+        send(message);
+        return true;
+    }
+
     /**
      * Closes the link and stops the bridge thread. Call once at shutdown. Waits at most {@link #CLOSE_WAIT}
      * for the close frame, so the game thread is never held longer than that.
@@ -232,7 +242,7 @@ public final class BridgeClient {
         if (message instanceof Welcome welcome) {
             onWelcome(from, welcome.models());
         } else if (message instanceof BridgeError error) {
-            LOGGER.warn("Bridge: backend reported {}: {}", error.code().wireName(), error.detail());
+            LOGGER.warn("Bridge: backend reported {}: {}", Wire.name(error.code()), error.detail());
         } else {
             gameThread.execute(() -> onMessage.accept(message));
         }

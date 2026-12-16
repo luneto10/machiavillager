@@ -31,6 +31,7 @@ import io.github.luneto10.machiavillager.minecraft.bridge.RelationshipNudger;
 import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
 import java.util.Optional;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
@@ -49,24 +50,39 @@ import net.minecraft.server.level.ServerPlayer;
 public final class BridgeLifecycle {
     private static final String UNKNOWN_VERSION = "unknown";
 
-    // Set while a server runs; null otherwise, and when the settings were invalid.
-    private static volatile BridgeClient client;
-    // Runs the actions the backend asks for; set together with the client, null when the bridge is off.
-    private static volatile ActionExecutor executor;
-    // Read once at server start: when true, only lines that name him are forwarded to the backend.
-    private static volatile boolean requireName;
-    // Limits overheard lines per player; set with the client, null when the bridge is off.
-    private static volatile NearChatCooldown nearCooldown;
-    // The model label of the last reply, for the dev boss bar; a fresh one per start, null when the bridge is off.
-    private static volatile ModelLine modelLine;
-    // Applies suggested affinity changes; fresh per start, null when the bridge is off.
-    private static volatile RelationshipNudger nudger;
-    // The spoken lines; fresh per start and present whenever a server runs, even with the bridge off.
-    private static volatile NpcLines npcLines;
-    // The whole talks of summoned meetings; fresh per start, null when no server runs or the bridge is off.
-    private static volatile MeetingScripts scripts;
-    // The one reply a meeting may await; fresh per start, null when no server runs or the bridge is off.
-    private static volatile MeetingReplies replies;
+    /**
+     * Everything one server run owns, built whole and published as one value, so a reader never sees a half-built set.
+     * Only {@code lines} is present whenever a server runs; the rest is null when the bridge is off.
+     *
+     * @param lines the spoken lines; present even with the bridge off, they come from the fallbacks then
+     * @param client the running client, null when the bridge is off or its settings were invalid
+     * @param executor runs the actions the backend asks for
+     * @param requireName read once at server start: when true, only lines that name him are forwarded
+     * @param nearCooldown limits overheard lines per player
+     * @param modelLine the model label of the last reply, for the dev boss bar
+     * @param nudger applies suggested affinity changes
+     * @param scripts the whole talks of summoned meetings
+     * @param replies the one reply a meeting may await
+     */
+    private record Session(
+            NpcLines lines,
+            BridgeClient client,
+            ActionExecutor executor,
+            boolean requireName,
+            NearChatCooldown nearCooldown,
+            ModelLine modelLine,
+            RelationshipNudger nudger,
+            MeetingScripts scripts,
+            MeetingReplies replies) {
+
+        // Lines still work without the bridge: they come from the fallbacks, and nothing is asked.
+        static Session bridgeOff(NpcLines lines) {
+            return new Session(lines, null, null, false, null, null, null, null, null);
+        }
+    }
+
+    // Set while a server runs; null otherwise. Replaced as a whole, never field by field.
+    private static volatile Session activeSession;
 
     private BridgeLifecycle() {}
 
@@ -83,27 +99,27 @@ public final class BridgeLifecycle {
 
     /** The running client, or empty when no server is running or the bridge settings were invalid. */
     public static Optional<BridgeClient> current() {
-        return Optional.ofNullable(client);
+        return field(Session::client);
     }
 
     /** The nudger of the running server, or empty when the bridge is off. Dev command and executor share it. */
     public static Optional<RelationshipNudger> nudger() {
-        return Optional.ofNullable(nudger);
+        return field(Session::nudger);
     }
 
     /** The spoken lines of the running server, or empty when no server is running. Works with the bridge off. */
     public static Optional<NpcLines> lines() {
-        return Optional.ofNullable(npcLines);
+        return field(Session::lines);
     }
 
     /** The whole talks of the running server's meetings, or empty when the bridge is off. */
     public static Optional<MeetingScripts> meetingScripts() {
-        return Optional.ofNullable(scripts);
+        return field(Session::scripts);
     }
 
     /** The reply slot of the running server, or empty when the bridge is off. */
     public static Optional<MeetingReplies> meetingReplies() {
-        return Optional.ofNullable(replies);
+        return field(Session::replies);
     }
 
     /**
@@ -111,30 +127,28 @@ public final class BridgeLifecycle {
      * meeting goes on without a reply.
      */
     public static boolean requestMeetingReply(MeetingReplyEvent event) {
-        BridgeClient running = client;
-        MeetingReplies slot = replies;
-        if (running == null || slot == null) {
+        Session session = activeSession;
+        if (session == null || session.client() == null) {
             return false;
         }
         // Expected first, so a reply that comes back at once is not refused.
-        slot.expect(event.meetingId());
-        if (sendIfConnected(running, event)) {
+        session.replies().expect(event.meetingId());
+        if (session.client().trySend(event)) {
             return true;
         }
-        slot.cancel(event.meetingId());
+        session.replies().cancel(event.meetingId());
         return false;
     }
 
     /** Asks the backend for the whole talk of one meeting. False when the link is down, so the meeting keeps its fallback. */
     public static boolean requestMeeting(MeetingNeededEvent event) {
-        BridgeClient running = client;
-        return running != null && sendIfConnected(running, event);
+        Session session = activeSession;
+        return session != null && session.client() != null && session.client().trySend(event);
     }
 
     /** Dev: the model label the boss bar shows. Back to "no reply yet" when the bridge is off or restarted. */
     public static String aiLineText() {
-        ModelLine line = modelLine;
-        return line == null ? ModelLabel.NO_REPLY_YET : line.text();
+        return field(Session::modelLine).map(ModelLine::text).orElse(ModelLabel.NO_REPLY_YET);
     }
 
     private static void start(MinecraftServer server) {
@@ -144,88 +158,66 @@ public final class BridgeLifecycle {
         } catch (IllegalArgumentException invalid) {
             // Logged, not thrown: a bad bridge setting must never stop the server from starting.
             Machiavillager.LOGGER.error("Bridge off: invalid bridge settings ({})", invalid.getMessage());
-            // Lines still work without the bridge: they come from the fallbacks, and nothing is asked.
-            npcLines = new NpcLines(server, () -> false, event -> false);
+            activeSession = Session.bridgeOff(new NpcLines(server, () -> false, event -> false));
             return;
         }
         BridgeClient started = new BridgeClient(config, modVersion(), server, BridgeLifecycle::onMessage);
-        // Read with the other bridge settings, so a restart picks up a changed variable.
-        requireName = ChatAddressing.requireName(System.getenv());
-        // Built per start too, so a restart starts with no recorded waits and picks up a changed value.
-        nearCooldown = new NearChatCooldown(NearChatCooldown.cooldownTicks(System.getenv()));
         // Fresh per start, so a restart shows "no reply yet" again until the next reply.
         ModelLine line = new ModelLine();
-        modelLine = line;
         // Built per start too, so a restart starts with no recorded nudges and the same limits.
         RelationshipNudger nudges = new RelationshipNudger(server);
-        nudger = nudges;
-        // The executor is in place before the socket starts, so the first action finds it.
-        // Built once the client exists, so requests go out through it; they are dropped unless the link is up.
-        NpcLines lines = new NpcLines(
-                server,
-                () -> started.state() == BridgeState.CONNECTED,
-                event -> sendIfConnected(started, event));
-        npcLines = lines;
+        // Requests go out through the client; they are dropped unless the link is up.
+        NpcLines lines = new NpcLines(server, () -> started.state() == BridgeState.CONNECTED, started::trySend);
         // Fresh per start, so a restart forgets the talks still waiting from the last run.
         MeetingScripts talks = new MeetingScripts();
-        scripts = talks;
         // Fresh per start too, so a restart forgets a reply it was still waiting for.
         MeetingReplies slot = new MeetingReplies();
-        replies = slot;
-        executor = new ActionExecutor(
+        ActionExecutor actions = new ActionExecutor(
                 server, started, SpeechRules.unpromptedCooldown(System.getenv()), line, nudges, lines, talks, slot);
-        client = started;
+        // Read with the other bridge settings, so a restart picks up a changed variable.
+        boolean requireName = ChatAddressing.requireName(System.getenv());
+        // Built per start too, so a restart starts with no recorded waits and picks up a changed value.
+        NearChatCooldown nearCooldown = new NearChatCooldown(NearChatCooldown.cooldownTicks(System.getenv()));
+        // The session is published whole and before the socket starts, so the first action finds everything.
+        activeSession = new Session(lines, started, actions, requireName, nearCooldown, line, nudges, talks, slot);
         started.start();
     }
 
     private static void stop(MinecraftServer server) {
-        BridgeClient running = client;
-        client = null;
-        executor = null;
-        nudger = null;
-        npcLines = null;
-        scripts = null;
-        replies = null;
-        nearCooldown = null;
-        modelLine = null;
-        if (running != null) {
-            running.stop();
+        Session ending = activeSession;
+        activeSession = null;
+        // A meeting window left open would answer in the next world; closing is idempotent.
+        MeetingAnswers.close();
+        if (ending != null && ending.client() != null) {
+            ending.client().stop();
         }
     }
 
     // Game thread. Speak, relationship suggestions and delivered lines are executed; any other message is only logged.
     private static void onMessage(BridgeMessage message) {
-        ActionExecutor actions = executor;
-        if (message instanceof SpeakAction speak && actions != null) {
-            actions.speak(speak);
+        ActionExecutor actions = executor();
+        if (actions == null) {
+            logReceived(message);
             return;
         }
-        if (message instanceof SuggestRelationshipAction suggest && actions != null) {
-            actions.suggestRelationship(suggest);
-            return;
+        switch (message) {
+            case SpeakAction speak -> actions.speak(speak);
+            case SuggestRelationshipAction suggest -> actions.suggestRelationship(suggest);
+            case DeliverLinesAction deliver -> actions.deliverLines(deliver);
+            case DeliverMeetingAction meeting -> actions.deliverMeeting(meeting);
+            case DeliverMeetingReplyAction reply -> actions.deliverMeetingReply(reply);
+            case ComeToAction come -> actions.comeTo(come);
+            default -> logReceived(message);
         }
-        if (message instanceof DeliverLinesAction deliver && actions != null) {
-            actions.deliverLines(deliver);
-            return;
-        }
-        if (message instanceof DeliverMeetingAction meeting && actions != null) {
-            actions.deliverMeeting(meeting);
-            return;
-        }
-        if (message instanceof DeliverMeetingReplyAction reply && actions != null) {
-            actions.deliverMeetingReply(reply);
-            return;
-        }
-        if (message instanceof ComeToAction come && actions != null) {
-            actions.comeTo(come);
-            return;
-        }
+    }
+
+    private static void logReceived(BridgeMessage message) {
         Machiavillager.LOGGER.info("Bridge received {}", message.getClass().getSimpleName());
     }
 
     // Game thread, every server tick: advances the speech in progress.
     private static void tickActions(MinecraftServer server) {
-        ActionExecutor actions = executor;
+        ActionExecutor actions = executor();
         if (actions != null) {
             actions.tick();
         }
@@ -268,7 +260,7 @@ public final class BridgeLifecycle {
         }
         Component name = ModEntities.MACHIAVILLAGER.getDescription();
         NpcSpeech.echoPrivate(sender, name, text);
-        BridgeClient running = client;
+        BridgeClient running = current().orElse(null);
         if (running == null) {
             return;
         }
@@ -288,7 +280,7 @@ public final class BridgeLifecycle {
     // Normal chat only: commands such as /say and /me also fire this event, and they must never interrupt him.
     // The chat handler may finish on a filter thread, so the check is posted back to the server thread.
     private static void onChat(PlayerChatMessage message, ServerPlayer sender, ChatType.Bound bound) {
-        ActionExecutor actions = executor;
+        ActionExecutor actions = executor();
         if (actions == null || !bound.chatType().is(ChatType.CHAT)) {
             return;
         }
@@ -301,11 +293,12 @@ public final class BridgeLifecycle {
 
     // Server thread. A line goes to the backend if the bridge is running, he can hear it, and the addressing rule allows it.
     private static void reportChat(ServerPlayer sender, String text) {
-        BridgeClient running = client;
-        if (running == null) {
+        // One read, so the client, the cooldown and the addressing rule all come from the same session.
+        Session session = activeSession;
+        if (session == null || session.client() == null) {
             return;
         }
-        Optional<Addressed> addressed = ChatAddressing.decide(text, requireName);
+        Optional<Addressed> addressed = ChatAddressing.decide(text, session.requireName());
         if (addressed.isEmpty()) {
             return;
         }
@@ -315,12 +308,12 @@ public final class BridgeLifecycle {
         PlayerChatReporter.build(sender.level().getServer(), sender, text, reason, justCame).ifPresent(event -> {
             // Overheard lines wait out the per-player cooldown; a line that names him always passes.
             boolean limited = reason == Addressed.NEAR;
-            if (limited && !nearCooldown.tryAcquire(sender.getUUID(), sender.level().getGameTime())) {
+            if (limited && !session.nearCooldown().tryAcquire(sender.getUUID(), sender.level().getGameTime())) {
                 // Logged without the text, so a quiet player's blocked lines still leave a trace.
                 Machiavillager.LOGGER.info("player_chat skipped: near cooldown");
                 return;
             }
-            running.send(event);
+            session.client().send(event);
             // Logged by id only: the chat text never reaches the log.
             Machiavillager.LOGGER.info("player_chat sent event_id={}", event.eventId());
         });
@@ -328,17 +321,18 @@ public final class BridgeLifecycle {
 
     // Server thread. Whether he went to this player within the come cooldown; false while the bridge is off.
     private static boolean cameRecently(ServerPlayer sender) {
-        ActionExecutor actions = executor;
+        ActionExecutor actions = executor();
         return actions != null && actions.cameRecently(sender.getUUID());
     }
 
-    // Server thread. True when the event was queued: the link was up when it was checked.
-    private static boolean sendIfConnected(BridgeClient bridge, BridgeMessage event) {
-        if (bridge.state() != BridgeState.CONNECTED) {
-            return false;
-        }
-        bridge.send(event);
-        return true;
+    private static ActionExecutor executor() {
+        return field(Session::executor).orElse(null);
+    }
+
+    // One field of the current session, or empty when no server runs or the field is off.
+    private static <T> Optional<T> field(Function<Session, T> read) {
+        Session session = activeSession;
+        return session == null ? Optional.empty() : Optional.ofNullable(read.apply(session));
     }
 
     private static String modVersion() {

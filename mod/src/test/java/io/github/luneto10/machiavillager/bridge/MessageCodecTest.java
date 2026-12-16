@@ -18,7 +18,6 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
-import io.github.luneto10.machiavillager.domain.bridge.MeetingVillage;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
@@ -28,8 +27,10 @@ import io.github.luneto10.machiavillager.domain.bridge.Welcome;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
+import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.time.Instant;
 import java.util.List;
@@ -221,7 +222,7 @@ class MessageCodecTest {
     void decode_readsDeliverLinesExample() {
         DeliverLinesAction deliver = (DeliverLinesAction) MessageCodec.decode(DELIVER_LINES);
 
-        assertEquals("hint", deliver.kind());
+        assertEquals(LineKind.HINT, deliver.kind());
         assertEquals(3, deliver.lines().size());
         assertEquals(30000, deliver.timeoutMs());
     }
@@ -254,14 +255,14 @@ class MessageCodecTest {
     void decode_readsLinesNeededEvent() {
         LinesNeededEvent event = (LinesNeededEvent) MessageCodec.decode(LINES_NEEDED);
 
-        assertEquals("hint", event.kind());
-        assertEquals("bored", event.mood());
+        assertEquals(LineKind.HINT, event.kind());
+        assertEquals(Mood.BORED, event.mood());
     }
 
     @Test
     void encode_writesLinesNeededInTheExampleShape() {
         LinesNeededEvent event = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                "hint", "seeds", "bored", null);
+                LineKind.HINT, Phase.SEEDS, Mood.BORED, null);
 
         assertEquals(JsonParser.parseString(LINES_NEEDED), JsonParser.parseString(MessageCodec.encode(event)));
     }
@@ -286,7 +287,7 @@ class MessageCodecTest {
     @Test
     void encode_writesBandOnLinesNeededWhenThereIsOne() {
         LinesNeededEvent event = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                "hurt", "seeds", "irritated", "despised");
+                LineKind.HURT, Phase.SEEDS, Mood.IRRITATED, "despised");
 
         assertEquals(JsonParser.parseString(BANDED_LINES_NEEDED), JsonParser.parseString(MessageCodec.encode(event)));
     }
@@ -294,7 +295,7 @@ class MessageCodecTest {
     @Test
     void encode_omitsBandOnLinesNeededWhenThereIsNone() {
         LinesNeededEvent event = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                "hint", "seeds", "bored", null);
+                LineKind.HINT, Phase.SEEDS, Mood.BORED, null);
 
         assertFalse(MessageCodec.encode(event).contains("band"));
     }
@@ -382,7 +383,7 @@ class MessageCodecTest {
     void decode_readsMeetingNeededWithItsVillage() {
         MeetingNeededEvent event = (MeetingNeededEvent) MessageCodec.decode(MEETING_NEEDED);
 
-        assertEquals(new MeetingVillage(120, -340), event.village());
+        assertEquals(new Plan.Target(120, -340), event.village());
         assertEquals(6, event.topics().size());
     }
 
@@ -395,7 +396,7 @@ class MessageCodecTest {
     @Test
     void encode_omitsVillageWhenTheTalkDoesNotNameIt() {
         MeetingNeededEvent event = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                "meet_01HZX8K2M9", "Ana", "partner", "irritated", 12, 75, Stance.UNDECIDED,
+                "meet_01HZX8K2M9", "Ana", Phase.PARTNER, Mood.IRRITATED, 12, 75, Stance.UNDECIDED,
                 List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING), null, null);
 
         assertFalse(MessageCodec.encode(event).contains("village"));

@@ -61,28 +61,28 @@ public class MachiavillagerEntity extends PathfinderMob {
         // invoked later, at tick time, when brain exists, so this is safe.
         goalSelector.addGoal(1, new MeetingGoal(this, this::brainMeetingPartner));
         goalSelector.addGoal(2, new FollowPlayerGoal(
-                this, FOLLOW_SPEED, this::brainFollowTarget, this::brainMayCatchUp, this::brainCatchUpLine));
+                this, FOLLOW_SPEED, this::brainFollowTarget, this::brainTryStartCatchUp, this::brainCatchUpLine));
         goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, STROLL_SPEED));
         goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, LOOK_DISTANCE));
-        goalSelector.addGoal(5, new RandomLookAroundGoal(this));    }
+        goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+    }
 
     private Player brainFollowTarget() {
         return level() instanceof ServerLevel serverLevel ? brain.followTarget(serverLevel) : null;
     }
 
     private Player brainMeetingPartner() {
-        return level() instanceof ServerLevel serverLevel && brain != null ? brain.meetingPartner(serverLevel) : null;
+        return level() instanceof ServerLevel serverLevel ? brain.meetingPartner(serverLevel) : null;
     }
 
-    private boolean brainMayCatchUp(PathfinderMob mob, Player player) {
-        return brain != null && brain.mayCatchUpTo(player, mob);
+    // Starts the catch-up cooldown when it answers true, so the goal asks only when it is about to teleport.
+    private boolean brainTryStartCatchUp(PathfinderMob mob, Player player) {
+        return brain.tryStartCatchUp(player, mob);
     }
 
     // Empty while the pool is not ready; the goal then uses its hand-written line.
     private Optional<String> brainCatchUpLine(Player player) {
-        return level() instanceof ServerLevel serverLevel && brain != null
-                ? brain.catchUpLine(serverLevel, player)
-                : Optional.empty();
+        return level() instanceof ServerLevel serverLevel ? brain.catchUpLine(serverLevel, player) : Optional.empty();
     }
 
     /** True while a bridge speech is running. The brain makes no decision meanwhile. Server thread only. */
@@ -119,12 +119,12 @@ public class MachiavillagerEntity extends PathfinderMob {
         }
     }
 
-    /** Dev: changes his mood now. */
     /** His current mood, read for the bridge's player_chat snapshot. Server thread only. */
     public Mood mood() {
         return brain.mood();
     }
 
+    /** Dev: changes his mood now. */
     public void setMood(Mood mood) {
         brain.setMood(mood);
     }
@@ -152,7 +152,8 @@ public class MachiavillagerEntity extends PathfinderMob {
         if (level() instanceof ServerLevel serverLevel) {
             brain.abortMeeting(serverLevel);
         }
-        brain.onRemoved();    }
+        brain.onRemoved();
+    }
 
     // A player's hit is what makes him trust people less. Super decides whether the hit landed.
     @Override

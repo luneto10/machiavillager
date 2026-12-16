@@ -1,9 +1,8 @@
 package io.github.luneto10.machiavillager.domain.lines;
 
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.story.Phase;
-import java.util.Arrays;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -28,7 +27,7 @@ public record LineKey(LineKind kind, Phase phase, Mood mood, AffinityBand band) 
 
     /** The saved form: kind, phase and mood in lowercase, then the band when there is one, joined by colons. */
     public String id() {
-        String base = kind.wire() + SEPARATOR + lower(phase.name()) + SEPARATOR + lower(mood.name());
+        String base = Wire.name(kind) + SEPARATOR + Wire.name(phase) + SEPARATOR + Wire.name(mood);
         return band == AffinityBand.NONE ? base : base + SEPARATOR + band.wire().orElseThrow();
     }
 
@@ -47,9 +46,9 @@ public record LineKey(LineKind kind, Phase phase, Mood mood, AffinityBand band) 
             return Optional.empty();
         }
 
-        Optional<LineKind> kind = LineKind.fromWire(parts[0]);
-        Optional<Phase> phase = byLowerName(Phase.values(), parts[1]);
-        Optional<Mood> mood = byLowerName(Mood.values(), parts[2]);
+        Optional<LineKind> kind = Wire.parse(LineKind.class, parts[0]);
+        Optional<Phase> phase = Wire.parse(Phase.class, parts[1]);
+        Optional<Mood> mood = Wire.parse(Mood.class, parts[2]);
         // Only a four-part id names a band; a three-part id is the key without one.
         Optional<AffinityBand> band = parts.length == BANDED_PARTS
                 ? AffinityBand.fromWire(parts[3])
@@ -58,15 +57,5 @@ public record LineKey(LineKind kind, Phase phase, Mood mood, AffinityBand band) 
             return Optional.empty();
         }
         return Optional.of(new LineKey(kind.get(), phase.get(), mood.get(), band.get()));
-    }
-
-    private static <E extends Enum<E>> Optional<E> byLowerName(E[] constants, String wanted) {
-        return Arrays.stream(constants)
-                .filter(constant -> lower(constant.name()).equals(wanted))
-                .findFirst();
-    }
-
-    private static String lower(String name) {
-        return name.toLowerCase(Locale.ROOT);
     }
 }

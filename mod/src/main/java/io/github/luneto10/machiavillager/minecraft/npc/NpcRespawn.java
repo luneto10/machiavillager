@@ -9,6 +9,9 @@ import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -138,12 +141,12 @@ public final class NpcRespawn {
     }
 
     private static Optional<ServerLevel> levelFor(MinecraftServer server, String dimension) {
-        for (ServerLevel level : server.getAllLevels()) {
-            if (dimensionId(level).equals(dimension)) {
-                return Optional.of(level);
-            }
+        // A saved name that does not parse, or a dimension that is not loaded, gives no level, as before.
+        Identifier id = Identifier.tryParse(dimension);
+        if (id == null) {
+            return Optional.empty();
         }
-        return Optional.empty();
+        return Optional.ofNullable(server.getLevel(ResourceKey.create(Registries.DIMENSION, id)));
     }
 
     private static String dimensionId(Level level) {

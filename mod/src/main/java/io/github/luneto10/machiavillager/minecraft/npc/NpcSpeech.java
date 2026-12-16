@@ -5,6 +5,7 @@ import io.github.luneto10.machiavillager.minecraft.speech.NpcChatPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -14,9 +15,6 @@ import net.minecraft.world.entity.Entity;
  * should hear it: players with the mod get it as a payload the client draws as chat, the rest get a system message.
  */
 public final class NpcSpeech {
-    private static final double HEARING_RADIUS_SQR = Hearing.DISTANCE * Hearing.DISTANCE;
-    private static final double WHISPER_RADIUS_SQR = Hearing.WHISPER_DISTANCE * Hearing.WHISPER_DISTANCE;
-
     // The emote form reads as something he does, not something he says to you.
     private static final String MUTTER_OPEN = "* ";
     private static final String MUTTER_VERB = " mutters: ";
@@ -32,17 +30,16 @@ public final class NpcSpeech {
     /** Server side only. Shows "<Name> text" to every player within hearing range, like player chat. */
     public static void say(Entity speaker, String text) {
         Component line = Component.translatable(CHAT_KEY, speaker.getDisplayName(), text);
-        sendWithin(speaker, HEARING_RADIUS_SQR, line);
+        sendWithin(speaker, Hearing.DISTANCE_SQR, line);
     }
 
     /** Server side only. Shows "* Name mutters: text" in gray italic only to players very close to him. */
     public static void whisper(Entity speaker, String text) {
-        Component muttered = Component.empty()
+        MutableComponent muttered = Component.empty()
                 .append(MUTTER_OPEN)
                 .append(speaker.getDisplayName())
-                .append(MUTTER_VERB + text)
-                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
-        sendWithin(speaker, WHISPER_RADIUS_SQR, muttered);
+                .append(MUTTER_VERB + text);
+        sendWithin(speaker, Hearing.WHISPER_DISTANCE_SQR, grayItalic(muttered));
     }
 
     /**
@@ -50,9 +47,7 @@ public final class NpcSpeech {
      * voice.
      */
     public static void tellPrivately(Entity speaker, ServerPlayer player, String text) {
-        Component whisper = Component.translatable(PRIVATE_KEY, speaker.getDisplayName(), text)
-                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
-        send(player, whisper);
+        send(player, grayItalic(Component.translatable(PRIVATE_KEY, speaker.getDisplayName(), text)));
     }
 
     /**
@@ -60,13 +55,17 @@ public final class NpcSpeech {
      * the same look as his private reply. Takes his name, not the entity, because he may not be loaded.
      */
     public static void echoPrivate(ServerPlayer sender, Component npcName, String text) {
-        send(sender, Component.translatable(ECHO_KEY, npcName, text)
-                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        send(sender, grayItalic(Component.translatable(ECHO_KEY, npcName, text)));
     }
 
     /** Server side only. A gray italic notice for one player, such as "Machiavillager is out of reach". */
     public static void notice(ServerPlayer player, Component line) {
-        send(player, line.copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        send(player, grayItalic(line.copy()));
+    }
+
+    // The look of everything that is not plain chat: muttering, whispers, echoes and notices.
+    private static Component grayItalic(MutableComponent line) {
+        return line.withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
     }
 
     // One loop for every kind of nearby speech: only the range and the line differ.

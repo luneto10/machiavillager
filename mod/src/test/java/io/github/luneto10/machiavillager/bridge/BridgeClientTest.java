@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.luneto10.machiavillager.domain.bridge.BridgeConfig;
@@ -45,6 +46,18 @@ class BridgeClientTest {
         client.stop();
 
         assertDoesNotThrow(() -> client.send(new Hello(MOD_VERSION)));
+    }
+
+    @Test
+    void trySend_whileNotConnected_returnsFalse() {
+        BridgeClient client = offClient();
+        try {
+            client.start();
+
+            assertFalse(client.trySend(new Hello(MOD_VERSION)));
+        } finally {
+            client.stop();
+        }
     }
 
     // Game executor runs inline, and no token is set, so nothing touches the network.
