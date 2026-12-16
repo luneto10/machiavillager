@@ -2,17 +2,13 @@ package io.github.luneto10.machiavillager.minecraft.meeting;
 
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.Wire;
-import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
-import io.github.luneto10.machiavillager.domain.behavior.Relationships;
-import io.github.luneto10.machiavillager.domain.behavior.StanceRules;
 import io.github.luneto10.machiavillager.domain.behavior.SummonBlocker;
-import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.meeting.AskWindow;
-import io.github.luneto10.machiavillager.domain.meeting.Briefing;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingEffects;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingRules;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
@@ -24,26 +20,23 @@ import io.github.luneto10.machiavillager.domain.meeting.TopicLineKind;
 import io.github.luneto10.machiavillager.domain.speech.SpeechQueue;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
-import io.github.luneto10.machiavillager.domain.story.PlanRules;
-import io.github.luneto10.machiavillager.domain.story.Scheme;
+import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
+import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticePayload;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticeStyle;
-import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.notice.Notices;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
 import io.github.luneto10.machiavillager.minecraft.npc.SafeTeleport;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
+import io.github.luneto10.machiavillager.minecraft.world.Players;
 import io.github.luneto10.machiavillager.minecraft.world.VillageFinder;
-import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Supplier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -126,23 +119,16 @@ public final class Meeting {
      * Advances the meeting by one tick. Returns true while it is still active. A player who logged out or
      * died ends it silently, since there is nobody left to talk to.
      */
-    public boolean tick(
-            PathfinderMob npc,
-            ServerLevel level,
-            StoryData data,
-            VillageFinder villages,
-            Supplier<Optional<SummonBlocker>> blocker) {
+    public boolean tick(MeetingContext context) {
         // Looked up every tick: he may have logged out or died since the last one.
-        ServerPlayer player = level.getServer().getPlayerList().getPlayer(target);
+        ServerPlayer player = Players.online(context.level(), target);
         if (player == null || !player.isAlive()) {
             release();
             return false;
         }
 
         totalTicks++;
-        boolean active = state == State.WARNING
-                ? tickWarning(npc, level, player, data, villages, blocker)
-                : tickTalk(npc, player, data);
+        boolean active = state == State.WARNING ? tickWarning(context, player) : tickTalk(context, player);
         // The window and the reply slot are only open while the meeting is alive.
         if (!active) {
             release();
@@ -157,7 +143,7 @@ public final class Meeting {
     public void abort(ServerLevel level) {
         release();
         // Logged out: nobody to send back and no card to hide.
-        ServerPlayer player = level.getServer().getPlayerList().getPlayer(target);
+        ServerPlayer player = Players.online(level, target);
         if (player == null) {
             return;
         }
@@ -170,10 +156,35 @@ public final class Meeting {
         returnPoint.sendBack(player);
     }
 
+    // The one place that reads each bridge locator, so the rest of the meeting never touches BridgeLifecycle.
+    private static Optional<MeetingReplies> replies() {
+        return BridgeLifecycle.meetingReplies();
+    }
+
+    private static Optional<MeetingScripts> scripts() {
+        return BridgeLifecycle.meetingScripts();
+    }
+
+    private static Optional<NpcLines> linePools() {
+        return BridgeLifecycle.lines();
+    }
+
+    // Moves to another state and starts counting its ticks from zero.
+    private void enter(State next) {
+        state = next;
+        ticksInState = 0;
+    }
+
+    // The way out of a meeting that ends with the player home: back to where they stood, then done.
+    private boolean sendHome(ServerPlayer player) {
+        returnPoint.sendBack(player);
+        return false;
+    }
+
     // Closes the answer window and forgets any reply still awaited, so nothing from this meeting is taken later.
     private void release() {
         MeetingAnswers.close();
-        BridgeLifecycle.meetingReplies().ifPresent(replies -> replies.cancel(meetingId));
+        replies().ifPresent(replies -> replies.cancel(meetingId));
     }
 
     /** Calls the summons off before the pull. Silent toward the player: the card just goes away. */
@@ -183,24 +194,18 @@ public final class Meeting {
         Notices.show(player, NoticePayload.hide());
     }
 
-    private boolean tickWarning(
-            PathfinderMob npc,
-            ServerLevel level,
-            ServerPlayer player,
-            StoryData data,
-            VillageFinder villages,
-            Supplier<Optional<SummonBlocker>> blocker) {
+    private boolean tickWarning(MeetingContext context, ServerPlayer player) {
         // The card is sent once, on the first tick; the client counts the seconds down by itself.
         if (ticksInState == FIRST_TICK) {
             Notices.show(player, new NoticePayload(
                     NoticeStyle.SUMMON, SUMMON_TITLE, SUMMON_BODY, MeetingRules.WARNING_TICKS));
             // Asked once, now: the talk has the whole warning to arrive, and the pull may wait a little more for it.
-            requestTalk(player, data, villages);
+            requestTalk(context, player);
         }
 
         // Once a second: a fight or a flight that starts during the warning cancels the summons.
         if (ticksInState % TICKS_PER_SECOND == 0) {
-            Optional<SummonBlocker> refusal = blocker.get();
+            Optional<SummonBlocker> refusal = context.blocker().get();
             if (refusal.isPresent()) {
                 cancelWarning(player, refusal.get());
                 return false;
@@ -216,13 +221,12 @@ public final class Meeting {
         if (!ready) {
             return true;
         }
-        return pull(npc, level, player, data, villages);
+        return pull(context, player);
     }
 
-    private boolean pull(
-            PathfinderMob npc, ServerLevel level, ServerPlayer player, StoryData data, VillageFinder villages) {
+    private boolean pull(MeetingContext context, ServerPlayer player) {
         // Same landing rule as his dog teleport: a safe block next to him, or his exact spot while he is grounded.
-        Optional<Vec3> landing = SafeTeleport.landingNear(npc, npc, SUMMON_MIN_RING);
+        Optional<Vec3> landing = SafeTeleport.landingNear(context.npc(), context.npc(), SUMMON_MIN_RING);
         if (landing.isEmpty()) {
             cancelWarning(player, SummonBlocker.NO_ROOM);
             return false;
@@ -231,66 +235,50 @@ public final class Meeting {
         // Remember exactly where he stands before moving him, so the way back is exact.
         returnPoint = ReturnPoint.of(player);
         Vec3 at = landing.get();
-        player.teleportTo(level, at.x, at.y, at.z, Set.of(), player.getYRot(), player.getXRot(), true);
+        player.teleportTo(context.level(), at.x, at.y, at.z, Set.of(), player.getYRot(), player.getXRot(), true);
 
         // The warning ends the moment he pulls, so the card goes now rather than when its timer runs out.
         Notices.show(player, NoticePayload.hide());
 
         // The agenda is built once, from the facts at the moment the player arrives.
-        startAgenda(player, data, villages);
-        state = State.MEETING;
-        ticksInState = 0;
+        startAgenda(context, player);
+        enter(State.MEETING);
         return true;
     }
 
     // True once the backend's talk for this meeting is stored. False while the bridge is off, so nothing is waited for.
     private boolean scriptStored() {
-        return BridgeLifecycle.meetingScripts().map(talks -> talks.isStored(meetingId)).orElse(false);
+        return scripts().map(talks -> talks.isStored(meetingId)).orElse(false);
     }
 
     // Builds the agenda once and asks the backend for the whole talk. Nothing is waited for: a link that is down
     // means no talk, and the meeting keeps its fallback lines.
-    private void requestTalk(ServerPlayer player, StoryData data, VillageFinder villages) {
-        Phase phase = data.progress().phase();
-        Optional<Plan.Target> village = talkedVillage(data, villages);
-        int affinity = data.relationships().affinityOf(target);
-        int independence = data.relationships().independence();
+    private void requestTalk(MeetingContext context, ServerPlayer player) {
+        StoryData data = context.data();
+        Optional<Plan.Target> village = MeetingRequests.talkedVillage(data, context.villages());
 
         // The domain decides which topics come up; the same topics are asked for and later spoken.
-        agenda = SummonAgenda.build(new Briefing(
-                phase, village.isPresent(), affinity, independence, data.stanceOf(target), planReady(data)));
-        MeetingNeededEvent event = new MeetingNeededEvent(
-                EventIds.newEventId(),
-                Instant.now(),
-                meetingId,
-                player.getPlainTextName(),
-                phase,
-                mood,
-                affinity,
-                independence,
-                data.stanceOf(target),
-                agenda,
-                village.orElse(null),
-                planScheme(data));
+        agenda = SummonAgenda.build(MeetingRequests.briefing(data, target, village.isPresent()));
+        MeetingNeededEvent event = MeetingRequests.needed(meetingId, mood, player, target, data, agenda, village);
+
         // Registered only once the request is queued, so a talk is never awaited for a meeting nobody asked.
         talkRequested = BridgeLifecycle.requestMeeting(event);
         if (talkRequested) {
-            BridgeLifecycle.meetingScripts().ifPresent(talks -> talks.expect(meetingId, agenda));
+            scripts().ifPresent(talks -> talks.expect(meetingId, agenda));
             // Logged by id and topic count only, never the text.
             Machiavillager.LOGGER.info("meeting_needed sent id={} topics={}", meetingId, agenda.size());
         }
     }
 
-    private void startAgenda(ServerPlayer player, StoryData data, VillageFinder villages) {
+    private void startAgenda(MeetingContext context, ServerPlayer player) {
         // Read once, so the whole agenda talks about the same facts.
+        StoryData data = context.data();
         Phase phase = data.progress().phase();
-        Optional<Plan.Target> village = talkedVillage(data, villages);
+        Optional<Plan.Target> village = MeetingRequests.talkedVillage(data, context.villages());
         int affinity = data.relationships().affinityOf(target);
 
         // A talk that arrived in time is used once; one that comes later finds no id and is dropped.
-        List<String> script = BridgeLifecycle.meetingScripts()
-                .flatMap(talks -> talks.take(meetingId))
-                .orElse(List.of());
+        List<String> script = scripts().flatMap(talks -> talks.take(meetingId)).orElse(List.of());
         // Each topic may speak a pooled line in his band of the affinity; a topic with no pool uses its fixed text.
         AffinityBand band = AffinityBand.of(affinity);
         lines = AgendaLines.render(
@@ -300,77 +288,55 @@ public final class Meeting {
                 village,
                 affinity,
                 script,
-                topic -> TopicLineKind.of(topic).flatMap(kind -> BridgeLifecycle.lines()
+                topic -> TopicLineKind.of(topic).flatMap(kind -> linePools()
                         .flatMap(pools -> pools.takeScripted(kind, phase, mood, band))));
         queue = new SpeechQueue(lines);
     }
 
-    // The village he talks about: the plan's target first, so a restart keeps it; the last one found otherwise.
-    private static Optional<Plan.Target> talkedVillage(StoryData data, VillageFinder villages) {
-        return data.plan()
-                .flatMap(Plan::target)
-                .or(() -> villages.lastKnown().map(at -> new Plan.Target(at.getX(), at.getZ())));
-    }
-
-    // The question needs his plan with a target: only then the closing question is in the agenda.
-    private static boolean planReady(StoryData data) {
-        return data.plan().filter(PlanRules::hasTarget).isPresent();
-    }
-
-    // The scheme goes out only once his plan exists; without one the key is left out, never sent as null.
-    private static Scheme planScheme(StoryData data) {
-        return data.plan().map(Plan::scheme).orElse(null);
-    }
-
     // The talk state: he speaks the agenda, then waits for the answer or waits for the backend's reply.
-    private boolean tickTalk(PathfinderMob npc, ServerPlayer player, StoryData data) {
+    private boolean tickTalk(MeetingContext context, ServerPlayer player) {
         // He keeps his eyes on the player; the meeting goal already stops his walking.
-        npc.getLookControl().setLookAt(player);
+        context.npc().getLookControl().setLookAt(player);
 
         // A portal mid-meeting ends it politely: distances across dimensions mean nothing.
-        if (player.level() != npc.level()) {
-            returnPoint.sendBack(player);
-            return false;
+        if (player.level() != context.npc().level()) {
+            return sendHome(player);
         }
 
         // Walking off mid-meeting is rude: it costs affinity and ends the talk right there.
-        if (npc.distanceTo(player) > MeetingRules.LEAVE_DISTANCE) {
-            NpcSpeech.tellPrivately(npc, player, RUDE_LINE);
-            loseAffinity(data);
-            returnPoint.sendBack(player);
-            return false;
+        if (context.npc().distanceTo(player) > MeetingRules.LEAVE_DISTANCE) {
+            NpcSpeech.tellPrivately(context.npc(), player, RUDE_LINE);
+            StoryData data = context.data();
+            data.setRelationships(MeetingEffects.afterRudeExit(data.relationships(), target));
+            return sendHome(player);
         }
 
         // Safety cap: a meeting never runs forever, even if the agenda or the question stalls.
         if (totalTicks > MeetingRules.MAX_MEETING_TICKS) {
-            returnPoint.sendBack(player);
-            return false;
+            return sendHome(player);
         }
 
-        if (state == State.MEETING) {
-            return speakNext(npc, player, data);
-        }
-        if (state == State.ASKING) {
-            return tickAsking(player, data);
-        }
-        return tickWaitingReply(data);
+        return switch (state) {
+            case MEETING -> speakNext(context, player);
+            case ASKING -> tickAsking(context, player);
+            default -> tickWaitingReply(context.data());
+        };
     }
 
-    private boolean speakNext(PathfinderMob npc, ServerPlayer player, StoryData data) {
+    private boolean speakNext(MeetingContext context, ServerPlayer player) {
         // Agenda spoken and the closing line read: the player goes home.
         if (queue.finished()) {
-            returnPoint.sendBack(player);
-            return false;
+            return sendHome(player);
         }
 
         // The question has been read and only the closing line is left: he holds it and waits for the answer.
         if (questionReadNow()) {
-            startAsking(data);
+            startAsking(context.data());
             return true;
         }
 
         // Each line gets as long as it takes to read, so nothing scrolls past unread.
-        queue.tick().ifPresent(line -> NpcSpeech.tellPrivately(npc, player, line));
+        queue.tick().ifPresent(line -> NpcSpeech.tellPrivately(context.npc(), player, line));
         return true;
     }
 
@@ -385,8 +351,7 @@ public final class Meeting {
 
     // Opens the answer window for this player: the next chat line of theirs is the answer.
     private void startAsking(StoryData data) {
-        state = State.ASKING;
-        ticksInState = 0;
+        enter(State.ASKING);
         asked = true;
         // The question is out: his scheme is fixed from now on. Saved once, and a plan that is already locked is left alone.
         data.lockPlan();
@@ -401,94 +366,67 @@ public final class Meeting {
     }
 
     // While he asks: the answer goes to the backend once it came, or the window closes and the closing line is read.
-    private boolean tickAsking(ServerPlayer player, StoryData data) {
+    private boolean tickAsking(MeetingContext context, ServerPlayer player) {
         ticksInState++;
         if (answerText != null) {
             String text = answerText;
             answerText = null;
-            return sendReply(player, data, text);
+            return sendReply(context.data(), player, text);
         }
         if (AskWindow.elapsed(ticksInState, AskWindow.ASK_WINDOW_TICKS)) {
             // Silence: the held closing line is spoken next, with no effects.
             MeetingAnswers.close();
-            enterMeeting();
+            enter(State.MEETING);
         }
         return true;
     }
 
     // Sends the answer to the backend without waiting for the link: a blank answer or a link that is down means silence.
-    private boolean sendReply(ServerPlayer player, StoryData data, String typed) {
+    private boolean sendReply(StoryData data, ServerPlayer player, String typed) {
         MeetingAnswers.close();
         Optional<String> text = MeetingTalk.playerText(typed);
         if (text.isEmpty()) {
-            enterMeeting();
+            enter(State.MEETING);
             return true;
         }
-        Relationships relationships = data.relationships();
-        MeetingReplyEvent event = new MeetingReplyEvent(
-                EventIds.newEventId(),
-                Instant.now(),
-                meetingId,
-                player.getPlainTextName(),
-                data.progress().phase(),
-                mood,
-                relationships.affinityOf(target),
-                relationships.independence(),
-                data.stanceOf(target),
-                text.get(),
-                MeetingTalk.fit(lines.subList(0, lines.size() - 1)),
-                planScheme(data));
+        // What he already said, without the closing line the reply will replace.
+        List<String> spoken = lines.subList(0, lines.size() - 1);
+        MeetingReplyEvent event = MeetingRequests.reply(meetingId, mood, player, target, data, text.get(), spoken);
         if (!BridgeLifecycle.requestMeetingReply(event)) {
             Machiavillager.LOGGER.info("meeting_reply not sent, link down: id={}", meetingId);
-            enterMeeting();
+            enter(State.MEETING);
             return true;
         }
         // Logged by id only: the answer text never reaches the log.
         Machiavillager.LOGGER.info("meeting_reply sent id={}", meetingId);
-        state = State.WAITING_REPLY;
-        ticksInState = 0;
+        enter(State.WAITING_REPLY);
         return true;
     }
 
     // While the backend thinks: its line replaces the closing line and applies the effects once, or the wait times out.
     private boolean tickWaitingReply(StoryData data) {
         ticksInState++;
-        Optional<MeetingReplies.Reply> reply =
-                BridgeLifecycle.meetingReplies().flatMap(replies -> replies.take(meetingId));
+        Optional<MeetingReplies.Reply> reply = replies().flatMap(replies -> replies.take(meetingId));
         if (reply.isPresent()) {
             applyReply(data, reply.get());
             return true;
         }
         if (AskWindow.elapsed(ticksInState, AskWindow.REPLY_WAIT_TICKS)) {
             // Silence from the backend: no effects, the held closing line is spoken.
-            BridgeLifecycle.meetingReplies().ifPresent(replies -> replies.cancel(meetingId));
-            enterMeeting();
+            replies().ifPresent(replies -> replies.cancel(meetingId));
+            enter(State.MEETING);
         }
         return true;
     }
 
     // The backend's line replaces the closing line; stance, affinity and mood change once, here.
     private void applyReply(StoryData data, MeetingReplies.Reply reply) {
-        Relationships relationships = data.relationships();
-        Commitment next = StanceRules.apply(relationships.commitmentOf(target), reply.answer());
-        int affinity = relationships.affinityOf(target) + reply.answer().affinityDelta();
-        data.setRelationships(relationships.withAffinity(target, affinity).withCommitment(target, next));
+        data.setRelationships(MeetingEffects.afterAnswer(data.relationships(), target, reply.answer()));
         pendingMood = reply.answer().moodAfter().orElse(null);
+        // Whatever line is still queued (the reply now) is said next, back in the speaking state.
         queue = new SpeechQueue(List.of(reply.line()));
-        enterMeeting();
+        enter(State.MEETING);
         // Logged by id and answer only, never the line.
         Machiavillager.LOGGER.info("meeting reply applied id={} answer={}", meetingId, Wire.name(reply.answer()));
-    }
-
-    // Back to speaking the agenda: whatever line is still queued (the held closing line, or the reply) is said next.
-    private void enterMeeting() {
-        state = State.MEETING;
-        ticksInState = 0;
-    }
-
-    private void loseAffinity(StoryData data) {
-        Relationships relationships = data.relationships();
-        int lowered = relationships.affinityOf(target) - MeetingRules.RUDE_EXIT_AFFINITY_LOSS;
-        data.setRelationships(relationships.withAffinity(target, lowered));
     }
 }

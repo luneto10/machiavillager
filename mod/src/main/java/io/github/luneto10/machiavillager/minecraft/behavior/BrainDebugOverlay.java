@@ -6,6 +6,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.StoryProgress;
+import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -44,7 +45,11 @@ final class BrainDebugOverlay {
     private final ServerBossEvent aiBar = newBar(BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
     private final Map<UUID, ServerBossEvent> relationshipBars = new HashMap<>();
 
-    /** Updates the bars and their viewers. Only refreshes every few ticks, and only in dev. */
+    /**
+     * Updates the bars and their viewers. Only refreshes every few ticks, and only in dev. Everything that costs
+     * something to read comes as a supplier, so a normal game reads none of it. {@code meetingWith} gives the name
+     * of the player in the meeting, or null when there is none.
+     */
     void show(
             PathfinderMob npc,
             ServerLevel level,
@@ -52,20 +57,21 @@ final class BrainDebugOverlay {
             Mood mood,
             int ticksUntilNextDecision,
             int maxDecisionTicks,
-            StoryProgress progress,
-            Relationships relationships,
-            Optional<Plan> plan,
-            String meetingWith,
+            Supplier<StoryData> story,
+            Supplier<String> meetingWith,
             Supplier<String> aiLine) {
         // Dev only, and only on the refresh tick.
         if (!ENABLED || npc.tickCount % REFRESH_INTERVAL_TICKS != 0) {
             return;
         }
+        StoryData data = story.get();
+        StoryProgress progress = data.progress();
+        String meetingPlayer = meetingWith.get();
 
         // The shared bars come first: the decision countdown and the story.
         // The dice is paused during a meeting, so the decision bar shows the meeting instead of a frozen countdown.
-        if (meetingWith != null) {
-            updateMeetingBar(meetingWith, mood);
+        if (meetingPlayer != null) {
+            updateMeetingBar(meetingPlayer, mood);
         } else {
             updateDecisionBar(actionText.get(), mood, ticksUntilNextDecision, maxDecisionTicks);
         }
@@ -77,7 +83,7 @@ final class BrainDebugOverlay {
 
         // Each player sees their own relationship bar, so affinity is never shown to the wrong person.
         for (ServerPlayer player : level.players()) {
-            updateRelationshipBar(player, relationships, plan);
+            updateRelationshipBar(player, data.relationships(), data.plan());
         }
     }
 
