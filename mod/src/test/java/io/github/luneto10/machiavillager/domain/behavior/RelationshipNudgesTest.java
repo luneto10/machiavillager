@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges.Applied;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges.Rejected;
+import io.github.luneto10.machiavillager.domain.bridge.Reason;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class RelationshipNudgesTest {
         RelationshipNudges nudges = new RelationshipNudges();
         nudges.tryNudge(PLAYER, 2, 0);
 
-        assertEquals(new Rejected(RelationshipNudges.RATE_LIMITED), nudges.tryNudge(PLAYER, 2, RISE_INTERVAL - 1));
+        assertEquals(new Rejected(Reason.RATE_LIMITED), nudges.tryNudge(PLAYER, 2, RISE_INTERVAL - 1));
     }
 
     @Test
@@ -52,7 +53,7 @@ class RelationshipNudgesTest {
         RelationshipNudges nudges = new RelationshipNudges();
         nudges.tryNudge(PLAYER, -2, 0);
 
-        assertEquals(new Rejected(RelationshipNudges.RATE_LIMITED), nudges.tryNudge(PLAYER, -2, FIVE_SECONDS));
+        assertEquals(new Rejected(Reason.RATE_LIMITED), nudges.tryNudge(PLAYER, -2, FIVE_SECONDS));
     }
 
     @Test
@@ -60,7 +61,7 @@ class RelationshipNudgesTest {
         RelationshipNudges nudges = new RelationshipNudges();
         nudges.tryNudge(PLAYER, 2, 0);
 
-        assertEquals(new Rejected(RelationshipNudges.RATE_LIMITED), nudges.tryNudge(PLAYER, 2, FIVE_SECONDS));
+        assertEquals(new Rejected(Reason.RATE_LIMITED), nudges.tryNudge(PLAYER, 2, FIVE_SECONDS));
     }
 
     @Test
@@ -129,7 +130,7 @@ class RelationshipNudgesTest {
 
         // Eight of the ten are used: the next +5 is clamped to the two left.
         assertEquals(new Applied(2), nudges.tryNudge(PLAYER, 5, 2 * RISE_INTERVAL));
-        assertEquals(new Rejected(RelationshipNudges.CAPPED), nudges.tryNudge(PLAYER, 5, 3 * RISE_INTERVAL));
+        assertEquals(new Rejected(Reason.CAPPED), nudges.tryNudge(PLAYER, 5, 3 * RISE_INTERVAL));
     }
 
     @Test
@@ -140,7 +141,7 @@ class RelationshipNudgesTest {
 
         // Sixteen of the twenty are used: the next -10 is clamped to the four left.
         assertEquals(new Applied(-4), nudges.tryNudge(PLAYER, -10, 2 * DROP_INTERVAL));
-        assertEquals(new Rejected(RelationshipNudges.CAPPED), nudges.tryNudge(PLAYER, -1, 3 * DROP_INTERVAL));
+        assertEquals(new Rejected(Reason.CAPPED), nudges.tryNudge(PLAYER, -1, 3 * DROP_INTERVAL));
     }
 
     @Test
@@ -149,7 +150,7 @@ class RelationshipNudgesTest {
         nudges.tryNudge(PLAYER, 5, 0);
         nudges.tryNudge(PLAYER, 5, RISE_INTERVAL);
 
-        assertEquals(new Rejected(RelationshipNudges.CAPPED), nudges.tryNudge(PLAYER, 3, 2 * RISE_INTERVAL));
+        assertEquals(new Rejected(Reason.CAPPED), nudges.tryNudge(PLAYER, 3, 2 * RISE_INTERVAL));
         // The refused rise did not start the drop wait, so a drop one tick later is still allowed.
         assertEquals(new Applied(-2), nudges.tryNudge(PLAYER, -2, 2 * RISE_INTERVAL + 1));
     }
@@ -160,7 +161,7 @@ class RelationshipNudgesTest {
         nudges.tryNudge(PLAYER, -10, 0);
         nudges.tryNudge(PLAYER, -10, DROP_INTERVAL);
 
-        assertEquals(new Rejected(RelationshipNudges.CAPPED), nudges.tryNudge(PLAYER, -1, 2 * DROP_INTERVAL));
+        assertEquals(new Rejected(Reason.CAPPED), nudges.tryNudge(PLAYER, -1, 2 * DROP_INTERVAL));
         // The refused drop did not start the rise wait; the +2 is only clamped by the recent -10 drop, to 5.
         assertEquals(new Applied(2), nudges.tryNudge(PLAYER, 2, 2 * DROP_INTERVAL + 1));
     }
@@ -187,7 +188,7 @@ class RelationshipNudgesTest {
     void zeroDelta_isInvalid() {
         RelationshipNudges nudges = new RelationshipNudges();
 
-        assertEquals(new Rejected(RelationshipNudges.INVALID_DELTA), nudges.tryNudge(PLAYER, 0, 0));
+        assertEquals(new Rejected(Reason.INVALID_DELTA), nudges.tryNudge(PLAYER, 0, 0));
     }
 
     @Test

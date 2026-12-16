@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.minecraft.bridge;
 
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
+import io.github.luneto10.machiavillager.domain.bridge.Reason;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.Objects;
 import java.util.UUID;
@@ -14,9 +15,6 @@ import net.minecraft.server.level.ServerPlayer;
  * writes its hits. Server thread only.
  */
 public final class RelationshipNudger {
-    /** Refused when the suggested player is not on the server right now. */
-    public static final String UNKNOWN_PLAYER = "unknown_player";
-
     private final MinecraftServer server;
     // One policy per server session, so a restart starts with no recorded nudges.
     private final RelationshipNudges policy = new RelationshipNudges();
@@ -28,12 +26,12 @@ public final class RelationshipNudger {
 
     /**
      * Applies a suggested change, or refuses it with a reason. The reason is logged, never the chat text.
-     * Returns the policy's result, or {@link UNKNOWN_PLAYER} when the player is not online.
+     * Returns the policy's result, or {@link Reason#UNKNOWN_PLAYER} when the player is not online.
      */
     public RelationshipNudges.Result suggest(UUID player, int delta, String reason) {
         ServerPlayer online = server.getPlayerList().getPlayer(player);
         if (online == null) {
-            return new RelationshipNudges.Rejected(UNKNOWN_PLAYER);
+            return new RelationshipNudges.Rejected(Reason.UNKNOWN_PLAYER);
         }
 
         RelationshipNudges.Result result = policy.tryNudge(player, delta, server.getTickCount());
@@ -46,7 +44,7 @@ public final class RelationshipNudger {
                     online.getPlainTextName(), applied.delta(), reason);
         } else if (result instanceof RelationshipNudges.Rejected rejected) {
             Machiavillager.LOGGER.info("relationship nudge player={} rejected={}",
-                    online.getPlainTextName(), rejected.reason());
+                    online.getPlainTextName(), rejected.reason().wire());
         }
         return result;
     }

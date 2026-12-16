@@ -19,8 +19,18 @@ class PerPlayerCooldownTest {
     }
 
     @Test
-    void constructor_rejectsZeroDuration() {
-        assertThrows(IllegalArgumentException.class, () -> new PerPlayerCooldown(0L));
+    void constructor_rejectsNegativeDuration() {
+        assertThrows(IllegalArgumentException.class, () -> new PerPlayerCooldown(-1L));
+    }
+
+    @Test
+    void zeroDuration_isAlwaysReadyForEveryPlayer() {
+        PerPlayerCooldown cooldown = new PerPlayerCooldown(0L);
+
+        assertTrue(cooldown.tryUse(ALICE, START));
+        assertTrue(cooldown.tryUse(ALICE, START));
+        assertTrue(cooldown.isReady(ALICE, START));
+        assertTrue(cooldown.tryUse(BOB, START));
     }
 
     @Test

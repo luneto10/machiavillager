@@ -12,8 +12,8 @@ import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.lines.LineRules;
 import io.github.luneto10.machiavillager.domain.lines.LineSource;
 import io.github.luneto10.machiavillager.domain.lines.PendingSpeech;
-import io.github.luneto10.machiavillager.domain.lines.SpeechCap;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.time.Cooldown;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Instant;
 import java.util.List;
@@ -39,8 +39,10 @@ public final class NpcLines {
     private final PendingSpeech<Consumer<String>> pending = new PendingSpeech<>();
     // Ticks a waiting hurt line stays worth saying: 15 seconds.
     private static final long PENDING_SPEECH_TICKS = 300;
+    // Ticks between two unprompted lines: 60 seconds.
+    private static final long UNPROMPTED_GAP_TICKS = 1_200;
     // Limits unprompted speech across all players, lines from the pools included.
-    private final SpeechCap cap = new SpeechCap();
+    private final Cooldown cap = new Cooldown(UNPROMPTED_GAP_TICKS);
     // Tick the link was first seen down in the current outage; NOT_DOWN while it is up.
     private static final long NOT_DOWN = -1L;
     private long downSinceTick = NOT_DOWN;
@@ -63,7 +65,7 @@ public final class NpcLines {
         // Sampled before the cap check, so the outage clock sees every moment he could have spoken.
         boolean up = backendUp.getAsBoolean();
         boolean fallbackAllowed = trackOutage(up, now);
-        if (!forced && !cap.canSpeak(now)) {
+        if (!forced && !cap.isReady(now)) {
             return Optional.empty();
         }
 
@@ -78,7 +80,7 @@ public final class NpcLines {
 
         // Counted only now, when the line is really handed out to be spoken; a forced line stays out of the cap.
         if (!forced) {
-            cap.markSpoke(now);
+            cap.markUsed(now);
         }
         return next.template();
     }

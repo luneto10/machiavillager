@@ -12,9 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
  * player's chat cut it short. Server thread only.
  */
 final class ActiveSpeech {
-    // Same radius as his voice, so a player who can hear him can also interrupt him.
-    private static final double HEARING_RADIUS_SQR = Hearing.DISTANCE * Hearing.DISTANCE;
-
     private final String requestId;
     private final MachiavillagerEntity npc;
     private final SpeechQueue queue;
@@ -59,9 +56,9 @@ final class ActiveSpeech {
         return recipient.map(player -> server.getPlayerList().getPlayer(player.getUUID()) != player).orElse(false);
     }
 
-    /** True when the player stands in the same level and within his hearing range. Farther players never interrupt. */
+    /** True when the player stands in the same level and within his hearing range (his voice's radius). Farther players never interrupt. */
     boolean hears(ServerPlayer player) {
-        return player.level() == npc.level() && player.distanceToSqr(npc) <= HEARING_RADIUS_SQR;
+        return player.level() == npc.level() && player.distanceToSqr(npc) <= Hearing.DISTANCE_SQR;
     }
 
     /** Drops the lines not yet said. The line on screen is still read, then the speech ends as interrupted. */

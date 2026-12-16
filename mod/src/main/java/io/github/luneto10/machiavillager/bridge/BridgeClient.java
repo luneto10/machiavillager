@@ -120,6 +120,15 @@ public final class BridgeClient {
         }
     }
 
+    /** Like {@link #send}, but only while the link is up. True when the message was queued, false when it was not. */
+    public boolean trySend(BridgeMessage message) {
+        if (state != BridgeState.CONNECTED) {
+            return false;
+        }
+        send(message);
+        return true;
+    }
+
     /**
      * Closes the link and stops the bridge thread. Call once at shutdown. Waits at most {@link #CLOSE_WAIT}
      * for the close frame, so the game thread is never held longer than that.

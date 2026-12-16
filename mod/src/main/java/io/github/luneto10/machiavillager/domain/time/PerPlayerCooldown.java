@@ -13,11 +13,11 @@ public final class PerPlayerCooldown {
     private final long durationTicks;
     private final Map<UUID, Cooldown> cooldowns = new HashMap<>();
 
-    /** Every player gets a cooldown of {@code durationTicks}. Must be at least 1. */
+    /** Every player gets a cooldown of {@code durationTicks}. Zero means no limit; negative is refused. */
     public PerPlayerCooldown(long durationTicks) {
-        // Rejects a zero or negative duration here, before any player's cooldown is built.
-        if (durationTicks < 1) {
-            throw new IllegalArgumentException("durationTicks must be >= 1, was " + durationTicks);
+        // Rejects a negative duration here, before any player's cooldown is built.
+        if (durationTicks < 0) {
+            throw new IllegalArgumentException("durationTicks must be >= 0, was " + durationTicks);
         }
         this.durationTicks = durationTicks;
     }

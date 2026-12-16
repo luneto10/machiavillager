@@ -16,7 +16,6 @@ import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
-import io.github.luneto10.machiavillager.domain.bridge.BridgeState;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
@@ -178,13 +177,13 @@ public final class DevCommands {
     // Sends the request only when the link is up; otherwise the operator is told the bridge is not connected.
     private static int sendDevModel(
             CommandSourceStack source, DevModelOp op, Optional<String> model, String feedback) {
-        Optional<BridgeClient> connected = BridgeLifecycle.current()
-                .filter(client -> client.state() == BridgeState.CONNECTED);
-        if (connected.isEmpty()) {
+        boolean sent = BridgeLifecycle.current()
+                .map(client -> client.trySend(new DevModelEvent(EventIds.newEventId(), Instant.now(), op, model)))
+                .orElse(false);
+        if (!sent) {
             source.sendFailure(Component.literal(NOT_CONNECTED));
             return 0;
         }
-        connected.get().send(new DevModelEvent(EventIds.newEventId(), Instant.now(), op, model));
         source.sendSuccess(() -> Component.literal(feedback), false);
         return 1;
     }
@@ -313,7 +312,7 @@ public final class DevCommands {
             source.sendSuccess(() -> Component.literal("Nudge applied: " + applied.delta()), false);
             return 1;
         }
-        String reason = ((RelationshipNudges.Rejected) result).reason();
+        String reason = ((RelationshipNudges.Rejected) result).reason().wire();
         source.sendFailure(Component.literal("Nudge refused: " + reason));
         return 0;
     }
