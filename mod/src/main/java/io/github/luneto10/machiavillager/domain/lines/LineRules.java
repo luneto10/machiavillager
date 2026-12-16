@@ -43,7 +43,7 @@ public final class LineRules {
         // Only the placeholders this kind owns are removed; a brace left over is a placeholder the kind may not use.
         String rest = switch (kind) {
             case BARK, HURT, MEETING_OPENING -> line.replace(PLAYER, "");
-            case MUTTER, TELEPORT, MEETING_STATUS, MEETING_BOND, MEETING_INDEPENDENCE, MEETING_CLOSING -> line;
+            case MUTTER, TELEPORT, MEETING_STATUS, MEETING_BOND, MEETING_INDEPENDENCE, MEETING_CLOSING, MEETING_RUDE -> line;
             case HINT, MEETING_VILLAGE -> line.replace(PLAYER, "").replace(X, "").replace(Z, "");
         };
         if (rest.contains("{") || rest.contains("}")) {
