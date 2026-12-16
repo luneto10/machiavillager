@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.behavior;
 
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.story.Phase;
@@ -172,10 +173,10 @@ final class BrainDebugOverlay {
         boolean cares = relationships.caresAbout(playerId);
         String heart = cares ? CARES_MARK : "";
         // The scheme follows the stance, and only shows once his plan exists.
-        String scheme = plan.map(current -> SEPARATOR + current.scheme().wireName()).orElse("");
+        String scheme = plan.map(current -> SEPARATOR + Wire.name(current.scheme())).orElse("");
         bar.setName(Component.literal("You" + SEPARATOR + "affinity " + affinity
                 + SEPARATOR + "independence " + relationships.independence()
-                + SEPARATOR + relationships.commitmentOf(playerId).stance().wireName() + scheme + heart));
+                + SEPARATOR + Wire.name(relationships.commitmentOf(playerId).stance()) + scheme + heart));
         bar.setProgress((float) affinity / Relationships.MAX);
         bar.setColor(cares ? BossEvent.BossBarColor.PINK : BossEvent.BossBarColor.BLUE);
     }

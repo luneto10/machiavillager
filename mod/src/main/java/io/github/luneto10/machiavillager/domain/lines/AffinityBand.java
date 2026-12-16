@@ -1,6 +1,6 @@
 package io.github.luneto10.machiavillager.domain.lines;
 
-import java.util.Locale;
+import io.github.luneto10.machiavillager.domain.Wire;
 import java.util.Optional;
 
 /**
@@ -44,21 +44,12 @@ public enum AffinityBand {
         if (this == NONE) {
             return Optional.empty();
         }
-        return Optional.of(name().toLowerCase(Locale.ROOT));
+        return Optional.of(Wire.name(this));
     }
 
     /** The band whose wire name matches exactly, or empty for an unknown or missing name. */
     public static Optional<AffinityBand> fromWire(String wire) {
-        // A missing name is unknown, not an error: the caller decides what that means.
-        if (wire == null) {
-            return Optional.empty();
-        }
-
-        for (AffinityBand band : values()) {
-            if (band.wire().filter(wire::equals).isPresent()) {
-                return Optional.of(band);
-            }
-        }
-        return Optional.empty();
+        // NONE has no wire name, so "none" is unknown even though Wire would match the constant.
+        return Wire.parse(AffinityBand.class, wire).filter(band -> band != NONE);
     }
 }

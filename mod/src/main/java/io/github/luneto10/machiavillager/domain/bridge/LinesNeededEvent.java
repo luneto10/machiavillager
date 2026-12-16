@@ -1,5 +1,8 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
+import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.lines.LineKind;
+import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -9,13 +12,13 @@ import java.util.Objects;
  *
  * @param eventId the event id, prefixed evt_
  * @param occurredAt when the mod asked, in UTC
- * @param kind the line kind on the wire, such as bark or hurt
- * @param phase the story phase on the wire
- * @param mood the mood on the wire
+ * @param kind the line kind, such as bark or hurt
+ * @param phase the story phase
+ * @param mood his mood
  * @param band the affinity band on the wire, or null when the kind has none (bark, hint, mutter)
  */
 public record LinesNeededEvent(
-        String eventId, Instant occurredAt, String kind, String phase, String mood, String band)
+        String eventId, Instant occurredAt, LineKind kind, Phase phase, Mood mood, String band)
         implements BridgeMessage {
 
     /** Null checks only: the schema holds the allowed spellings. */

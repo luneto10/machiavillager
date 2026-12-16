@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.luneto10.machiavillager.domain.Wire;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -101,13 +102,13 @@ class PlanRulesTest {
 
     @Test
     void schemeWireNames_matchTheContractAndRoundTrip() {
-        assertEquals("legion", Scheme.LEGION.wireName());
-        assertEquals("emerald_bank", Scheme.EMERALD_BANK.wireName());
-        assertEquals("the_order", Scheme.THE_ORDER.wireName());
+        assertEquals("legion", Wire.name(Scheme.LEGION));
+        assertEquals("emerald_bank", Wire.name(Scheme.EMERALD_BANK));
+        assertEquals("the_order", Wire.name(Scheme.THE_ORDER));
         for (Scheme scheme : Scheme.values()) {
-            assertEquals(Optional.of(scheme), Scheme.fromWire(scheme.wireName()));
+            assertEquals(Optional.of(scheme), Wire.parse(Scheme.class, Wire.name(scheme)));
         }
-        assertEquals(Optional.empty(), Scheme.fromWire("nope"));
+        assertEquals(Optional.empty(), Wire.parse(Scheme.class, "nope"));
     }
 
     private static Scheme otherThan(Scheme scheme) {

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.util.Optional;
@@ -15,7 +16,7 @@ import java.util.Optional;
 final class PlanCodec {
 
     // An unknown scheme name fails the load: guessing a scheme would quietly change his plan.
-    private static final Codec<Scheme> SCHEME = Codec.STRING.comapFlatMap(PlanCodec::parseScheme, Scheme::wireName);
+    private static final Codec<Scheme> SCHEME = Codec.STRING.comapFlatMap(PlanCodec::parseScheme, Wire::name);
 
     private static final Codec<Plan.Target> TARGET = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.INT.fieldOf("x").forGetter(Plan.Target::x),
@@ -34,7 +35,7 @@ final class PlanCodec {
     private PlanCodec() {}
 
     private static DataResult<Scheme> parseScheme(String wire) {
-        return Scheme.fromWire(wire)
+        return Wire.parse(Scheme.class, wire)
                 .<DataResult<Scheme>>map(DataResult::success)
                 .orElseGet(() -> DataResult.error(() -> "unknown scheme"));
     }

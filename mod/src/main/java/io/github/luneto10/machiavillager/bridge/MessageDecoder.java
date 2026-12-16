@@ -1,0 +1,370 @@
+package io.github.luneto10.machiavillager.bridge;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
+import io.github.luneto10.machiavillager.bridge.MessageCodec.DecodeException;
+import io.github.luneto10.machiavillager.domain.Wire;
+import io.github.luneto10.machiavillager.domain.behavior.ComeAnswer;
+import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
+import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
+import io.github.luneto10.machiavillager.domain.bridge.Addressed;
+import io.github.luneto10.machiavillager.domain.bridge.BridgeError;
+import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
+import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
+import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
+import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
+import io.github.luneto10.machiavillager.domain.bridge.Hello;
+import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
+import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
+import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
+import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
+import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
+import io.github.luneto10.machiavillager.domain.bridge.Welcome;
+import io.github.luneto10.machiavillager.domain.lines.LineKind;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingAnswer;
+import io.github.luneto10.machiavillager.domain.meeting.Topic;
+import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
+import io.github.luneto10.machiavillager.domain.story.Scheme;
+import java.lang.reflect.Type;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.UUID;
+
+/**
+ * Maps a schema-valid wire object onto the domain records. Only validated messages reach it, so every required field
+ * is present and well typed; a value the schema cannot judge (a record rule, a uuid, a timestamp) throws, and
+ * {@link MessageCodec#decode} turns that into a {@link DecodeException}.
+ */
+final class MessageDecoder {
+    private static final String REQUEST_ID = "request_id";
+    private static final String REASON = "reason";
+    private static final String CONVERSATION_ID = "conversation_id";
+    private static final String IN_REPLY_TO = "in_reply_to";
+    private static final String TIMEOUT_MS = "timeout_ms";
+    private static final String LINES = "lines";
+    private static final String MEETING_ID = "meeting_id";
+    private static final String PLAYER_NAME = "player_name";
+    private static final String PHASE = "phase";
+    private static final String MOOD = "mood";
+    private static final String BAND = "band";
+
+    // Gson reads the string lists: the schema has already checked every entry is a string.
+    private static final Gson GSON = new Gson();
+    private static final Type STRING_LIST = new TypeToken<List<String>>() {}.getType();
+
+    // The facts both meeting events carry, read once for the two of them.
+    private record MeetingFacts(
+            String meetingId, String playerName, Phase phase, Mood mood, int affinity, int independence, Stance stance) {}
+
+    private MessageDecoder() {}
+
+    static BridgeMessage decode(JsonObject object) {
+        return switch (string(object, "type")) {
+            case "hello" -> new Hello(string(object, "mod_version"));
+            case "welcome" -> new Welcome(object.has("models") ? stringList(object.get("models")) : List.of());
+            case "action" -> actionMessage(object);
+            case "action_status" -> actionStatus(object);
+            case "event" -> event(object);
+            case "error" -> error(object);
+            default -> throw new DecodeException("unknown message type");
+        };
+    }
+
+    // An action message is one of several kinds; its "action" name decides which record it becomes.
+    private static BridgeMessage actionMessage(JsonObject object) {
+        return switch (string(object, "action")) {
+            case "speak" -> speakAction(object);
+            case "suggest_relationship" -> suggestRelationship(object);
+            case "deliver_lines" -> deliverLines(object);
+            // The whole talk of a meeting, one line per topic.
+            case "deliver_meeting" -> deliverMeeting(object);
+            // The one line he says after the player's answer, which replaces the closing line.
+            case "deliver_meeting_reply" -> deliverMeetingReply(object);
+            case "come_to" -> comeTo(object);
+            default -> throw new DecodeException("unknown action");
+        };
+    }
+
+    // The header every action shares: its id, its args object and its timeout.
+    private static String requestId(JsonObject object) {
+        return string(object, REQUEST_ID);
+    }
+
+    private static JsonObject args(JsonObject object) {
+        return object.getAsJsonObject("args");
+    }
+
+    private static int timeoutMs(JsonObject object) {
+        return object.get(TIMEOUT_MS).getAsInt();
+    }
+
+    private static SuggestRelationshipAction suggestRelationship(JsonObject object) {
+        JsonObject args = args(object);
+        return new SuggestRelationshipAction(
+                requestId(object),
+                uuid(args, "player"),
+                args.get("affinity_delta").getAsInt(),
+                string(args, REASON),
+                timeoutMs(object),
+                optionalString(object, IN_REPLY_TO));
+    }
+
+    private static ComeToAction comeTo(JsonObject object) {
+        return new ComeToAction(requestId(object), uuid(args(object), "player"), timeoutMs(object));
+    }
+
+    // The schema holds the spellings, so kind, phase and mood always name a constant.
+    private static DeliverLinesAction deliverLines(JsonObject object) {
+        JsonObject args = args(object);
+        return new DeliverLinesAction(
+                requestId(object),
+                wire(LineKind.class, string(args, "kind")),
+                wire(Phase.class, string(args, PHASE)),
+                wire(Mood.class, string(args, MOOD)),
+                optionalString(args, BAND).orElse(null),
+                stringList(args.get(LINES)),
+                timeoutMs(object));
+    }
+
+    // The meeting id and the lines; the lines keep the order of the topics they answer.
+    private static DeliverMeetingAction deliverMeeting(JsonObject object) {
+        JsonObject args = args(object);
+        return new DeliverMeetingAction(
+                requestId(object), string(args, MEETING_ID), stringList(args.get(LINES)), timeoutMs(object));
+    }
+
+    // The meeting, the answer and the one line he says next.
+    private static DeliverMeetingReplyAction deliverMeetingReply(JsonObject object) {
+        JsonObject args = args(object);
+        return new DeliverMeetingReplyAction(
+                requestId(object),
+                string(args, MEETING_ID),
+                wire(MeetingAnswer.class, string(args, "answer")),
+                string(args, "line"),
+                timeoutMs(object));
+    }
+
+    private static SpeakAction speakAction(JsonObject object) {
+        JsonObject args = args(object);
+        return new SpeakAction(
+                requestId(object),
+                stringList(args.get(LINES)),
+                timeoutMs(object),
+                optionalString(object, CONVERSATION_ID),
+                optionalUuid(args, "to"),
+                optionalString(object, IN_REPLY_TO),
+                optionalString(object, "model"),
+                optionalInt(object, "latency_ms"));
+    }
+
+    private static ActionStatus actionStatus(JsonObject object) {
+        String requestId = requestId(object);
+        return switch (string(object, "status")) {
+            case "accepted" -> new ActionStatus.Accepted(requestId);
+            case "running" -> new ActionStatus.Running(requestId);
+            case "succeeded" -> new ActionStatus.Succeeded(requestId);
+            case "failed" -> new ActionStatus.Failed(requestId, string(object, REASON));
+            case "rejected" -> new ActionStatus.Rejected(requestId, string(object, REASON));
+            case "interrupted" -> new ActionStatus.Interrupted(
+                    requestId, object.get("spoken").getAsInt(), object.get("of").getAsInt());
+            default -> throw new DecodeException("unknown action status");
+        };
+    }
+
+    // "event" carries several kinds; the event name decides which record the object becomes.
+    private static BridgeMessage event(JsonObject object) {
+        return switch (string(object, "event")) {
+            case "dev_model" -> devModel(object);
+            case "lines_needed" -> linesNeeded(object);
+            case "meeting_needed" -> meetingNeeded(object);
+            case "meeting_reply" -> meetingReply(object);
+            default -> playerChat(object);
+        };
+    }
+
+    // The header every event shares: its id, its time and its data object.
+    private static String eventId(JsonObject object) {
+        return string(object, "event_id");
+    }
+
+    private static Instant occurredAt(JsonObject object) {
+        return OffsetDateTime.parse(string(object, "occurred_at")).toInstant();
+    }
+
+    private static JsonObject data(JsonObject object) {
+        return object.getAsJsonObject("data");
+    }
+
+    // The mod writes this event; decoding it keeps the contract examples round-tripping.
+    private static LinesNeededEvent linesNeeded(JsonObject object) {
+        JsonObject data = data(object);
+        return new LinesNeededEvent(
+                eventId(object),
+                occurredAt(object),
+                wire(LineKind.class, string(data, "kind")),
+                wire(Phase.class, string(data, PHASE)),
+                wire(Mood.class, string(data, MOOD)),
+                optionalString(data, BAND).orElse(null));
+    }
+
+    // The meeting_needed event is the mod's own; decoding it keeps the contract examples round-tripping.
+    private static MeetingNeededEvent meetingNeeded(JsonObject object) {
+        JsonObject data = data(object);
+        MeetingFacts facts = meetingFacts(data);
+        return new MeetingNeededEvent(
+                eventId(object),
+                occurredAt(object),
+                facts.meetingId(),
+                facts.playerName(),
+                facts.phase(),
+                facts.mood(),
+                facts.affinity(),
+                facts.independence(),
+                facts.stance(),
+                topics(data.get("topics")),
+                optionalVillage(data),
+                optionalScheme(data));
+    }
+
+    // The mod writes this event; decoding it keeps the contract examples round-tripping.
+    private static MeetingReplyEvent meetingReply(JsonObject object) {
+        JsonObject data = data(object);
+        MeetingFacts facts = meetingFacts(data);
+        return new MeetingReplyEvent(
+                eventId(object),
+                occurredAt(object),
+                facts.meetingId(),
+                facts.playerName(),
+                facts.phase(),
+                facts.mood(),
+                facts.affinity(),
+                facts.independence(),
+                facts.stance(),
+                string(data, "text"),
+                stringList(data.get("talk")),
+                optionalScheme(data));
+    }
+
+    private static MeetingFacts meetingFacts(JsonObject data) {
+        return new MeetingFacts(
+                string(data, MEETING_ID),
+                string(data, PLAYER_NAME),
+                wire(Phase.class, string(data, PHASE)),
+                wire(Mood.class, string(data, MOOD)),
+                data.get("affinity").getAsInt(),
+                data.get("independence").getAsInt(),
+                wire(Stance.class, string(data, "stance")));
+    }
+
+    // The schema holds the spellings, so every entry names a topic.
+    private static List<Topic> topics(JsonElement array) {
+        return stringList(array).stream().map(name -> wire(Topic.class, name)).toList();
+    }
+
+    // Absent means no village; the record checks that it is present exactly when the topics name it.
+    private static Plan.Target optionalVillage(JsonObject data) {
+        if (!data.has("village")) {
+            return null;
+        }
+        JsonObject village = data.getAsJsonObject("village");
+        return new Plan.Target(village.get("x").getAsInt(), village.get("z").getAsInt());
+    }
+
+    // Absent means no scheme: the key is only sent once his plan exists, so it is never null on the wire.
+    private static Scheme optionalScheme(JsonObject data) {
+        return data.has("scheme") ? wire(Scheme.class, string(data, "scheme")) : null;
+    }
+
+    private static DevModelEvent devModel(JsonObject object) {
+        JsonObject data = data(object);
+        return new DevModelEvent(
+                eventId(object),
+                occurredAt(object),
+                wire(DevModelOp.class, string(data, "op")),
+                optionalString(data, "model"));
+    }
+
+    private static PlayerChatEvent playerChat(JsonObject object) {
+        JsonObject data = data(object);
+        return new PlayerChatEvent(
+                eventId(object),
+                occurredAt(object),
+                uuid(data, "player_uuid"),
+                string(data, PLAYER_NAME),
+                string(data, "text"),
+                wire(Addressed.class, string(data, "addressed")),
+                optionalString(object, CONVERSATION_ID),
+                optionalNpc(data),
+                // Optional: a player_chat without a stance omits the key; the schema refuses an explicit null.
+                data.has("stance") ? Optional.of(wire(Stance.class, string(data, "stance"))) : Optional.empty(),
+                Optional.ofNullable(optionalScheme(data)));
+    }
+
+    // Optional: a player_chat without his state still decodes, with no npc.
+    private static Optional<NpcSnapshot> optionalNpc(JsonObject data) {
+        if (!data.has("npc")) {
+            return Optional.empty();
+        }
+        JsonObject npc = data.getAsJsonObject("npc");
+        // Nearby names are optional in the schema; an absent list means nobody is near him.
+        List<String> nearby = npc.has("nearby_players") ? stringList(npc.get("nearby_players")) : List.of();
+        return Optional.of(new NpcSnapshot(
+                wire(Phase.class, string(npc, PHASE)),
+                wire(Mood.class, string(npc, MOOD)),
+                npc.get("affinity").getAsInt(),
+                npc.get("independence").getAsInt(),
+                nearby,
+                string(npc, "dimension"),
+                npc.get("x").getAsInt(),
+                npc.get("y").getAsInt(),
+                npc.get("z").getAsInt(),
+                wire(ComeAnswer.class, string(npc, "if_asked_to_come"))));
+    }
+
+    private static BridgeError error(JsonObject object) {
+        return new BridgeError(wire(BridgeError.Code.class, string(object, "code")), string(object, "detail"));
+    }
+
+    // The schema holds the spellings, so every name maps to a constant; a name it missed is a decode error.
+    private static <E extends Enum<E>> E wire(Class<E> type, String name) {
+        return Wire.parse(type, name)
+                .orElseThrow(() -> new DecodeException("unknown " + type.getSimpleName() + " value"));
+    }
+
+    private static String string(JsonObject object, String key) {
+        return object.get(key).getAsString();
+    }
+
+    // Absent means empty. The schema already refuses an explicit null, so presence is the only check.
+    private static Optional<String> optionalString(JsonObject object, String key) {
+        return object.has(key) ? Optional.of(string(object, key)) : Optional.empty();
+    }
+
+    private static OptionalInt optionalInt(JsonObject object, String key) {
+        return object.has(key) ? OptionalInt.of(object.get(key).getAsInt()) : OptionalInt.empty();
+    }
+
+    private static Optional<UUID> optionalUuid(JsonObject object, String key) {
+        return object.has(key) ? Optional.of(uuid(object, key)) : Optional.empty();
+    }
+
+    private static UUID uuid(JsonObject object, String key) {
+        return UUID.fromString(string(object, key));
+    }
+
+    private static List<String> stringList(JsonElement array) {
+        return GSON.fromJson(array, STRING_LIST);
+    }
+}

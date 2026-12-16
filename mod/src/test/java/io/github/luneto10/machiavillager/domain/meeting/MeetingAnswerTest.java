@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.Wire;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -26,8 +27,8 @@ class MeetingAnswerTest {
     @Test
     void wireNames_roundTrip() {
         for (MeetingAnswer answer : MeetingAnswer.values()) {
-            assertEquals(Optional.of(answer), MeetingAnswer.fromWire(answer.wireName()));
+            assertEquals(Optional.of(answer), Wire.parse(MeetingAnswer.class, Wire.name(answer)));
         }
-        assertTrue(MeetingAnswer.fromWire("maybe").isEmpty());
+        assertTrue(Wire.parse(MeetingAnswer.class, "maybe").isEmpty());
     }
 }

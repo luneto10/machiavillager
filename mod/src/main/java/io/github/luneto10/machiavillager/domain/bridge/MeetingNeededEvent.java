@@ -1,7 +1,10 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
+import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
+import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.time.Instant;
 import java.util.List;
@@ -15,8 +18,8 @@ import java.util.Objects;
  * @param occurredAt when the mod asked, in UTC
  * @param meetingId the id the mod chose; the backend echoes it back
  * @param playerName the summoned player's name
- * @param phase the story phase on the wire
- * @param mood the mood on the wire
+ * @param phase the story phase
+ * @param mood his mood
  * @param affinity how much he likes the player, 0 to 100
  * @param independence how far he has broken away, 0 to 100
  * @param stance where the player stands on his plan
@@ -30,13 +33,13 @@ public record MeetingNeededEvent(
         Instant occurredAt,
         String meetingId,
         String playerName,
-        String phase,
-        String mood,
+        Phase phase,
+        Mood mood,
         int affinity,
         int independence,
         Stance stance,
         List<Topic> topics,
-        MeetingVillage village,
+        Plan.Target village,
         Scheme scheme) implements BridgeMessage {
 
     private static final int MIN_TOPICS = 2;

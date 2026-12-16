@@ -2,10 +2,10 @@ package io.github.luneto10.machiavillager.minecraft.bridge;
 
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.bridge.BridgeClient;
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.ComeAnswer;
 import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
-import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
@@ -18,7 +18,6 @@ import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.speech.SpeechQueue;
 import io.github.luneto10.machiavillager.domain.speech.SpeechRules;
-import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.time.Cooldown;
 import io.github.luneto10.machiavillager.domain.time.PerPlayerCooldown;
 import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
@@ -27,7 +26,6 @@ import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Duration;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -151,13 +149,11 @@ public final class ActionExecutor {
      */
     public void deliverLines(DeliverLinesAction action) {
         String id = action.requestId();
-        Optional<LineKind> kind = LineKind.fromWire(action.kind());
-        Optional<Phase> phase = wireValue(Phase.class, action.phase());
-        Optional<Mood> mood = wireValue(Mood.class, action.mood());
-        Optional<AffinityBand> band = kind.flatMap(known -> bandFor(known, action.band()));
-        // Short-circuit on purpose: the values are read only once all of them are known.
-        if (kind.isEmpty() || phase.isEmpty() || mood.isEmpty() || band.isEmpty()
-                || !lines.deliver(kind.get(), phase.get(), mood.get(), band.get(), action.lines())) {
+        // Kind, phase and mood were parsed when the message was decoded; only the band can still be wrong.
+        Optional<AffinityBand> band = bandFor(action.kind(), action.band());
+        // Short-circuit on purpose: the batch is stored only once the band is known.
+        if (band.isEmpty()
+                || !lines.deliver(action.kind(), action.phase(), action.mood(), band.get(), action.lines())) {
             reject(id, INVALID_LINES);
             return;
         }
@@ -208,7 +204,7 @@ public final class ActionExecutor {
         bridge.send(new ActionStatus.Succeeded(id));
         // Logged by meeting id and answer only, never the line text.
         Machiavillager.LOGGER.info("deliver_meeting_reply id={} answer={}",
-                action.meetingId(), action.answer().wireName());
+                action.meetingId(), Wire.name(action.answer()));
     }
 
     /**
@@ -333,15 +329,6 @@ public final class ActionExecutor {
             return Optional.empty();
         }
         return wire == null ? Optional.of(AffinityBand.NONE) : AffinityBand.fromWire(wire);
-    }
-
-    // The enum constant with this wire name (lowercase on the wire), or empty when there is none.
-    private static <E extends Enum<E>> Optional<E> wireValue(Class<E> type, String wire) {
-        try {
-            return Optional.of(Enum.valueOf(type, wire.toUpperCase(Locale.ROOT)));
-        } catch (IllegalArgumentException unknown) {
-            return Optional.empty();
-        }
     }
 
     // Logs the refusal reason (never the chat text), so a missing reply can be found in the game log.

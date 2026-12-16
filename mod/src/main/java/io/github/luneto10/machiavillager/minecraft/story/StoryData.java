@@ -3,6 +3,7 @@ package io.github.luneto10.machiavillager.minecraft.story;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.luneto10.machiavillager.Machiavillager;
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
@@ -46,10 +47,10 @@ public final class StoryData extends SavedData {
 
     // The stance and its opposing streak; the stance is stored by its wire name.
     private static final Codec<Commitment> COMMITMENT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                    Codec.STRING.fieldOf("stance").forGetter(commitment -> commitment.stance().wireName()),
+                    Codec.STRING.fieldOf("stance").forGetter(commitment -> Wire.name(commitment.stance())),
                     Codec.INT.fieldOf("opposing").forGetter(Commitment::opposing))
             .apply(instance, (stance, opposing) ->
-                    new Commitment(Stance.fromWire(stance).orElse(Stance.UNDECIDED), opposing)));
+                    new Commitment(Wire.parse(Stance.class, stance).orElse(Stance.UNDECIDED), opposing)));
 
     private static final Codec<StoryData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.DOUBLE.fieldOf("ambition").forGetter(data -> data.progress.ambition()),
@@ -254,8 +255,10 @@ public final class StoryData extends SavedData {
             Map<String, List<String>> linePools,
             Optional<RespawnPlan> respawn,
             Optional<Plan> plan) {
+        // A phase nobody knows (an edited or corrupt save) falls back instead of throwing, like the stance does.
+        Phase restoredPhase = savedPhase(phase, Phase.PARTNER);
         StoryProgress restoredProgress =
-                StoryProgress.restored(ambition, Phase.valueOf(phase), Phase.valueOf(highestPhase));
+                StoryProgress.restored(ambition, restoredPhase, savedPhase(highestPhase, restoredPhase));
         return new StoryData(
                 restoredProgress,
                 Relationships.restored(affinities, commitments, independence),
@@ -263,6 +266,16 @@ public final class StoryData extends SavedData {
                 parsePools(linePools),
                 respawn.orElse(null),
                 plan.orElse(null));
+    }
+
+    // The phase is saved by its constant name; any other text gives the fallback.
+    static Phase savedPhase(String saved, Phase fallback) {
+        for (Phase phase : Phase.values()) {
+            if (phase.name().equals(saved)) {
+                return phase;
+            }
+        }
+        return fallback;
     }
 
     // Validated by the domain: unknown ids and invalid lines are dropped, so an edited save cannot break the bank.

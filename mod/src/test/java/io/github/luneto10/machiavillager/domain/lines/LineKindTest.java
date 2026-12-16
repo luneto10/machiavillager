@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.luneto10.machiavillager.domain.Wire;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -23,11 +24,11 @@ class LineKindTest {
 
     @Test
     void fromWire_knowsTheNewKindsByTheirLowercaseNames() {
-        assertEquals(Optional.of(LineKind.HURT), LineKind.fromWire("hurt"));
-        assertEquals(Optional.of(LineKind.TELEPORT), LineKind.fromWire("teleport"));
-        assertEquals(Optional.of(LineKind.MEETING_OPENING), LineKind.fromWire("meeting_opening"));
-        assertEquals(Optional.of(LineKind.MEETING_CLOSING), LineKind.fromWire("meeting_closing"));
-        assertEquals("meeting_village", LineKind.MEETING_VILLAGE.wire());
-        assertTrue(LineKind.fromWire("MEETING_OPENING").isEmpty());
+        assertEquals(Optional.of(LineKind.HURT), Wire.parse(LineKind.class, "hurt"));
+        assertEquals(Optional.of(LineKind.TELEPORT), Wire.parse(LineKind.class, "teleport"));
+        assertEquals(Optional.of(LineKind.MEETING_OPENING), Wire.parse(LineKind.class, "meeting_opening"));
+        assertEquals(Optional.of(LineKind.MEETING_CLOSING), Wire.parse(LineKind.class, "meeting_closing"));
+        assertEquals("meeting_village", Wire.name(LineKind.MEETING_VILLAGE));
+        assertTrue(Wire.parse(LineKind.class, "MEETING_OPENING").isEmpty());
     }
 }

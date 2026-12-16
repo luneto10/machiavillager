@@ -1,11 +1,10 @@
 package io.github.luneto10.machiavillager.domain.meeting;
 
-import java.util.HexFormat;
+import io.github.luneto10.machiavillager.domain.Ids;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The whole talks of summoned meetings, written by the backend, held until each meeting speaks. Pure: no Minecraft
@@ -17,7 +16,6 @@ public final class MeetingScripts {
     // Same limit as the wire: a line of the talk holds 1 to 200 characters.
     static final int MAX_LINE_LENGTH = 200;
     private static final String PREFIX = "meet_";
-    private static final int ID_BYTES = 8;
 
     // Lines stay null until the backend's talk for this id has passed every check.
     private record Slot(List<Topic> topics, List<String> lines) {}
@@ -75,9 +73,7 @@ public final class MeetingScripts {
 
     /** A new meeting id: "meet_" plus 16 hex digits, inside the contract's length and character rules. */
     public static String newMeetingId() {
-        byte[] bytes = new byte[ID_BYTES];
-        ThreadLocalRandom.current().nextBytes(bytes);
-        return PREFIX + HexFormat.of().formatHex(bytes);
+        return Ids.random(PREFIX);
     }
 
     // A blank line says nothing, and a long one does not fit the speech. Measured in characters, not UTF-16 units.

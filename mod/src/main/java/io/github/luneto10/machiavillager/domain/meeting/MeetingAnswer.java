@@ -1,7 +1,6 @@
 package io.github.luneto10.machiavillager.domain.meeting;
 
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -32,20 +31,5 @@ public enum MeetingAnswer {
     /** The mood this answer leaves him in, or empty when the mood stays as it was. */
     public Optional<Mood> moodAfter() {
         return Optional.ofNullable(moodAfter);
-    }
-
-    /** The spelling on the wire. */
-    public String wireName() {
-        return name().toLowerCase(Locale.ROOT);
-    }
-
-    /** The answer with this wire name, or empty when there is none. */
-    public static Optional<MeetingAnswer> fromWire(String wire) {
-        for (MeetingAnswer answer : values()) {
-            if (answer.wireName().equals(wire)) {
-                return Optional.of(answer);
-            }
-        }
-        return Optional.empty();
     }
 }

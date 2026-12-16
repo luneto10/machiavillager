@@ -6,12 +6,12 @@ import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.meeting.SummonAgenda;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import io.github.luneto10.machiavillager.domain.story.Plan;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
-import net.minecraft.core.BlockPos;
 
 /** The spoken lines of a summoned meeting, one per agenda topic. Text only: no world access. */
 public final class AgendaLines {
@@ -46,7 +46,7 @@ public final class AgendaLines {
             List<Topic> topics,
             String playerName,
             Phase phase,
-            Optional<BlockPos> village,
+            Optional<Plan.Target> village,
             int affinity,
             List<String> script,
             Function<Topic, Optional<String>> pooled) {
@@ -64,15 +64,15 @@ public final class AgendaLines {
             Topic topic,
             String playerName,
             Phase phase,
-            Optional<BlockPos> village,
+            Optional<Plan.Target> village,
             int affinity,
             Function<Topic, Optional<String>> pooled) {
         // A village line needs a village to name; without one the pool is not asked and the written text speaks.
         Optional<String> scripted =
                 topic == Topic.VILLAGE && village.isEmpty() ? Optional.empty() : pooled.apply(topic);
         if (scripted.isPresent()) {
-            BlockPos at = village.orElse(BlockPos.ZERO);
-            return LineRules.fill(scripted.get(), playerName, at.getX(), at.getZ());
+            Plan.Target at = village.orElse(new Plan.Target(0, 0));
+            return LineRules.fill(scripted.get(), playerName, at.x(), at.z());
         }
 
         // Exhaustive: a new topic must get its words before this compiles.
@@ -98,10 +98,10 @@ public final class AgendaLines {
         };
     }
 
-    private static String villageLine(Optional<BlockPos> village) {
+    private static String villageLine(Optional<Plan.Target> village) {
         // The agenda only lists the village when one is known, but the text must still be safe without it.
         return village
-                .map(at -> VILLAGE_LINE.formatted(at.getX(), at.getZ()))
+                .map(at -> VILLAGE_LINE.formatted(at.x(), at.z()))
                 .orElse(VILLAGE_UNKNOWN_LINE);
     }
 }

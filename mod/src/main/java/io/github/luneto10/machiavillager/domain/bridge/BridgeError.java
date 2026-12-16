@@ -1,6 +1,5 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
-import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -22,11 +21,6 @@ public record BridgeError(Code code, String detail) implements BridgeMessage {
         BAD_MESSAGE,
         UNSUPPORTED_PROTOCOL,
         UNAUTHORIZED,
-        INTERNAL;
-
-        /** The lowercase name used on the wire, such as bad_message. */
-        public String wireName() {
-            return name().toLowerCase(Locale.ROOT);
-        }
+        INTERNAL
     }
 }

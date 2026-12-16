@@ -10,6 +10,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import io.github.luneto10.machiavillager.bridge.BridgeClient;
 import io.github.luneto10.machiavillager.bridge.BridgeStatusText;
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
@@ -32,7 +33,6 @@ import io.github.luneto10.machiavillager.minecraft.npc.NpcRespawn;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -368,26 +368,26 @@ public final class DevCommands {
         // One literal per mood, named in lower case: "brain set mood calm".
         var mood = Commands.literal("mood");
         for (Mood value : Mood.values()) {
-            mood.then(Commands.literal(value.name().toLowerCase(Locale.ROOT))
+            mood.then(Commands.literal(Wire.name(value))
                     .executes(context -> runSetMood(context, value)));
         }
 
         // One literal per phase, named in lower case: "brain set phase regime".
         var phase = Commands.literal("phase");
         for (Phase value : Phase.values()) {
-            phase.then(Commands.literal(value.name().toLowerCase(Locale.ROOT))
+            phase.then(Commands.literal(Wire.name(value))
                     .executes(context -> runSetPhase(context, value)));
         }
         // One literal per stance, named as on the wire: "brain set stance ally".
         var stance = Commands.literal("stance");
         for (Stance value : Stance.values()) {
-            stance.then(Commands.literal(value.wireName())
+            stance.then(Commands.literal(Wire.name(value))
                     .executes(context -> runSetStance(context, value)));
         }
         // One literal per scheme, named as on the wire: "brain set scheme legion".
         var scheme = Commands.literal("scheme");
         for (Scheme value : Scheme.values()) {
-            scheme.then(Commands.literal(value.wireName())
+            scheme.then(Commands.literal(Wire.name(value))
                     .executes(context -> runSetScheme(context, value)));
         }
         return set.then(mood).then(phase).then(stance).then(scheme);
@@ -400,7 +400,7 @@ public final class DevCommands {
         UUID playerId = source.getPlayerOrException().getUUID();
         StoryData data = StoryData.get(source.getServer());
         data.setCommitment(playerId, new Commitment(value, 0));
-        String message = "Stance is now " + data.stanceOf(playerId).wireName() + ".";
+        String message = "Stance is now " + Wire.name(data.stanceOf(playerId)) + ".";
         source.sendSuccess(() -> Component.literal(message), false);
         return 1;
     }
@@ -426,7 +426,7 @@ public final class DevCommands {
     // The plan on one line: scheme, target and lock.
     private static String describePlan(Plan plan) {
         String target = plan.target().map(spot -> spot.x() + ", " + spot.z()).orElse("none");
-        return "Plan: scheme " + plan.scheme().wireName() + ", target " + target + ", locked " + plan.locked() + ".";
+        return "Plan: scheme " + Wire.name(plan.scheme()) + ", target " + target + ", locked " + plan.locked() + ".";
     }
 
     // Aims his plan at the block you stand on. Dev only: it replaces a target, which real play never does.
@@ -448,7 +448,7 @@ public final class DevCommands {
         StoryData data = StoryData.get(server);
         Plan plan = data.ensurePlan(StoryData.planSeed(server));
         data.setPlan(PlanRules.forceScheme(plan, value));
-        String message = "Scheme is now " + value.wireName() + ".";
+        String message = "Scheme is now " + Wire.name(value) + ".";
         context.getSource().sendSuccess(() -> Component.literal(message), false);
         return 1;
     }

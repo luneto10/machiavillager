@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.minecraft.lines;
 
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
@@ -16,7 +17,6 @@ import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
@@ -132,7 +132,7 @@ public final class NpcLines {
         // A waiting hurt line gets one fresh line from the batch that just arrived; an expired waiter is dropped.
         pending.claim(key, server.getTickCount()).ifPresent(speak ->
                 source.bank().pick(key, ThreadLocalRandom.current()).ifPresent(speak));
-        Machiavillager.LOGGER.info("deliver_lines stored kind={} n={}", kind.wire(), valid.size());
+        Machiavillager.LOGGER.info("deliver_lines stored kind={} n={}", Wire.name(kind), valid.size());
         return true;
     }
 
@@ -155,23 +155,19 @@ public final class NpcLines {
         LinesNeededEvent event = new LinesNeededEvent(
                 EventIds.newEventId(),
                 Instant.now(),
-                key.kind().wire(),
-                lower(key.phase().name()),
-                lower(key.mood().name()),
+                key.kind(),
+                key.phase(),
+                key.mood(),
                 bandOnWire(key));
         if (!sender.test(event)) {
             return;
         }
         Machiavillager.LOGGER.info("lines_needed sent kind={} phase={} mood={}",
-                event.kind(), event.phase(), event.mood());
+                Wire.name(event.kind()), Wire.name(event.phase()), Wire.name(event.mood()));
     }
 
     // The band goes out only for the kinds that carry one; the backend refuses a band on the other kinds.
     private static String bandOnWire(LineKey key) {
         return key.kind().usesBand() ? key.band().wire().orElse(null) : null;
-    }
-
-    private static String lower(String name) {
-        return name.toLowerCase(Locale.ROOT);
     }
 }

@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.bridge;
 
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
 import io.github.luneto10.machiavillager.domain.bridge.Backoff;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeConfig;
@@ -232,7 +233,7 @@ public final class BridgeClient {
         if (message instanceof Welcome welcome) {
             onWelcome(from, welcome.models());
         } else if (message instanceof BridgeError error) {
-            LOGGER.warn("Bridge: backend reported {}: {}", error.code().wireName(), error.detail());
+            LOGGER.warn("Bridge: backend reported {}: {}", Wire.name(error.code()), error.detail());
         } else {
             gameThread.execute(() -> onMessage.accept(message));
         }

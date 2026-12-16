@@ -1,6 +1,7 @@
 package io.github.luneto10.machiavillager.minecraft.meeting;
 
 import io.github.luneto10.machiavillager.Machiavillager;
+import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
@@ -9,7 +10,6 @@ import io.github.luneto10.machiavillager.domain.behavior.SummonBlocker;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
-import io.github.luneto10.machiavillager.domain.bridge.MeetingVillage;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.meeting.AskWindow;
 import io.github.luneto10.machiavillager.domain.meeting.Briefing;
@@ -36,13 +36,11 @@ import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import io.github.luneto10.machiavillager.minecraft.world.VillageFinder;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.PathfinderMob;
@@ -254,7 +252,7 @@ public final class Meeting {
     // means no talk, and the meeting keeps its fallback lines.
     private void requestTalk(ServerPlayer player, StoryData data, VillageFinder villages) {
         Phase phase = data.progress().phase();
-        Optional<BlockPos> village = talkedVillage(data, villages);
+        Optional<Plan.Target> village = talkedVillage(data, villages);
         int affinity = data.relationships().affinityOf(target);
         int independence = data.relationships().independence();
 
@@ -266,13 +264,13 @@ public final class Meeting {
                 Instant.now(),
                 meetingId,
                 player.getPlainTextName(),
-                lower(phase.name()),
-                lower(mood.name()),
+                phase,
+                mood,
                 affinity,
                 independence,
                 data.stanceOf(target),
                 agenda,
-                village.map(at -> new MeetingVillage(at.getX(), at.getZ())).orElse(null),
+                village.orElse(null),
                 planScheme(data));
         // Registered only once the request is queued, so a talk is never awaited for a meeting nobody asked.
         talkRequested = BridgeLifecycle.requestMeeting(event);
@@ -286,7 +284,7 @@ public final class Meeting {
     private void startAgenda(ServerPlayer player, StoryData data, VillageFinder villages) {
         // Read once, so the whole agenda talks about the same facts.
         Phase phase = data.progress().phase();
-        Optional<BlockPos> village = talkedVillage(data, villages);
+        Optional<Plan.Target> village = talkedVillage(data, villages);
         int affinity = data.relationships().affinityOf(target);
 
         // A talk that arrived in time is used once; one that comes later finds no id and is dropped.
@@ -307,16 +305,11 @@ public final class Meeting {
         queue = new SpeechQueue(lines);
     }
 
-    private static String lower(String name) {
-        return name.toLowerCase(Locale.ROOT);
-    }
-
     // The village he talks about: the plan's target first, so a restart keeps it; the last one found otherwise.
-    private static Optional<BlockPos> talkedVillage(StoryData data, VillageFinder villages) {
+    private static Optional<Plan.Target> talkedVillage(StoryData data, VillageFinder villages) {
         return data.plan()
                 .flatMap(Plan::target)
-                .map(spot -> new BlockPos(spot.x(), 0, spot.z()))
-                .or(villages::lastKnown);
+                .or(() -> villages.lastKnown().map(at -> new Plan.Target(at.getX(), at.getZ())));
     }
 
     // The question needs his plan with a target: only then the closing question is in the agenda.
@@ -437,8 +430,8 @@ public final class Meeting {
                 Instant.now(),
                 meetingId,
                 player.getPlainTextName(),
-                lower(data.progress().phase().name()),
-                lower(mood.name()),
+                data.progress().phase(),
+                mood,
                 relationships.affinityOf(target),
                 relationships.independence(),
                 data.stanceOf(target),
@@ -484,7 +477,7 @@ public final class Meeting {
         queue = new SpeechQueue(List.of(reply.line()));
         enterMeeting();
         // Logged by id and answer only, never the line.
-        Machiavillager.LOGGER.info("meeting reply applied id={} answer={}", meetingId, reply.answer().wireName());
+        Machiavillager.LOGGER.info("meeting reply applied id={} answer={}", meetingId, Wire.name(reply.answer()));
     }
 
     // Back to speaking the agenda: whatever line is still queued (the held closing line, or the reply) is said next.
