@@ -3,6 +3,7 @@ package io.github.luneto10.machiavillager.minecraft.behavior;
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.application.ChooseNextAction;
 import io.github.luneto10.machiavillager.domain.WeightedDice;
+import io.github.luneto10.machiavillager.domain.behavior.GiftRule;
 import io.github.luneto10.machiavillager.domain.behavior.HitReaction;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
@@ -11,6 +12,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Situation;
 import io.github.luneto10.machiavillager.domain.behavior.TeleportPolicy;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
+import io.github.luneto10.machiavillager.domain.lines.GiftLines;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.lines.LineSituation;
 import io.github.luneto10.machiavillager.domain.lines.LineRules;
@@ -156,6 +158,28 @@ public final class NpcBrain {
                 BridgeLifecycle.reportGameEvent(player, GameEventKind.HIT);
             }
         }
+    }
+
+    /**
+     * A player offers him a pumpkin pie. The gift rule decides: an accepted pie raises the affinity and starts the
+     * hour, a refused one changes nothing. Returns whether the pie was taken, so the caller consumes it only then.
+     */
+    public boolean receiveGift(PathfinderMob npc, ServerLevel level, Player player) {
+        UUID playerId = player.getUUID();
+        long now = level.getGameTime();
+        StoryData data = story(level);
+        int before = data.relationships().affinityOf(playerId);
+        GiftRule.GiftOutcome outcome = GiftRule.give(before, data.lastGiftTick(playerId), now);
+        if (outcome.accepted()) {
+            data.setRelationships(data.relationships().withAffinity(playerId, outcome.affinity()));
+            data.recordGift(playerId, now);
+            NpcSpeech.say(npc, GiftLines.accepted(before, ThreadLocalRandom.current()));
+        } else {
+            NpcSpeech.say(npc, GiftLines.refused(ThreadLocalRandom.current()));
+        }
+        Machiavillager.LOGGER.info(
+                "Machiavillager gift {}: affinity {}", outcome.accepted() ? "accepted" : "refused", outcome.affinity());
+        return outcome.accepted();
     }
 
     // A scripted reaction: an empty pool waits for its batch; the waiter drops out silently if he is gone by then.
