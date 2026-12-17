@@ -94,8 +94,8 @@ class HandleMeetingNeeded:
         read_persona: Callable[[], str],
         clock: Callable[[], float] = time.monotonic,
         *,
-        language: str,
-        profanity: ProfanityLevel,
+        language: Callable[[], str],
+        profanity: Callable[[], ProfanityLevel],
         meetings_per_hour: int,
     ) -> None:
         self._writer = writer
@@ -130,8 +130,8 @@ class HandleMeetingNeeded:
         messages = build_meeting_prompt(
             self._read_persona(),
             data,
-            language=self._language,
-            profanity=self._profanity,
+            language=self._language(),
+            profanity=self._profanity(),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.

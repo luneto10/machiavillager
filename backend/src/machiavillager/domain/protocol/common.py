@@ -61,6 +61,9 @@ MAX_MEETING_LINE_LENGTH: Final = 200
 MAX_HORIZONTAL_COORDINATE: Final = 30_000_000
 MAX_VERTICAL_COORDINATE: Final = 2_048
 MAX_DIMENSION_LENGTH: Final = 64
+# A BCP 47 style language tag, e.g. "en" or "pt-BR". The same pattern as the backend's settings.
+MAX_LANGUAGE_LENGTH: Final = 16
+LANGUAGE_PATTERN: Final = r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$"
 
 # Identifiers are prefixed so a log line shows what kind of id it is.
 ACTION_ID_PATTERN: Final = r"^act_[A-Za-z0-9]{8,32}$"
@@ -173,6 +176,11 @@ PlayerName = Annotated[
 ]
 # What a player typed. Shared by player_chat and meeting_reply, so both keep the same limits.
 ChatText = Annotated[str, StringConstraints(min_length=1, max_length=MAX_CHAT_TEXT_LENGTH)]
+LanguageTag = Annotated[
+    str, StringConstraints(pattern=LANGUAGE_PATTERN, max_length=MAX_LANGUAGE_LENGTH)
+]
+# How crude he is allowed to be: the server default, or what the player chose in the mod.
+ProfanityLevel = Literal["off", "mild", "full"]
 
 
 def _require_canonical_uuid(value: object) -> object:

@@ -53,10 +53,28 @@ loom {
 	}
 }
 
+repositories {
+	// Mod Menu and YACL are published on Modrinth; Modrinth's maven hosts them under the group maven.modrinth.
+	maven {
+		name = 'Modrinth'
+		url = 'https://api.modrinth.com/maven'
+		content {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Optional, client-only: the config screen. Compiled against, and on the dev client's classpath, but not
+	// required at runtime: the mod loads without them (the screen is only built when Mod Menu opens it).
+	compileOnly "maven.modrinth:mOgUt4GM:${project.mod_menu_version}"
+	localRuntime "maven.modrinth:mOgUt4GM:${project.mod_menu_version}"
+	compileOnly "maven.modrinth:1eAoo2KR:${project.yacl_version}"
+	localRuntime "maven.modrinth:1eAoo2KR:${project.yacl_version}"
 
 	// The bridge checks every incoming message against the bundled schema, so the validator ships in the jar.
 	// Loom nests it and its runtime libraries (Jar-in-Jar). slf4j comes from Minecraft, so it stays out.

@@ -82,8 +82,8 @@ def _handler(
         lambda: REQUEST_ID,
         lambda: PERSONA,
         clock or (lambda: 1000.0),
-        language="en",
-        profanity="mild",
+        language=lambda: "en",
+        profanity=lambda: "mild",
         replies_per_hour=replies_per_hour,
     )
 

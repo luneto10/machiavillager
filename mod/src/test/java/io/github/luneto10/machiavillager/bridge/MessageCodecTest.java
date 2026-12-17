@@ -612,7 +612,7 @@ class MessageCodecTest {
 
     @Test
     void encode_writesHelloWithItsWorld() {
-        String json = MessageCodec.encode(new Hello("0.1.0", "New World-1234567890"));
+        String json = MessageCodec.encode(new Hello("0.1.0", "New World-1234567890", "en", "mild"));
 
         assertTrue(json.contains("\"world\":\"New World-1234567890\""));
         assertTrue(json.contains("\"mod_version\":\"0.1.0\""));
@@ -620,21 +620,21 @@ class MessageCodecTest {
 
     @Test
     void encode_omitsWorldFromHelloWhenUnknown() {
-        assertFalse(MessageCodec.encode(new Hello("0.1.0", null)).contains("world"));
+        assertFalse(MessageCodec.encode(new Hello("0.1.0", null, "en", "mild")).contains("world"));
     }
 
     @Test
     void decode_readsHelloWithItsWorld() {
-        String json = "{\"v\":1,\"type\":\"hello\",\"mod_version\":\"0.1.0\",\"protocol\":1,"
+        String json = "{\"v\":1,\"type\":\"hello\",\"mod_version\":\"0.1.0\",\"protocol\":1,\"language\":\"en\",\"profanity\":\"mild\","
                 + "\"world\":\"New World-1234567890\"}";
 
-        assertEquals(new Hello("0.1.0", "New World-1234567890"), MessageCodec.decode(json));
+        assertEquals(new Hello("0.1.0", "New World-1234567890", "en", "mild"), MessageCodec.decode(json));
     }
 
     @Test
     void decode_readsHelloWithoutWorldAsNull() {
-        String json = "{\"v\":1,\"type\":\"hello\",\"mod_version\":\"0.1.0\",\"protocol\":1}";
+        String json = "{\"v\":1,\"type\":\"hello\",\"mod_version\":\"0.1.0\",\"protocol\":1,\"language\":\"en\",\"profanity\":\"mild\"}";
 
-        assertEquals(new Hello("0.1.0", null), MessageCodec.decode(json));
+        assertEquals(new Hello("0.1.0", null, "en", "mild"), MessageCodec.decode(json));
     }
 }

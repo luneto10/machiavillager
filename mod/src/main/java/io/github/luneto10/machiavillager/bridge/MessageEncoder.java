@@ -21,6 +21,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
 
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
+import io.github.luneto10.machiavillager.domain.bridge.SettingsChangedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
@@ -90,6 +91,7 @@ final class MessageEncoder {
             case MeetingNeededEvent event -> meetingNeededJson(event);
                         case MeetingReplyEvent event -> meetingReplyJson(event);
             case GameEvent event -> gameEventJson(event);
+            case SettingsChangedEvent event -> settingsChangedJson(event);
 
             case DeliverMeetingAction deliver -> deliverMeetingJson(deliver);
             case DeliverMeetingReplyAction deliver -> deliverMeetingReplyJson(deliver);
@@ -105,6 +107,8 @@ final class MessageEncoder {
         if (hello.world() != null) {
             json.addProperty("world", hello.world());
         }
+        addIfPresent(json, "language", hello.language());
+        addIfPresent(json, "profanity", hello.profanity());
         return json;
     }
 
@@ -236,6 +240,14 @@ final class MessageEncoder {
         addIfPresent(data, BAND, event.band());
         addIfPresent(data, SITUATION, event.situation());
         return eventEnvelope("lines_needed", event.eventId(), event.occurredAt(), data);
+    }
+
+    // The settings_changed event: both values, always, under data like the other events.
+    private static JsonObject settingsChangedJson(SettingsChangedEvent event) {
+        JsonObject data = new JsonObject();
+        data.addProperty("language", event.language());
+        data.addProperty("profanity", event.profanity());
+        return eventEnvelope("settings_changed", event.eventId(), event.occurredAt(), data);
     }
 
     // The game_event event: the player and the kind, under data like the other events.

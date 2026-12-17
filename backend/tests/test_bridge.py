@@ -224,3 +224,14 @@ def test_on_world_that_raises_does_not_break_the_handshake():
     # _connect_and_handshake asserts the welcome arrives, so a raising on_world must still get it.
     with _connect_and_handshake(client, AUTH_HEADERS):
         pass
+
+
+def test_hello_with_a_language_and_profanity_sets_them_for_the_game():
+    client = _client(TOKEN)
+
+    with client.websocket_connect("/bridge", headers=AUTH_HEADERS) as ws:
+        ws.send_text(_example("hello_with_language.json"))
+        assert isinstance(parse_message(ws.receive_text()), Welcome)
+
+    settings = client.app.state.services.game_settings
+    assert (settings.language(), settings.profanity()) == ("pt-BR", "full")

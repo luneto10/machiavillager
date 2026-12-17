@@ -266,7 +266,7 @@ class HandlePlayerChat:
         bridge: GameBridge,
         store: ConversationStore,
         read_persona: Callable[[], str],
-        profanity: ProfanityLevel,
+        profanity: Callable[[], ProfanityLevel],
         new_request_id: Callable[[], str],
         clock: Callable[[], float],
         *,
@@ -275,12 +275,15 @@ class HandlePlayerChat:
         roll: Callable[[], float] = random.random,
         on_activity: Callable[[str, str, str | None], None] | None = None,
         summaries: SummaryStore | None = None,
+        language: Callable[[], str] = lambda: "en",
     ) -> None:
         self._writer = writer
         self._bridge = bridge
         self._store = store
         self._read_persona = read_persona
         self._profanity = profanity
+        # The language he speaks now, read per reply so a change in game applies to the next line.
+        self._language = language
         self._new_request_id = new_request_id
         self._clock = clock
         # Dev only: when on, a reply says which model wrote it and how long it took.
@@ -390,7 +393,8 @@ class HandlePlayerChat:
             event.data.player_name,
             history,
             npc,
-            profanity=self._profanity,
+            profanity=self._profanity(),
+            language=self._language(),
             addressed=event.data.addressed,
             stance=event.data.stance,
             scheme=event.data.scheme,

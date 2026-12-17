@@ -89,6 +89,7 @@ def _handler(
     *,
     clock: Any = None,
     meetings_per_hour: int = 12,
+    language: Any = lambda: "en",
 ) -> HandleMeetingNeeded:
     return HandleMeetingNeeded(
         writer,
@@ -96,8 +97,8 @@ def _handler(
         lambda: REQUEST_ID,
         lambda: PERSONA,
         clock or (lambda: 1000.0),
-        language="en",
-        profanity="mild",
+        language=language,
+        profanity=lambda: "mild",
         meetings_per_hour=meetings_per_hour,
     )
 
@@ -316,3 +317,14 @@ def test_the_scheme_reaches_the_prompt_as_the_plan_and_the_post():
     facts = writer.requests[0].messages[3].content
     assert "His plan: the Emerald Empire, built as an empire held by an army" in facts
     assert "as the general, named in the language of the talk" in facts
+
+
+def test_the_talk_language_is_read_when_the_talk_is_written():
+    writer = FakeMeetingWriter(VILLAGE_LINES)
+    current = {"tag": "en"}
+    handler = _handler(writer, FakeBridge(), language=lambda: current["tag"])
+    current["tag"] = "pt-BR"
+
+    _run(handler, _village_event())
+
+    assert "pt-BR" in repr(writer.requests[0].messages)

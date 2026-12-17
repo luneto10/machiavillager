@@ -44,8 +44,8 @@ class BlackBookKeeper:
         clock: Callable[[], float],
         new_request_id: Callable[[], str],
         *,
-        language: str,
-        profanity: ProfanityLevel,
+        language: Callable[[], str],
+        profanity: Callable[[], ProfanityLevel],
         every: int = 6,
         min_seconds: float = 300.0,
     ) -> None:
@@ -110,8 +110,8 @@ class BlackBookKeeper:
             name,
             notes,
             lines,
-            language=self._language,
-            profanity=self._profanity,
+            language=self._language(),
+            profanity=self._profanity(),
         )
 
         text = await self._writer.write_entry(messages)

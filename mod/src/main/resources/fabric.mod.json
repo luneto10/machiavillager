@@ -12,7 +12,12 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": ["io.github.luneto10.machiavillager.Machiavillager"],
-		"client": ["io.github.luneto10.machiavillager.client.MachiavillagerClient"]
+		"client": ["io.github.luneto10.machiavillager.client.MachiavillagerClient"],
+		"modmenu": ["io.github.luneto10.machiavillager.client.config.MachiavillagerModMenu"]
+	},
+	"suggests": {
+		"modmenu": "*",
+		"yet_another_config_lib_v3": "*"
 	},
 	"depends": {
 		"fabricloader": ">=0.19.5",

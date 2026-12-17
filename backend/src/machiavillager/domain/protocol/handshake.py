@@ -11,7 +11,9 @@ from machiavillager.domain.protocol.common import (
     MAX_MOD_VERSION_LENGTH,
     MAX_MODELS,
     EnvelopeModel,
+    LanguageTag,
     ModelName,
+    ProfanityLevel,
     WireVersion,
 )
 
@@ -39,6 +41,26 @@ class Hello(EnvelopeModel):
             'The world the mod is in, as "<level name>-<seed>", so the backend keeps one memory '
             "file per world. Omitted when the mod has no world name. Explicit null is rejected. "
             'Example: "New World-1234567890".'
+        ),
+    )  # type: ignore[assignment]
+
+    # Not Optional on purpose: an explicit null must be rejected, and the default None still
+    # applies when the key is absent.
+    language: LanguageTag = Field(
+        default=None,
+        description=(
+            'The language he speaks in this game, chosen in the mod\'s settings. Example: "pt-BR". '
+            "Absent: the backend's default."
+        ),
+    )  # type: ignore[assignment]
+
+    # Not Optional on purpose: an explicit null must be rejected, and the default None still
+    # applies when the key is absent.
+    profanity: ProfanityLevel = Field(
+        default=None,
+        description=(
+            'How crude he is, chosen in the mod\'s settings: off, mild or full. Example: "full". '
+            "Absent: the backend's default."
         ),
     )  # type: ignore[assignment]
 

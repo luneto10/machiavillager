@@ -54,7 +54,8 @@ public final class BridgeClient {
     private static final String RETRY_LINE = "Bridge disconnected, retrying in {} s";
 
     private final BridgeConfig config;
-    private final Hello hello;
+    // Replaced when the player saves new settings, so the next hello carries them.
+    private volatile Hello hello;
     private final Executor gameThread;
     private final Consumer<BridgeMessage> onMessage;
     private final ScheduledExecutorService bridgeExecutor;
@@ -80,13 +81,21 @@ public final class BridgeClient {
      * @param config where to connect and the token; without a token the client stays off
      * @param modVersion sent in hello, 1 to 32 characters
      * @param world the save's id sent in hello, or null to leave it out
+     * @param language the language tag sent in hello
+     * @param profanity the profanity wire value sent in hello
      * @param gameThread receives every decoded message that is not handshake or error traffic
      * @param onMessage handles each message on the game thread
      */
     public BridgeClient(
-            BridgeConfig config, String modVersion, String world, Executor gameThread, Consumer<BridgeMessage> onMessage) {
+            BridgeConfig config,
+            String modVersion,
+            String world,
+            String language,
+            String profanity,
+            Executor gameThread,
+            Consumer<BridgeMessage> onMessage) {
         this.config = Objects.requireNonNull(config, "config");
-        this.hello = new Hello(modVersion, world);
+        this.hello = new Hello(modVersion, world, language, profanity);
         this.gameThread = Objects.requireNonNull(gameThread, "gameThread");
         this.onMessage = Objects.requireNonNull(onMessage, "onMessage");
         // The HttpClient shares this executor, so every network callback lands on the one bridge thread.
@@ -96,6 +105,15 @@ public final class BridgeClient {
                 .executor(bridgeExecutor)
                 .connectTimeout(CONNECT_TIMEOUT)
                 .build();
+    }
+
+    /**
+     * Sets the settings the next hello carries. Hello is sent again on every connect, so a dropped link picks them up.
+     * Returns at once; it never touches the socket.
+     */
+    public void setSettings(String language, String profanity) {
+        Hello current = hello;
+        hello = new Hello(current.modVersion(), current.world(), language, profanity);
     }
 
     /** Connects in the background, or stays off when no token is set. Never blocks the caller. */

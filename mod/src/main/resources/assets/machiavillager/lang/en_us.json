@@ -1,3 +1,12 @@
 {
-	"entity.machiavillager.machiavillager": "Machiavillager"
+	"entity.machiavillager.machiavillager": "Machiavillager",
+	"machiavillager.config.title": "Machiavillager",
+	"machiavillager.config.npc_language": "NPC language",
+	"machiavillager.language.en": "English",
+	"machiavillager.language.pt_br": "Português (Brasil)",
+	"machiavillager.config.profanity": "Profanity",
+	"machiavillager.config.profanity.tooltip": "Off: no swearing. Mild: light. Full: he curses freely.",
+	"machiavillager.profanity.off": "Off",
+	"machiavillager.profanity.mild": "Mild",
+	"machiavillager.profanity.full": "Full"
 }

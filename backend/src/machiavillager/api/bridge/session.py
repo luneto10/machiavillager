@@ -23,6 +23,7 @@ from machiavillager.domain.protocol import (
     MeetingReplyEvent,
     Message,
     PlayerChatEvent,
+    SettingsChangedEvent,
     Welcome,
     parse_message,
 )
@@ -114,6 +115,9 @@ async def handshake(websocket: WebSocket) -> bool:
         # The type only: the message of a database error could carry chat text.
         logger.warning("world memory not opened: %s", type(error).__name__)
 
+    # Hello carries the settings the player chose; an absent one falls back to the server default.
+    get_services(websocket).game_settings.apply(message.language, message.profanity)
+
     # Dev info: the model list goes out only when dev endpoints are on and there is one to list.
     welcome_fields: dict[str, Any] = {}
     models = _dev_models(get_services(websocket))
@@ -160,6 +164,7 @@ async def serve(websocket: WebSocket, pending: "PendingRequests") -> None:
                 LinesNeededEvent,
                 MeetingNeededEvent,
                 MeetingReplyEvent,
+                SettingsChangedEvent,
             ),
         ):
             await handle_event(message, get_services(websocket))

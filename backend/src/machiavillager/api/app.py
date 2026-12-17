@@ -13,6 +13,7 @@ from machiavillager.api.dev import router as dev_router
 from machiavillager.api.services import Services
 from machiavillager.application.black_book import BlackBookKeeper
 from machiavillager.application.conversation_store import ConversationStore
+from machiavillager.application.game_settings import GameSettings
 from machiavillager.application.handle_game_event import HandleGameEvent
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
@@ -76,6 +77,7 @@ def _build_black_book(
     memories: MemoryStore,
     book: BookStore,
     chat: ConversationStore,
+    game_settings: GameSettings,
 ) -> BlackBookKeeper | None:
     """The keeper that writes his Black Book, or None when no batch model has a key to write it."""
 
@@ -92,8 +94,8 @@ def _build_black_book(
             read_persona,
             time.monotonic,
             new_request_id,
-            language=settings.lines_language,
-            profanity=settings.profanity,
+            language=game_settings.language,
+            profanity=game_settings.profanity,
         ),
     )
 
@@ -134,6 +136,7 @@ def _build_player_chat(
     memories: MemoryStore,
     summaries: SummaryStore,
     on_activity: Callable[[str, str, str | None], None] | None,
+    game_settings: GameSettings,
 ) -> HandlePlayerChat | None:
     """The AI reply to player chat, or None when no model has a key to write it."""
 
@@ -145,7 +148,7 @@ def _build_player_chat(
             bridge,
             store,
             read_persona,
-            settings.profanity,
+            game_settings.profanity,
             new_request_id,
             time.monotonic,
             # Dev only: replies say which model wrote them, and the dev routes are the only switch.
@@ -153,14 +156,17 @@ def _build_player_chat(
             memories=memories,
             on_activity=on_activity,
             summaries=summaries,
+            language=game_settings.language,
         ),
     )
 
 
-def _build_lines_needed(settings: Settings, bridge: GameBridge) -> HandleLinesNeeded | None:
+def _build_lines_needed(
+    settings: Settings, bridge: GameBridge, game_settings: GameSettings
+) -> HandleLinesNeeded | None:
     """The batch handler for lines_needed, or None when no batch model has a key to write it."""
 
-    writer = LlmBatchWriter.from_settings(settings)
+    writer = LlmBatchWriter.from_settings(settings, game_settings)
     return _if_keyed(
         writer,
         "no line batches are written",
@@ -176,7 +182,9 @@ def _build_lines_needed(settings: Settings, bridge: GameBridge) -> HandleLinesNe
     )
 
 
-def _build_meeting_needed(settings: Settings, bridge: GameBridge) -> HandleMeetingNeeded | None:
+def _build_meeting_needed(
+    settings: Settings, bridge: GameBridge, game_settings: GameSettings
+) -> HandleMeetingNeeded | None:
     """The meeting handler, or None when no main-chain model has a key to write a talk."""
 
     writer = LlmMeetingWriter.from_settings(settings)
@@ -189,14 +197,16 @@ def _build_meeting_needed(settings: Settings, bridge: GameBridge) -> HandleMeeti
             new_request_id,
             read_persona,
             time.monotonic,
-            language=settings.lines_language,
-            profanity=settings.profanity,
+            language=game_settings.language,
+            profanity=game_settings.profanity,
             meetings_per_hour=settings.meetings_per_hour,
         ),
     )
 
 
-def _build_meeting_reply(settings: Settings, bridge: GameBridge) -> HandleMeetingReply | None:
+def _build_meeting_reply(
+    settings: Settings, bridge: GameBridge, game_settings: GameSettings
+) -> HandleMeetingReply | None:
     """The handler for a player's reply to the closing question, or None when no model has a key."""
 
     writer = LlmMeetingReplyWriter.from_settings(settings)
@@ -209,8 +219,8 @@ def _build_meeting_reply(settings: Settings, bridge: GameBridge) -> HandleMeetin
             new_request_id,
             read_persona,
             time.monotonic,
-            language=settings.lines_language,
-            profanity=settings.profanity,
+            language=game_settings.language,
+            profanity=game_settings.profanity,
             replies_per_hour=settings.meeting_replies_per_hour,
         ),
     )
@@ -229,6 +239,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.pending_requests = pending
     game_bridge = ModGameBridge(connections, pending)
     writer = LlmLineWriter.from_settings(effective)
+    # Starts at the server defaults; the mod's hello and settings_changed change it in game.
+    game_settings = GameSettings(effective.lines_language, effective.profanity)
 
     # One chat store for the app. Each hello attaches the world's database to it.
     chat_store = ConversationStore()
@@ -248,7 +260,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         world_session.attach(world_database)
 
     # The Black Book counts the talk with each player; the rolling summary follows the same talk.
-    black_book = _build_black_book(effective, game_bridge, world_session, world_session, chat_store)
+    black_book = _build_black_book(
+        effective, game_bridge, world_session, world_session, chat_store, game_settings
+    )
     rolling_summary = _build_rolling_summary(effective, world_session)
     on_activity = _on_activity(black_book, rolling_summary)
 
@@ -259,13 +273,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         dev_echo=effective.dev_echo,
         dev_endpoints=effective.dev_endpoints,
         handle_player_chat=_build_player_chat(
-            effective, game_bridge, writer, chat_store, world_session, world_session, on_activity
+            effective,
+            game_bridge,
+            writer,
+            chat_store,
+            world_session,
+            world_session,
+            on_activity,
+            game_settings,
         ),
-        handle_lines_needed=_build_lines_needed(effective, game_bridge),
-        handle_meeting_needed=_build_meeting_needed(effective, game_bridge),
-        handle_meeting_reply=_build_meeting_reply(effective, game_bridge),
+        handle_lines_needed=_build_lines_needed(effective, game_bridge, game_settings),
+        handle_meeting_needed=_build_meeting_needed(effective, game_bridge, game_settings),
+        handle_meeting_reply=_build_meeting_reply(effective, game_bridge, game_settings),
         handle_game_event=HandleGameEvent(chat_store, time.monotonic, on_activity=on_activity),
         on_world=on_world,
+        game_settings=game_settings,
     )
     app.include_router(router)
 

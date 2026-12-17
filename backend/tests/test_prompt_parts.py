@@ -4,7 +4,7 @@ import pytest
 
 from machiavillager.application.line_batch_prompt import KIND_RULES
 from machiavillager.application.prompt_parts import (
-    CHAT_BRAND_RULE,
+    CHAT_BRAND_HOLD,
     DISSIDENT_RULE,
     SECRECY_RULES,
     WORLD_RULE,
@@ -68,10 +68,8 @@ def test_a_language_with_no_fixed_spelling_gets_no_brand_rule():
     assert brand_rule("de") == ""
 
 
-def test_the_chat_brand_rule_gives_both_spellings_and_keeps_him_from_bringing_it_up():
-    assert '"Império Esmeralda" in Portuguese' in CHAT_BRAND_RULE
-    assert '"the Emerald Empire" in English' in CHAT_BRAND_RULE
-    assert "Do not bring it up unprompted" in CHAT_BRAND_RULE
+def test_the_chat_hold_keeps_him_from_bringing_it_up():
+    assert "Do not bring it up unprompted" in CHAT_BRAND_HOLD
 
 
 def test_every_band_has_a_secrecy_rule():

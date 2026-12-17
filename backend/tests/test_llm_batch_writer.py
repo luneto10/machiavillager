@@ -5,6 +5,7 @@ from fakes import function_model, plain_text_model, rate_limited_model
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
+from machiavillager.application.game_settings import GameSettings
 from machiavillager.application.line_batch_prompt import SITUATION_RULES
 from machiavillager.domain.npc_state import BAND_NAMES
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
@@ -29,13 +30,13 @@ def _answers(*lines: str) -> FunctionModel:
     return function_model(_batch(*lines))
 
 
-def _writer(*pairs: Pair) -> LlmBatchWriter:
+def _writer(*pairs: Pair, language=lambda: "en") -> LlmBatchWriter:
     return LlmBatchWriter(
         list(pairs),
         timeout_seconds=20.0,
         max_tokens=1500,
-        language="en",
-        profanity="mild",
+        language=language,
+        profanity=lambda: "mild",
         batch_size=15,
         band_batch_size=8,
         read_persona=lambda: PERSONA,
@@ -156,7 +157,7 @@ def test_pair_without_a_key_is_skipped_by_from_settings(caplog):
     settings = Settings(groq_api_key="x", _env_file=None)
 
     with caplog.at_level(logging.INFO):
-        writer = LlmBatchWriter.from_settings(settings)
+        writer = LlmBatchWriter.from_settings(settings, GameSettings("en", "mild"))
 
     names = [agent.model.model_name for _, agent in writer._routes]
     assert names == ["openai/gpt-oss-120b"]
@@ -164,7 +165,24 @@ def test_pair_without_a_key_is_skipped_by_from_settings(caplog):
 
 
 def test_no_keys_at_all_means_no_batch_model():
-    writer = LlmBatchWriter.from_settings(Settings(_env_file=None))
+    writer = LlmBatchWriter.from_settings(Settings(_env_file=None), GameSettings("en", "mild"))
 
     assert not writer.has_models
     assert _write(writer) == []
+
+
+def test_the_batch_language_is_read_for_each_batch():
+    prompts: list[str] = []
+
+    def answer(messages, info):
+        prompts.append(repr(messages))
+        return _batch("Gravel always falls on the one who digs.")
+
+    current = {"tag": "en"}
+    writer = _writer(("groq:fake-ok", FunctionModel(answer)), language=lambda: current["tag"])
+    asyncio.run(writer.write_batch("mutter", "partner", "calm"))
+    current["tag"] = "pt-BR"
+    asyncio.run(writer.write_batch("mutter", "partner", "calm"))
+
+    assert "language with tag en" in prompts[0]
+    assert "language with tag pt-BR" in prompts[1]

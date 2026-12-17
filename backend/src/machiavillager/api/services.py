@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from starlette.requests import HTTPConnection
 
+from machiavillager.application.game_settings import GameSettings
 from machiavillager.application.handle_game_event import HandleGameEvent
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
@@ -21,6 +22,8 @@ class Services:
     game_bridge: GameBridge
     # Held so the dev-only dev_model event can switch its model at run time.
     llm_writer: LlmLineWriter
+    # The language and profanity the player chose in the mod; each reader asks it at call time.
+    game_settings: GameSettings
     # When on, he repeats each player chat line back instead of answering it.
     dev_echo: bool = False
     # Gates the dev-only model switch and the model list in the welcome.

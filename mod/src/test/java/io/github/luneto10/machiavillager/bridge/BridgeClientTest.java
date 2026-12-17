@@ -35,7 +35,7 @@ class BridgeClientTest {
         try {
             client.start();
 
-            assertDoesNotThrow(() -> client.send(new Hello(MOD_VERSION, WORLD)));
+            assertDoesNotThrow(() -> client.send(new Hello(MOD_VERSION, WORLD, "en", "mild")));
         } finally {
             client.stop();
         }
@@ -46,7 +46,7 @@ class BridgeClientTest {
         BridgeClient client = offClient();
         client.stop();
 
-        assertDoesNotThrow(() -> client.send(new Hello(MOD_VERSION, WORLD)));
+        assertDoesNotThrow(() -> client.send(new Hello(MOD_VERSION, WORLD, "en", "mild")));
     }
 
     @Test
@@ -55,7 +55,7 @@ class BridgeClientTest {
         try {
             client.start();
 
-            assertFalse(client.trySend(new Hello(MOD_VERSION, WORLD)));
+            assertFalse(client.trySend(new Hello(MOD_VERSION, WORLD, "en", "mild")));
         } finally {
             client.stop();
         }
@@ -64,7 +64,7 @@ class BridgeClientTest {
     // Game executor runs inline, and no token is set, so nothing touches the network.
     private static BridgeClient offClient() {
         BridgeConfig config = BridgeConfig.fromEnvironment(Map.of());
-        return new BridgeClient(config, MOD_VERSION, WORLD, Runnable::run, message -> { });
+        return new BridgeClient(config, MOD_VERSION, WORLD, "en", "mild", Runnable::run, message -> { });
     }
 
     private static List<Thread> bridgeThreads() {
