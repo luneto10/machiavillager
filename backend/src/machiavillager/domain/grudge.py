@@ -52,6 +52,12 @@ def react(
     return _insulted(grudge, rude=rude, now=now, sulk_at=sulk_at)
 
 
+def is_sulking(grudge: Grudge, now: float) -> bool:
+    """Whether he is still sulking at this player now."""
+
+    return grudge.sulking_since is not None and not _sulk_has_ended(grudge, now)
+
+
 def _sulk_has_ended(grudge: Grudge, now: float) -> bool:
     return grudge.last_rude_at is not None and now - grudge.last_rude_at >= SULK_SECONDS
 

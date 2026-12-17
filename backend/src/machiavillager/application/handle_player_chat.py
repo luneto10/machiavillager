@@ -27,7 +27,14 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.action_gate import ActionKind, offered_actions
-from machiavillager.domain.grudge import SULK_AT, SULK_AT_ADORED, Grudge, Reaction, react
+from machiavillager.domain.grudge import (
+    SULK_AT,
+    SULK_AT_ADORED,
+    Grudge,
+    Reaction,
+    is_sulking,
+    react,
+)
 from machiavillager.domain.npc_state import (
     COORDINATE_PLACEHOLDERS,
     band_for_affinity,
@@ -89,8 +96,8 @@ INSULT_HINTS: Final[dict[Reaction, str]] = {
     "stop_it": "They insulted you twice in a few minutes. Tell them, in character, to cut it out.",
     "cold": "That is the third insult in a few minutes. Answer in one short, cold line.",
     "last_word": (
-        "That is enough insults. Say, in one short line, that you are done talking to them "
-        "until they apologize properly."
+        "That is enough insults. Your whole reply is one short line saying you are done talking "
+        "to them until they apologize properly. No joke, no question, nothing else."
     ),
     "forgive": (
         "They apologized more than once. Forgive them grudgingly, in character, "
@@ -445,13 +452,15 @@ class HandlePlayerChat:
     def _grudge_reaction(self, event: PlayerChatEvent) -> Reaction:
         """How he takes this line given his grudge against the player; only lines said to him."""
 
+        # A line said near him never counts, but a sulk still means he ignores everything they say.
+        player = str(event.data.player_uuid)
         if event.data.addressed == "near":
-            return "normal"
+            sulking = is_sulking(self._grudges.get(player, Grudge()), self._clock())
+            return "silent" if sulking else "normal"
 
         # Adored players are harder to push into a sulk; the band is read from his affinity.
         npc = event.data.npc
         adored = npc is not None and band_for_affinity(npc.affinity) == "adored"
-        player = str(event.data.player_uuid)
         grudge, reaction = react(
             self._grudges.get(player, Grudge()),
             rude=rudeness_floor(event.data.text) < 0,
