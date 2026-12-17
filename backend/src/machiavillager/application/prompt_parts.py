@@ -39,7 +39,9 @@ BRAND_SPELLINGS: Final[dict[str, str]] = {"en": BRAND, "pt": "Império Esmeralda
 # Chat has no language tag: he answers in the language of the player's line, so both are given.
 CHAT_BRAND_RULE: Final = (
     f'Whenever you name his empire, write it exactly as "{BRAND_SPELLINGS["pt"]}" in Portuguese '
-    f'and "{BRAND_SPELLINGS["en"]}" in English, the same every time.'
+    f'and "{BRAND_SPELLINGS["en"]}" in English, the same every time. '
+    "Do not bring it up unprompted: name it only when the player talks about the plan, power or "
+    "the village's future; otherwise answer the question and leave it out."
 )
 
 

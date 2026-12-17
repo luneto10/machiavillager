@@ -1,8 +1,9 @@
+from machiavillager.application.prompt_builder import WORLD_HEADER as HEADER
 from machiavillager.application.prompt_builder import build_prompt
 from machiavillager.domain.protocol import NpcSnapshot
 
 PERSONA = "## Shared\nYou are a townsman.\n"
-HEADER = "What you can see right now (real; say only these, do not invent more):"
+
 UNKNOWN = (
     "He asked about the world and you could not check it: say you do not know; "
     "never invent places, recipes or numbers."

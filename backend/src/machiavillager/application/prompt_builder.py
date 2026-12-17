@@ -67,7 +67,10 @@ PRIVATE_LINE: Final = (
 )
 
 # What he may say about the world. Facts come from the mod; when none came, he must admit it.
-WORLD_HEADER: Final = "What you can see right now (real; say only these, do not invent more):"
+WORLD_HEADER: Final = (
+    "What you can see right now (real; say only these, do not invent more). "
+    "Write coordinates and distances as digits, like x -1569, z -334, never spelled out in words:"
+)
 UNKNOWN_WORLD_LINE: Final = (
     "He asked about the world and you could not check it: say you do not know; "
     "never invent places, recipes or numbers."
