@@ -133,6 +133,27 @@ QUIET_NOTABLE_MINUTES: Final = 10
 
 
 # One rule per level; the server setting picks which one reaches the model.
+# Examples only in the language he speaks: with both, an English reply said "puta merda".
+STRONG_SWEARS: Final[dict[str, str]] = {
+    "pt": "porra, caralho, merda, puta merda",
+    "en": "fuck, shit, holy shit, goddamn",
+}
+
+
+def swearing_reminder(profanity: ProfanityLevel, language: str) -> str:
+    """How much he swears in this reply; ends with a space when not empty."""
+
+    if profanity == "off":
+        return ""
+    if profanity == "mild":
+        return "A light swear word now and then is fine when something annoys or surprises you. "
+    words = STRONG_SWEARS.get(language.split("-")[0].lower(), STRONG_SWEARS["en"])
+    return (
+        f"Swear naturally in your own speech, like a friend in a group chat ({words}). Use the "
+        "strong ones, not only damn or hell. Most replies with any feeling carry one. "
+    )
+
+
 PROFANITY_RULES: Final[dict[ProfanityLevel, str]] = {
     "off": (
         "Keep it clean in every mood: no profanity. Your bite comes from wit and in-game threats."
@@ -265,7 +286,8 @@ def build_prompt(
     # The reminder goes on the newest player line only, so it is the last thing the model reads.
     dialogue = [_dialogue_message(line) for line in conversation]
     if npc is not None and dialogue and dialogue[-1].role == "user":
-        dialogue[-1] = PromptMessage("user", dialogue[-1].content + _register_reminder(npc))
+        reminder = _register_reminder(npc, swearing_reminder(profanity, language))
+        dialogue[-1] = PromptMessage("user", dialogue[-1].content + reminder)
     messages.extend(dialogue)
     return messages
 
@@ -406,13 +428,17 @@ def _world_lines(facts: list[str] | None, asked_world: bool) -> list[str]:
     return []
 
 
-def _register_reminder(npc: NpcSnapshot) -> str:
+def _register_reminder(npc: NpcSnapshot, swearing: str = "") -> str:
     """Our reminder of how to treat the speaker and where he is, after the player's own tags."""
 
     # Written by us, outside the player_line tag, and only added to the prompt, never stored.
     # The place rule sits here, the last thing the model reads: in the state block alone a cold
     # register won and he dodged "where are you?".
-    return f"\n(Reminder, not from the player: {register_words(npc.affinity)} {WHERE_REMINDER})"
+    # The swearing level sits here too: in the rules alone, the register's manners won over it.
+    return (
+        f"\n(Reminder, not from the player: {register_words(npc.affinity)} {swearing}"
+        f"{WHERE_REMINDER})"
+    )
 
 
 def _dialogue_message(line: ConversationLine) -> PromptMessage:
