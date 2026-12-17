@@ -16,6 +16,8 @@ logger = logging.getLogger(__name__)
 MAX_KEY_LENGTH: Final = 40
 MAX_TEXT_LENGTH: Final = 200
 MAX_MEMORIES_PER_PLAYER: Final = 20
+# The Black Book keeps only the newest entries; the mod holds the same cap in its protocol.
+BOOK_ENTRIES_KEPT: Final = 16
 # What the model reads back from the memory tools; a refusal is said plainly, never hidden.
 NOTED: Final = "noted"
 FORGOTTEN: Final = "forgotten"
@@ -46,6 +48,14 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         claimed INTEGER NOT NULL DEFAULT 1,
         updated_at REAL NOT NULL DEFAULT (unixepoch()),
         PRIMARY KEY (player, key)
+    );
+    """,
+    """
+    CREATE TABLE book (
+        player TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        text TEXT NOT NULL,
+        updated_at REAL NOT NULL DEFAULT (unixepoch())
     );
     """,
 )
@@ -84,6 +94,24 @@ class WorldDatabase:
 
     def close(self) -> None:
         self._connection.close()
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
+    def book_entries(self) -> list[tuple[str, str]]:
+        rows = self._connection.execute(
+            "SELECT name, text FROM book ORDER BY updated_at DESC, rowid DESC LIMIT ?",
+            (BOOK_ENTRIES_KEPT,),
+        ).fetchall()
+        # Read newest first so LIMIT keeps the newest rows; reversed gives the oldest-first order.
+        return [(name, text) for name, text in reversed(rows)]
+
+    def save_book_entry(self, player: str, name: str, text: str) -> None:
+        self._connection.execute(
+            "INSERT INTO book (player, name, text, updated_at) VALUES (?, ?, ?, unixepoch())"
+            " ON CONFLICT (player) DO UPDATE SET"
+            " name = excluded.name, text = excluded.text, updated_at = excluded.updated_at",
+            (player, name, text),
+        )
+        self._connection.commit()
 
     def list(self, player: str) -> list[Memory]:
         rows = self._connection.execute(

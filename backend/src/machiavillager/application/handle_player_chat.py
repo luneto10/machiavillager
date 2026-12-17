@@ -247,6 +247,7 @@ class HandlePlayerChat:
         show_model: bool = False,
         memories: MemoryStore | None = None,
         roll: Callable[[], float] = random.random,
+        on_activity: Callable[[str, str, str | None], None] | None = None,
     ) -> None:
         self._writer = writer
         self._bridge = bridge
@@ -266,6 +267,8 @@ class HandlePlayerChat:
         self._roll = roll
         # Topics recently offered per player, so the same one does not come back soon.
         self._topics: dict[str, deque[str]] = {}
+        # Told after each reply is sent, so the Black Book can count the talk with this player.
+        self._on_activity = on_activity
 
     async def __call__(self, event: PlayerChatEvent) -> None:
         player = event.data.player_uuid
@@ -401,6 +404,10 @@ class HandlePlayerChat:
 
         self._remember(key, lines, status)
         logger.info("reply %s finished: %s", action.request_id, status.status)
+
+        if self._on_activity is not None:
+            phase = npc.phase if npc is not None else None
+            self._on_activity(str(event.data.player_uuid), event.data.player_name, phase)
 
     def _memory_for(
         self, event: PlayerChatEvent

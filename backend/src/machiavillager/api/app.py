@@ -11,15 +11,17 @@ from machiavillager.api.bridge.ids import new_request_id
 from machiavillager.api.bridge.requests import ModGameBridge, PendingRequests
 from machiavillager.api.dev import router as dev_router
 from machiavillager.api.services import Services
+from machiavillager.application.black_book import BlackBookKeeper
 from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.handle_game_event import HandleGameEvent
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.handle_player_chat import HandlePlayerChat
-from machiavillager.application.ports import GameBridge, MemoryStore
+from machiavillager.application.ports import BookStore, GameBridge, MemoryStore
 from machiavillager.application.world_session import WorldSession
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
+from machiavillager.infrastructure.llm_book_writer import LlmBookWriter
 from machiavillager.infrastructure.llm_meeting_reply_writer import LlmMeetingReplyWriter
 from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
 from machiavillager.infrastructure.llm_writer import LlmLineWriter
@@ -66,12 +68,41 @@ def _if_keyed[Handler](
     return build()
 
 
+def _build_black_book(
+    settings: Settings,
+    bridge: GameBridge,
+    memories: MemoryStore,
+    book: BookStore,
+    chat: ConversationStore,
+) -> BlackBookKeeper | None:
+    """The keeper that writes his Black Book, or None when no batch model has a key to write it."""
+
+    writer = LlmBookWriter.from_settings(settings)
+    return _if_keyed(
+        writer,
+        "no black book entries are written",
+        lambda: BlackBookKeeper(
+            writer,
+            bridge,
+            book,
+            memories,
+            chat,
+            read_persona,
+            time.monotonic,
+            new_request_id,
+            language=settings.lines_language,
+            profanity=settings.profanity,
+        ),
+    )
+
+
 def _build_player_chat(
     settings: Settings,
     bridge: GameBridge,
     writer: LlmLineWriter,
     store: ConversationStore,
     memories: MemoryStore,
+    on_activity: Callable[[str, str, str | None], None] | None,
 ) -> HandlePlayerChat | None:
     """The AI reply to player chat, or None when no model has a key to write it."""
 
@@ -89,6 +120,7 @@ def _build_player_chat(
             # Dev only: replies say which model wrote them, and the dev routes are the only switch.
             show_model=settings.dev_endpoints,
             memories=memories,
+            on_activity=on_activity,
         ),
     )
 
@@ -183,6 +215,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         chat_store.attach(world_database)
         world_session.attach(world_database)
 
+    # The Black Book counts the talk with each player; no keeper means nothing is counted.
+    black_book = _build_black_book(effective, game_bridge, world_session, world_session, chat_store)
+    on_activity = black_book.note if black_book is not None else None
+
     # Everything handle_event, the welcome and the dev routes read, built once and never changed.
     app.state.services = Services(
         game_bridge=game_bridge,
@@ -190,12 +226,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         dev_echo=effective.dev_echo,
         dev_endpoints=effective.dev_endpoints,
         handle_player_chat=_build_player_chat(
-            effective, game_bridge, writer, chat_store, world_session
+            effective, game_bridge, writer, chat_store, world_session, on_activity
         ),
         handle_lines_needed=_build_lines_needed(effective, game_bridge),
         handle_meeting_needed=_build_meeting_needed(effective, game_bridge),
         handle_meeting_reply=_build_meeting_reply(effective, game_bridge),
-        handle_game_event=HandleGameEvent(chat_store, time.monotonic),
+        handle_game_event=HandleGameEvent(chat_store, time.monotonic, on_activity=on_activity),
         on_world=on_world,
     )
     app.include_router(router)

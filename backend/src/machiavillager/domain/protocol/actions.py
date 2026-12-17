@@ -1,13 +1,13 @@
 """Actions the backend asks the mod to run: speak, suggest_relationship, deliver_lines,
-come_to, stop_following and play_sound. The meeting actions are in meeting.py.
+come_to, stop_following, play_sound and deliver_black_book. The meeting actions are in meeting.py.
 
 New actions go in this file, then add them to BackendAction below and to the Message union in
 __init__.py.
 """
 
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from machiavillager.domain.protocol.common import (
     MAX_AFFINITY_DELTA,
@@ -28,6 +28,7 @@ from machiavillager.domain.protocol.common import (
     NpcMood,
     NpcPhase,
     NpcSituation,
+    PlayerName,
     PlayerUuid,
     QueryArg,
     QueryKind,
@@ -373,6 +374,48 @@ class QueryAction(ActionEnvelope):
     timeout_ms: TimeoutMs = timeout_ms_field(1500)
 
 
+# The whole book is sent each time, so the mod replaces it and never has to merge entries.
+MAX_BOOK_ENTRIES: Final = 16
+MAX_BOOK_ENTRY_LENGTH: Final = 256
+
+
+class BookEntry(ClosedModel):
+    """One page of his Black Book: what he privately thinks of one player."""
+
+    player_name: PlayerName = Field(
+        description='The player the entry is about, 1 to 16 characters. Example: "Luciano".'
+    )
+    text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_BOOK_ENTRY_LENGTH)] = Field(
+        description=(
+            "His private note about the player, in his voice, 1 to 256 characters. Never "
+            'logged at INFO. Example: "Gave me a pie. Suspicious generosity."'
+        )
+    )
+
+
+class DeliverBlackBookArgs(ClosedModel):
+    """Arguments for deliver_black_book: the whole book, which replaces the one he carries."""
+
+    entries: Annotated[list[BookEntry], Field(max_length=MAX_BOOK_ENTRIES)] = Field(
+        description="Every entry of the book, 0 to 16, one per player. Replaces the old book."
+    )
+
+
+class DeliverBlackBookAction(ActionEnvelope):
+    """Backend sends his Black Book; the mod stores it and drops a copy when he dies."""
+
+    action: Literal["deliver_black_book"] = Field(
+        description=(
+            'Name of the allowlisted action. "deliver_black_book" replaces his private notes '
+            "about players. The mod answers succeeded at once."
+        )
+    )
+    args: DeliverBlackBookArgs = Field(
+        description="Arguments for deliver_black_book. See DeliverBlackBookArgs."
+    )
+    timeout_ms: TimeoutMs = timeout_ms_field(5000)
+
+
 BackendAction = Annotated[
     SpeakAction
     | SuggestRelationshipAction
@@ -382,6 +425,7 @@ BackendAction = Annotated[
     | ComeToAction
     | StopFollowingAction
     | PlaySoundAction
-    | QueryAction,
+    | QueryAction
+    | DeliverBlackBookAction,
     Field(discriminator="action"),
 ]

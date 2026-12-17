@@ -12,6 +12,8 @@ import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeError;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
+import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -76,6 +78,7 @@ final class MessageEncoder {
             case SpeakAction speak -> speakJson(speak);
             case SuggestRelationshipAction suggest -> suggestRelationshipJson(suggest);
             case DeliverLinesAction deliver -> deliverLinesJson(deliver);
+            case DeliverBlackBookAction deliver -> deliverBlackBookJson(deliver);
             case ComeToAction come -> comeToJson(come);
             case StopFollowingAction stop -> stopFollowingJson(stop);
             case PlaySoundAction sound -> playSoundJson(sound);
@@ -152,6 +155,20 @@ final class MessageEncoder {
         addIfPresent(args, SITUATION, deliver.situation());
         args.add(LINES, stringList(deliver.lines()));
         return actionEnvelope("deliver_lines", deliver.requestId(), args, deliver.timeoutMs());
+    }
+
+    // The whole book as the schema writes it: each note has its name first, then its text.
+    private static JsonObject deliverBlackBookJson(DeliverBlackBookAction deliver) {
+        JsonArray entries = new JsonArray();
+        for (BookEntry entry : deliver.entries()) {
+            JsonObject json = new JsonObject();
+            json.addProperty(PLAYER_NAME, entry.playerName());
+            json.addProperty("text", entry.text());
+            entries.add(json);
+        }
+        JsonObject args = new JsonObject();
+        args.add("entries", entries);
+        return actionEnvelope("deliver_black_book", deliver.requestId(), args, deliver.timeoutMs());
     }
 
     private static JsonObject comeToJson(ComeToAction come) {

@@ -21,6 +21,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
+import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.story.Phase;
@@ -28,6 +29,7 @@ import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.PlanRules;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import io.github.luneto10.machiavillager.domain.story.StoryProgress;
+import io.github.luneto10.machiavillager.minecraft.npc.BlackBook;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
 import io.github.luneto10.machiavillager.minecraft.bridge.RelationshipNudger;
 import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
@@ -73,6 +75,7 @@ import net.minecraft.server.MinecraftServer;
  *   <li>{@code ai models}: list the models the backend offered in its welcome (dev, operators).</li>
  *   <li>{@code ai model <name>}: ask the backend to answer with this model; tab completes the list (dev, operators).</li>
  *   <li>{@code ai model reset}: go back to the backend's default model (dev, operators).</li>
+ *   <li>{@code book}: a copy of his black book for you, with the entry count (dev, operators).</li>
  * </ul>
  */
 public final class DevCommands {
@@ -126,8 +129,26 @@ public final class DevCommands {
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
             root.then(brain()); // dev only: debugging shortcuts
             root.then(ai()); // dev only: pick the model that answers
+            root.then(book()); // dev only: a copy of his black book, so testers can read it without killing him
         }
         return root;
+    }
+
+    // /machiavillager book: a copy of his black book for the player who typed it (dev only, operators).
+    private static LiteralArgumentBuilder<CommandSourceStack> book() {
+        return Commands.literal("book").requires(OPERATOR).executes(DevCommands::runBook);
+    }
+
+    private static int runBook(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        var player = source.getPlayerOrException();
+        List<BookEntry> entries = StoryData.get(source.getServer()).blackBook();
+        if (!player.addItem(BlackBook.create(entries))) {
+            fail(source, "No room in your inventory for the Black Book.");
+            return 0;
+        }
+        reply(source, "Gave you the Black Book: " + entries.size() + " entries.");
+        return 1;
     }
 
     // /machiavillager ai models, ai model <name>, ai model reset (dev only, operators)

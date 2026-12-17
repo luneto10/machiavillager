@@ -17,8 +17,11 @@ from pydantic import Field, TypeAdapter
 
 from machiavillager.domain.protocol.actions import (
     BackendAction,
+    BookEntry,
     ComeToAction,
     ComeToArgs,
+    DeliverBlackBookAction,
+    DeliverBlackBookArgs,
     DeliverLinesAction,
     DeliverLinesArgs,
     PlaySoundAction,
@@ -113,6 +116,9 @@ __all__ = [
     "BackendAction",
     "ComeToAction",
     "ComeToArgs",
+    "BookEntry",
+    "DeliverBlackBookAction",
+    "DeliverBlackBookArgs",
     "PlaySoundAction",
     "PlaySoundArgs",
     "StopFollowingAction",

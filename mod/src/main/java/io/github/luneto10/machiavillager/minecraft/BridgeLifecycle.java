@@ -4,6 +4,7 @@ import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.bridge.BridgeClient;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeConfig;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeState;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -227,6 +228,7 @@ public final class BridgeLifecycle {
             case SpeakAction speak -> actions.speak(speak);
             case SuggestRelationshipAction suggest -> actions.suggestRelationship(suggest);
             case DeliverLinesAction deliver -> actions.deliverLines(deliver);
+            case DeliverBlackBookAction book -> actions.deliverBlackBook(book);
             case DeliverMeetingAction meeting -> actions.deliverMeeting(meeting);
             case DeliverMeetingReplyAction reply -> actions.deliverMeetingReply(reply);
             case ComeToAction come -> actions.comeTo(come);

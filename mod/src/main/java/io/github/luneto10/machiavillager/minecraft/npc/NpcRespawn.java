@@ -57,7 +57,13 @@ public final class NpcRespawn {
         long deathTick = server.overworld().getGameTime();
         RespawnPlan plan = RespawnPlan.after(
                 deathTick, dimensionId(level), npc.getX(), npc.getY(), npc.getZ());
-        StoryData.get(server).scheduleRespawn(plan);
+        StoryData data = StoryData.get(server);
+        data.scheduleRespawn(plan);
+
+        // A fresh copy of his notes, dropped where he fell. Nothing drops until he has written something.
+        if (!data.blackBook().isEmpty()) {
+            npc.spawnAtLocation(level, BlackBook.create(data.blackBook()));
+        }
     }
 
     /** True while he is dead and has not come back yet. */
