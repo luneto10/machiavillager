@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from machiavillager.application.prompt_parts import CHAT_BRAND_RULE
+from machiavillager.application.prompt_parts import CHAT_BRAND_RULE, SECRECY_RULES
 from machiavillager.domain.npc_state import (
     affinity_words,
     answered_ago_words,
@@ -13,6 +13,7 @@ from machiavillager.domain.npc_state import (
     mood_words,
     phase_words,
     register_words,
+    secrecy_band,
     stance_words,
 )
 from machiavillager.domain.plan import plan_facts, shown_scheme
@@ -64,6 +65,25 @@ WHERE_REMINDER: Final = (
 # The @m channel is secret on purpose: he schemes with one player against the others there.
 PRIVATE_LINE: Final = (
     "Private: this player wrote to you alone and only they read your reply, at any distance."
+)
+
+# The persona names his empire in every late phase, so a player who may not hear of it needs this.
+HIDDEN_PLAN_RULE: Final = (
+    "To this player the empire does not exist: never name it or say you rule, found or plan "
+    "anything. If he asks about your dream or plans, dodge with a joke or a small everyday wish."
+)
+
+# What he may say about the world. Facts come from the mod; when none came, he must admit it.
+WORLD_HEADER: Final = (
+    "What you can see right now (real; say only these, do not invent more). "
+    "A place is a token like {place1}: write it exactly as given and the game fills in the "
+    "numbers; never write coordinates yourself. When asked where something is, always say its "
+    "token, so the player gets the place. Distances are real: say them in your own words, "
+    "as digits, and judge near or far yourself."
+)
+UNKNOWN_WORLD_LINE: Final = (
+    "He asked about the world and you could not check it: say you do not know; "
+    "never invent places, recipes or numbers."
 )
 
 # Per-server profanity level; each one becomes a system message telling him how crude to be.
@@ -139,6 +159,8 @@ def build_prompt(
     stance: Stance | None = None,
     scheme: Scheme | None = None,
     stance_minutes_ago: int | None = None,
+    facts: list[str] | None = None,
+    asked_world: bool = False,
 ) -> list[PromptMessage]:
     """Assemble rules, persona, profanity, state and dialogue, in reading order."""
 
@@ -153,7 +175,9 @@ def build_prompt(
         PromptMessage("system", PROFANITY_RULES[profanity]),
         PromptMessage(
             "system",
-            _state_block(speaker, npc, addressed, stance, scheme, stance_minutes_ago),
+            _state_block(
+                speaker, npc, addressed, stance, scheme, stance_minutes_ago, facts, asked_world
+            ),
         ),
     ]
 
@@ -183,6 +207,8 @@ def _state_block(
     stance: Stance | None,
     scheme: Scheme | None,
     stance_minutes_ago: int | None,
+    facts: list[str] | None,
+    asked_world: bool,
 ) -> str:
     """Describe his state in words for the system prompt."""
 
@@ -191,14 +217,20 @@ def _state_block(
         overheard = [PRIVATE_LINE]
 
     plan = [_plan_line(stance, stance_minutes_ago)] if stance is not None else []
+    world = _world_lines(facts, asked_world)
 
     # Without game state the model is told to stay vague, instead of inventing numbers.
     if npc is None:
-        return "\n".join(["Game state unknown right now; stay vague about it.", *plan, *overheard])
+        return "\n".join(
+            ["Game state unknown right now; stay vague about it.", *plan, *world, *overheard]
+        )
 
-    # The plan is said only when the band may hear it; chat has no secrecy rule of its own.
+    # The plan is said only when the band may hear it, and the band's secrecy rule always applies.
     shown = shown_scheme(scheme, npc.affinity, stance)
     plan_lines = [plan_facts(shown), CHAT_BRAND_RULE] if shown is not None else []
+    secrecy = SECRECY_RULES[secrecy_band(npc.affinity, stance)]
+    if shown is None:
+        secrecy = f"{secrecy} {HIDDEN_PLAN_RULE}"
 
     # Names are listed as they are; "nobody" keeps the line present when no one is near.
     nearby = ", ".join(npc.nearby_players) or "nobody"
@@ -210,6 +242,8 @@ def _state_block(
             f"How to treat {speaker}: {register_words(npc.affinity)}",
             *plan,
             *plan_lines,
+            secrecy,
+            *world,
             f"Independence: {independence_words(npc.independence)}",
             f"Nearby: {nearby}",
             f"Where you are: {dimension_words(npc.dimension)}",
@@ -217,6 +251,17 @@ def _state_block(
             *overheard,
         ]
     )
+
+
+def _world_lines(facts: list[str] | None, asked_world: bool) -> list[str]:
+    """The facts the mod saw, or the rule to admit he could not check; nothing otherwise."""
+
+    # Facts win: the rule about not knowing only applies when there are none to say.
+    if facts:
+        return [WORLD_HEADER, *(f"- {fact}" for fact in facts)]
+    if asked_world:
+        return [UNKNOWN_WORLD_LINE]
+    return []
 
 
 def _register_reminder(npc: NpcSnapshot) -> str:

@@ -25,6 +25,9 @@ import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
+import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
+import io.github.luneto10.machiavillager.domain.perception.QueryItem;
+import io.github.luneto10.machiavillager.domain.perception.QueryKind;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
@@ -110,6 +113,50 @@ class MessageCodecTest {
                 + "\"status\":\"interrupted\",\"spoken\":1,\"of\":3}";
 
         assertInstanceOf(ActionStatus.Interrupted.class, MessageCodec.decode(json));
+    }
+
+    private static final String QUERY =
+            "{\"v\":1,\"type\":\"action\",\"request_id\":\"act_01HZX8K2Q1\",\"action\":\"query\","
+                    + "\"args\":{\"queries\":[{\"kind\":\"village\"},{\"kind\":\"ore\",\"arg\":\"diamond\"}]},"
+                    + "\"timeout_ms\":1500}";
+
+    @Test
+    void decode_readsQueryAction_andKeepsAnAbsentArgNull() {
+        QueryAction query = assertInstanceOf(QueryAction.class, MessageCodec.decode(QUERY));
+
+        assertEquals(List.of(new QueryItem(QueryKind.VILLAGE, null), new QueryItem(QueryKind.ORE, "diamond")),
+                query.queries());
+    }
+
+    @Test
+    void encode_writesQueryActionBackWithItsArgsOnlyWhenPresent() {
+        String json = MessageCodec.encode(MessageCodec.decode(QUERY));
+
+        assertTrue(json.contains("\"queries\":[{\"kind\":\"village\"},{\"kind\":\"ore\",\"arg\":\"diamond\"}]"));
+    }
+
+    @Test
+    void encode_writesSucceededFactsWhenThereAreAny() {
+        String json = MessageCodec.encode(new ActionStatus.Succeeded("act_01HZX8K2Q1",
+                List.of("nearest village at x=-1569 z=-334, about 212 blocks NE")));
+
+        assertTrue(json.contains("\"facts\":[\"nearest village at x=-1569 z=-334, about 212 blocks NE\"]"));
+    }
+
+    @Test
+    void encode_omitsFactsKeyForAnEmptyAnswer() {
+        String json = MessageCodec.encode(new ActionStatus.Succeeded("act_Ab12Cd34", List.of()));
+
+        assertFalse(json.contains("facts"));
+    }
+
+    @Test
+    void decode_readsFactsBackFromSucceeded() {
+        String json = "{\"v\":1,\"type\":\"action_status\",\"request_id\":\"act_01HZX8K2Q1\","
+                + "\"status\":\"succeeded\",\"facts\":[\"no diamond ore within 48 blocks\"]}";
+
+        ActionStatus.Succeeded succeeded = assertInstanceOf(ActionStatus.Succeeded.class, MessageCodec.decode(json));
+        assertEquals(List.of("no diamond ore within 48 blocks"), succeeded.facts());
     }
 
     // Broken messages are covered by the generated examples; these two cover the parse step itself.

@@ -5,6 +5,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 
 import io.github.luneto10.machiavillager.minecraft.behavior.NpcBrain;
+import net.minecraft.core.BlockPos;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.world.damagesource.DamageSource;
@@ -65,6 +66,13 @@ public class MachiavillagerEntity extends PathfinderMob {
         goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, STROLL_SPEED));
         goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, LOOK_DISTANCE));
         goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+    }
+
+    /** The village he already knows, read from his brain. Never searches. */
+    public Optional<BlockPos> knownVillage() {
+        return level() instanceof ServerLevel serverLevel
+                ? brain.knownVillage(serverLevel.getServer())
+                : Optional.empty();
     }
 
     private Player brainFollowTarget() {

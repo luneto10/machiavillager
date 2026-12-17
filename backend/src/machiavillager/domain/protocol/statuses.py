@@ -7,7 +7,14 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field
 
-from machiavillager.domain.protocol.common import MAX_SPEAK_LINES, ActionId, EnvelopeModel, Reason
+from machiavillager.domain.protocol.common import (
+    MAX_FACTS,
+    MAX_SPEAK_LINES,
+    ActionId,
+    EnvelopeModel,
+    Fact,
+    Reason,
+)
 
 
 class _ActionStatusBase(EnvelopeModel):
@@ -39,8 +46,19 @@ class Succeeded(_ActionStatusBase):
     """The action finished. Nothing else to report."""
 
     status: Literal["succeeded"] = Field(
-        description='Terminal. "succeeded": the action finished. No other fields.'
+        description='Terminal. "succeeded": the action finished. Only a query carries facts.'
     )
+
+    # Not Optional on purpose: explicit null is rejected, and the default None applies when absent.
+    facts: Annotated[list[Fact], Field(max_length=MAX_FACTS)] = Field(
+        default=None,
+        description=(
+            "What the mod saw, one short fact per item, between 1 and 160 characters, at most 8. "
+            "Set only when the action was a query. An empty answer is still a fact, for example "
+            "that nothing was found. Explicit null is rejected. "
+            'Example: ["nearest village at x=-1569 z=-334, about 212 blocks NE"].'
+        ),
+    )  # type: ignore[assignment]
 
 
 class Failed(_ActionStatusBase):

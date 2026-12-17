@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -29,11 +30,12 @@ public sealed interface ActionStatus extends BridgeMessage
         }
     }
 
-    /** The action finished. Nothing else to report. */
-    record Succeeded(String requestId) implements ActionStatus {
-        /** Null check only. */
+    /** The action finished. A query answer carries its facts here; every other action leaves them empty. */
+    record Succeeded(String requestId, List<String> facts) implements ActionStatus {
+        /** Null checks only: the schema bounds the facts. */
         public Succeeded {
             Objects.requireNonNull(requestId, "request_id");
+            facts = List.copyOf(Objects.requireNonNull(facts, "facts"));
         }
     }
 

@@ -28,7 +28,11 @@ public enum Reason {
     /** A relationship suggestion of zero moves nothing. */
     INVALID_DELTA,
     /** A player's relationship budget for this direction is used up. */
-    CAPPED;
+    CAPPED,
+    /** No Machiavillager is loaded to answer a query from. */
+    NO_NPC,
+    /** A query failed inside the mod; the items that did answer are not sent. */
+    QUERY_FAILED;
 
     /** The spelling the backend sees. */
     public String wire() {

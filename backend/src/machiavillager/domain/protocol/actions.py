@@ -14,6 +14,7 @@ from machiavillager.domain.protocol.common import (
     MAX_BATCH_LINES,
     MAX_FEELING_REASON_LENGTH,
     MAX_LATENCY_MS,
+    MAX_QUERIES,
     MAX_SPEAK_LINES,
     MIN_AFFINITY_DELTA,
     ActionEnvelope,
@@ -27,6 +28,8 @@ from machiavillager.domain.protocol.common import (
     NpcMood,
     NpcPhase,
     PlayerUuid,
+    QueryArg,
+    QueryKind,
     SpeakLine,
     TimeoutMs,
     timeout_ms_field,
@@ -254,12 +257,58 @@ class ComeToAction(ActionEnvelope):
     timeout_ms: TimeoutMs = timeout_ms_field(5000)
 
 
+class QueryItem(ClosedModel):
+    """One thing to look at in the world."""
+
+    kind: QueryKind = Field(
+        description=(
+            'What to look at: "village", "structure", "ore", "recipe" or "nearby" (mobs and '
+            'players around him). Example: "ore".'
+        )
+    )
+
+    # Not Optional on purpose: explicit null is rejected, and the default None applies when absent.
+    arg: QueryArg = Field(
+        default=None,
+        description=(
+            "What to look for, between 1 and 40 characters: the structure name, the ore name or "
+            'the item id of the recipe, in English lowercase. Not used by "village" and "nearby". '
+            'Explicit null is rejected. Example: "diamond".'
+        ),
+    )  # type: ignore[assignment]
+
+
+class QueryArgs(ClosedModel):
+    """Arguments for query: between 1 and 3 things to look at, answered together."""
+
+    queries: Annotated[list[QueryItem], Field(min_length=1, max_length=MAX_QUERIES)] = Field(
+        description=(
+            "What to look at, in order. Between 1 and 3 items. "
+            'Example: [{"kind": "village"}, {"kind": "ore", "arg": "diamond"}].'
+        )
+    )
+
+
+class QueryAction(ActionEnvelope):
+    """Backend asks what he can see in the world. The mod answers with facts in the status."""
+
+    action: Literal["query"] = Field(
+        description=(
+            'Name of the allowlisted action. "query" asks the mod for real facts about the world. '
+            "The answer comes in the facts of the succeeded status."
+        )
+    )
+    args: QueryArgs = Field(description="Arguments for query. See QueryArgs.")
+    timeout_ms: TimeoutMs = timeout_ms_field(1500)
+
+
 BackendAction = Annotated[
     SpeakAction
     | SuggestRelationshipAction
     | DeliverLinesAction
     | DeliverMeetingAction
     | DeliverMeetingReplyAction
-    | ComeToAction,
+    | ComeToAction
+    | QueryAction,
     Field(discriminator="action"),
 ]

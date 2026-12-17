@@ -9,6 +9,7 @@ import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
+import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.domain.bridge.Reason;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
@@ -16,18 +17,23 @@ import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
+import io.github.luneto10.machiavillager.domain.perception.QueryRules;
 import io.github.luneto10.machiavillager.domain.speech.SpeechRules;
 import io.github.luneto10.machiavillager.domain.time.Cooldown;
 import io.github.luneto10.machiavillager.domain.time.PerPlayerCooldown;
 import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
+import io.github.luneto10.machiavillager.minecraft.perception.Scene;
+import io.github.luneto10.machiavillager.minecraft.perception.WorldPerception;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -51,6 +57,9 @@ public final class ActionExecutor {
     // Started only when he really goes, so a refused call does not use up the player's next one. Read by the
     // player_chat snapshot too, so the AI never promises a come this executor would refuse.
     private final PerPlayerCooldown comeCooldown = new PerPlayerCooldown(COME_COOLDOWN_TICKS);
+    // One query per 20 ticks: the scans behind a query are bounded, but a burst of them would still add up.
+    private final Cooldown queryCooldown = new Cooldown(QueryRules.RATE_LIMIT_TICKS);
+    private final WorldPerception perception = new WorldPerception();
 
     /** Creates the executor for one server session. The wait is the minimum gap between unprompted speeches. */
     public ActionExecutor(
@@ -182,6 +191,36 @@ public final class ActionExecutor {
         // Instant like a suggestion: he is set on his way, and the walk or teleport is the brain's job.
         npc.get().comeTo(player);
         status.succeededAtOnce(id);
+    }
+
+    /**
+     * The backend asks what he can see. Answered at once from his position, with the facts in the succeeded status.
+     * Rate limited first, so a refused query costs nothing. Server thread only.
+     */
+    public void query(QueryAction action) {
+        String id = action.requestId();
+        // Looked up before the window is used, so a query with no Machiavillager does not burn the next one's slot.
+        Optional<MachiavillagerEntity> npc = MachiavillagerLookup.find(server);
+        if (npc.isEmpty() || !(npc.get().level() instanceof ServerLevel level)) {
+            status.rejected(id, Reason.NO_NPC);
+            return;
+        }
+        if (!queryCooldown.tryUse(server.getTickCount())) {
+            status.rejected(id, Reason.RATE_LIMITED);
+            return;
+        }
+        status.accepted(id);
+        List<String> facts;
+        try {
+            facts = perception.answer(new Scene(level, npc.get().blockPosition(), npc.get().knownVillage()),
+                    action.queries());
+        } catch (RuntimeException | LinkageError failure) {
+            // Only the type is logged, so a bad API name shows up without any query text in the log.
+            Machiavillager.LOGGER.warn("query {} failed: {}", id, failure.getClass().getSimpleName());
+            status.failed(id, Reason.QUERY_FAILED);
+            return;
+        }
+        status.succeeded(id, facts);
     }
 
     /** True while his come cooldown for this player runs: he went to them less than 30 seconds ago. */

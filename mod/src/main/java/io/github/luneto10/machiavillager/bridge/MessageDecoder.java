@@ -25,18 +25,22 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
+import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingAnswer;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
+import io.github.luneto10.machiavillager.domain.perception.QueryItem;
+import io.github.luneto10.machiavillager.domain.perception.QueryKind;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import java.lang.reflect.Type;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -91,6 +95,7 @@ final class MessageDecoder {
             // The one line he says after the player's answer, which replaces the closing line.
             case "deliver_meeting_reply" -> deliverMeetingReply(object);
             case "come_to" -> comeTo(object);
+            case "query" -> query(object);
             default -> throw new DecodeException("unknown action");
         };
     }
@@ -121,6 +126,17 @@ final class MessageDecoder {
 
     private static ComeToAction comeTo(JsonObject object) {
         return new ComeToAction(requestId(object), uuid(args(object), "player"), timeoutMs(object));
+    }
+
+    // The schema holds the kinds and the item count; an absent arg stays null, which the item allows.
+    private static QueryAction query(JsonObject object) {
+        List<QueryItem> items = new ArrayList<>();
+        args(object).getAsJsonArray("queries").forEach(item -> items.add(queryItem(item.getAsJsonObject())));
+        return new QueryAction(requestId(object), items, timeoutMs(object));
+    }
+
+    private static QueryItem queryItem(JsonObject item) {
+        return new QueryItem(wire(QueryKind.class, string(item, "kind")), optionalString(item, "arg").orElse(null));
     }
 
     // The schema holds the spellings, so kind, phase and mood always name a constant.
@@ -171,7 +187,8 @@ final class MessageDecoder {
         return switch (string(object, "status")) {
             case "accepted" -> new ActionStatus.Accepted(requestId);
             case "running" -> new ActionStatus.Running(requestId);
-            case "succeeded" -> new ActionStatus.Succeeded(requestId);
+            case "succeeded" -> new ActionStatus.Succeeded(
+                    requestId, object.has("facts") ? stringList(object.get("facts")) : List.of());
             case "failed" -> new ActionStatus.Failed(requestId, string(object, REASON));
             case "rejected" -> new ActionStatus.Rejected(requestId, string(object, REASON));
             case "interrupted" -> new ActionStatus.Interrupted(

@@ -31,6 +31,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.PathfinderMob;
@@ -68,6 +69,17 @@ public final class NpcBrain {
      */
     public NpcBrain(BooleanSupplier speaking) {
         this.speaking = Objects.requireNonNull(speaking, "speaking");
+    }
+
+    /**
+     * The village he already knows: the plan's target first, then the last one he found. Never starts a search, so it
+     * is cheap enough for a query on the server thread.
+     */
+    public Optional<BlockPos> knownVillage(MinecraftServer server) {
+        return StoryData.get(server).plan()
+                .flatMap(Plan::target)
+                .map(target -> new BlockPos(target.x(), 0, target.z()))
+                .or(villages::lastKnown);
     }
 
     /** True while a meeting is running, from the warning to the walk home. */
