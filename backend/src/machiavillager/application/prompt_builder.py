@@ -69,7 +69,9 @@ PRIVATE_LINE: Final = (
 # What he may say about the world. Facts come from the mod; when none came, he must admit it.
 WORLD_HEADER: Final = (
     "What you can see right now (real; say only these, do not invent more). "
-    "Write coordinates and distances as digits, like x -1569, z -334, never spelled out in words:"
+    "A place is a token like {place1}: write it exactly as given and the game fills in the "
+    "numbers; never write coordinates yourself. Distances are real: say them in your own words, "
+    "as digits, and judge near or far yourself."
 )
 UNKNOWN_WORLD_LINE: Final = (
     "He asked about the world and you could not check it: say you do not know; "

@@ -21,6 +21,7 @@ from machiavillager.application.prompt_builder import (
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.npc_state import COORDINATE_PLACEHOLDERS, coordinate_values
 from machiavillager.domain.perception import detect
+from machiavillager.domain.places import fill_places, mask_places
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
     PROTOCOL_VERSION,
@@ -262,6 +263,9 @@ class HandlePlayerChat:
         if detection.needs:
             facts = await gather_facts(self._bridge, detection.needs, self._new_request_id())
 
+        # The model sees tokens for places, never their numbers; the code fills them after.
+        facts, places = mask_places(facts)
+
         npc = event.data.npc
         messages = build_prompt(
             self._read_persona(),
@@ -279,7 +283,7 @@ class HandlePlayerChat:
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
         reply = await self._writer.write_reply(messages, irritated=irritated)
-        lines = fill_coords(reply.lines, npc)
+        lines = fill_coords(fill_places(reply.lines, places), npc)
 
         # Only the count is logged, so a silent reply shows up without any of his words in the log.
         logger.info("reply %s lines=%d", event.event_id, len(reply.lines))

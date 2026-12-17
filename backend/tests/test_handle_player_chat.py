@@ -872,4 +872,17 @@ def test_a_world_question_asks_once_before_the_speak_and_the_prompt_gets_the_fac
 
     assert [type(a) for a in bridge.actions] == [QueryAction, SpeakAction]
     system_text = "\n".join(m.content for m in writer.calls[0][0] if m.role == "system")
-    assert f"- {fact}" in system_text
+    assert "- nearest village at {place1}, about 212 blocks NE" in system_text
+    assert "-1569" not in system_text
+
+
+def test_the_place_token_in_his_line_is_filled_with_the_real_numbers():
+    fact = "nearest village at x=-1569 z=-334, about 212 blocks NE"
+    bridge = FakeBridge(_succeeded_with([fact]))
+
+    _run(
+        _handler(FakeWriter(("fica em {place1}, uns 212 blocos",)), bridge),
+        _chat_event(text="onde fica a aldeia mais proxima?"),
+    )
+
+    assert bridge.actions[-1].args.lines == ["fica em -1569, -334, uns 212 blocos"]
