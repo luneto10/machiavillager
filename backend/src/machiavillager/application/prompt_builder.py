@@ -70,7 +70,8 @@ PRIVATE_LINE: Final = (
 WORLD_HEADER: Final = (
     "What you can see right now (real; say only these, do not invent more). "
     "A place is a token like {place1}: write it exactly as given and the game fills in the "
-    "numbers; never write coordinates yourself. Distances are real: say them in your own words, "
+    "numbers; never write coordinates yourself. When asked where something is, always say its "
+    "token, so the player gets the place. Distances are real: say them in your own words, "
     "as digits, and judge near or far yourself."
 )
 UNKNOWN_WORLD_LINE: Final = (
