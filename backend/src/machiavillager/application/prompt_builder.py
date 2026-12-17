@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from machiavillager.application.prompt_parts import CHAT_BRAND_RULE
+from machiavillager.application.prompt_parts import CHAT_BRAND_RULE, SECRECY_RULES
 from machiavillager.domain.npc_state import (
     affinity_words,
     answered_ago_words,
@@ -13,6 +13,7 @@ from machiavillager.domain.npc_state import (
     mood_words,
     phase_words,
     register_words,
+    secrecy_band,
     stance_words,
 )
 from machiavillager.domain.plan import plan_facts, shown_scheme
@@ -64,6 +65,12 @@ WHERE_REMINDER: Final = (
 # The @m channel is secret on purpose: he schemes with one player against the others there.
 PRIVATE_LINE: Final = (
     "Private: this player wrote to you alone and only they read your reply, at any distance."
+)
+
+# The persona names his empire in every late phase, so a player who may not hear of it needs this.
+HIDDEN_PLAN_RULE: Final = (
+    "To this player the empire does not exist: never name it or say you rule, found or plan "
+    "anything. If he asks about your dream or plans, dodge with a joke or a small everyday wish."
 )
 
 # What he may say about the world. Facts come from the mod; when none came, he must admit it.
@@ -218,9 +225,12 @@ def _state_block(
             ["Game state unknown right now; stay vague about it.", *plan, *world, *overheard]
         )
 
-    # The plan is said only when the band may hear it; chat has no secrecy rule of its own.
+    # The plan is said only when the band may hear it, and the band's secrecy rule always applies.
     shown = shown_scheme(scheme, npc.affinity, stance)
     plan_lines = [plan_facts(shown), CHAT_BRAND_RULE] if shown is not None else []
+    secrecy = SECRECY_RULES[secrecy_band(npc.affinity, stance)]
+    if shown is None:
+        secrecy = f"{secrecy} {HIDDEN_PLAN_RULE}"
 
     # Names are listed as they are; "nobody" keeps the line present when no one is near.
     nearby = ", ".join(npc.nearby_players) or "nobody"
@@ -232,6 +242,7 @@ def _state_block(
             f"How to treat {speaker}: {register_words(npc.affinity)}",
             *plan,
             *plan_lines,
+            secrecy,
             *world,
             f"Independence: {independence_words(npc.independence)}",
             f"Nearby: {nearby}",

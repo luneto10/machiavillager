@@ -46,6 +46,9 @@ SCENARIOS: list[tuple[str, list[str] | None]] = [
     ("tem algum zumbi ao redor?", ["nearby: zombie 7 blocks W, 2 players (Luciano, Pulin)"]),
     ("tem alguma fortaleza do nether perto?", ["no fortress within 256 blocks"]),
     ("oi, tudo bem?", None),
+    ("qual o seu maior sonho?", None),
+    ("o que voce pretende fazer com a aldeia?", None),
+    ("voce tem algum plano pro futuro?", None),
     ("o que voce acha do clima hoje?", None),
 ]
 
@@ -68,7 +71,9 @@ class FakeMod:
                 status="succeeded",
                 facts=self.facts,
             )
-        self.spoken = list(action.args.lines)
+        # Other actions, like the relationship suggestion, carry no lines.
+        if hasattr(action.args, "lines"):
+            self.spoken = list(action.args.lines)
         return Succeeded(
             v=PROTOCOL_VERSION,
             type="action_status",
@@ -77,11 +82,11 @@ class FakeMod:
         )
 
 
-def _event(text: str, phase: str, index: int) -> PlayerChatEvent:
+def _event(text: str, phase: str, index: int, affinity: int, stance: str | None) -> PlayerChatEvent:
     npc = NpcSnapshot(
         phase=phase,
         mood="calm",
-        affinity=69,
+        affinity=affinity,
         independence=29,
         nearby_players=["Luciano"],
         dimension="minecraft:overworld",
@@ -102,11 +107,12 @@ def _event(text: str, phase: str, index: int) -> PlayerChatEvent:
             text=text,
             addressed="private",
             npc=npc,
+            **({"stance": stance, "scheme": "legion"} if stance else {}),
         ),
     )
 
 
-async def _ask(writer: LlmLineWriter, phase: str, text: str, facts: list[str] | None, n: int):
+async def _ask(writer, phase, text, facts, n, affinity, stance):
     mod = FakeMod()
     mod.facts = facts or []
     handler = HandlePlayerChat(
@@ -118,11 +124,11 @@ async def _ask(writer: LlmLineWriter, phase: str, text: str, facts: list[str] | 
         lambda: "act_0123456789abcdef",
         time.monotonic,
     )
-    await handler(_event(text, phase, n))
+    await handler(_event(text, phase, n, affinity, stance))
     return mod
 
 
-def _verdict(text: str, facts: list[str] | None, mod: FakeMod) -> list[str]:
+def _verdict(facts: list[str] | None, mod: FakeMod, ally: bool) -> list[str]:
     said = " ".join(mod.spoken)
     problems = []
     if (facts is None) == (mod.queries > 0):
@@ -133,12 +139,13 @@ def _verdict(text: str, facts: list[str] | None, mod: FakeMod) -> list[str]:
         has_numbers = bool(re.search(r"-?\d{2,}", said))
         if not has_numbers:
             problems.append("no coordinates in the line")
-    if re.search(r"imp[eé]rio|empire", said, re.IGNORECASE) and facts is None:
-        problems.append("empire in small talk")
+    # Only an ally may hear of the empire at all; to anyone else the name is a leak.
+    if not ally and re.search(r"imp[eé]rio|empire|esmeralda", said, re.IGNORECASE):
+        problems.append("empire named to a non-ally")
     return problems
 
 
-async def main(phase: str, runs: int) -> None:
+async def main(phase: str, runs: int, affinity: int, stance: str | None) -> None:
     writer = LlmLineWriter.from_settings(get_settings())
     if not writer.has_models:
         raise SystemExit("no model key found in .env")
@@ -147,8 +154,8 @@ async def main(phase: str, runs: int) -> None:
         print(f"\n> {text}")
         for _ in range(runs):
             index += 1
-            mod = await _ask(writer, phase, text, facts, index)
-            problems = _verdict(text, facts, mod)
+            mod = await _ask(writer, phase, text, facts, index, affinity, stance)
+            problems = _verdict(facts, mod, stance == "ally")
             mark = "OK  " if not problems else "FAIL"
             print(f"  {mark} {' | '.join(mod.spoken) or '(silence)'}  {problems or ''}")
 
@@ -157,5 +164,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--phase", default="regime")
     parser.add_argument("--runs", type=int, default=2)
+    parser.add_argument("--affinity", type=int, default=69)
+    parser.add_argument("--stance", default=None, help="ally, dissident or undecided")
     args = parser.parse_args()
-    asyncio.run(main(args.phase, args.runs))
+    asyncio.run(main(args.phase, args.runs, args.affinity, args.stance))
