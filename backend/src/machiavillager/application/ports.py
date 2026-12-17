@@ -32,6 +32,39 @@ class ConversationLog(Protocol):
         """Store one line at the end of its conversation."""
 
 
+@dataclass(frozen=True)
+class Memory:
+    """One note he keeps about a player: a short key and the text of the note."""
+
+    key: str
+    text: str
+    # True when the model wrote it from a player's words; a fact the system wrote would be False.
+    claimed: bool
+
+
+class MemoryStore(Protocol):
+    """Keeps the notes he makes about each player, in the world's own file."""
+
+    def list(self, player: str) -> list[Memory]:
+        """Return the player's notes, oldest first."""
+
+    def remember(self, player: str, key: str, text: str) -> str:
+        """Save a note, replacing the text of a note with the same key. Return what to read."""
+
+    def forget(self, player: str, key: str) -> str:
+        """Delete the note with this key. Return the result to read."""
+
+
+@dataclass(frozen=True)
+class MemoryTools:
+    """The memory tools for one reply: the store they change and the player the notes are about."""
+
+    store: MemoryStore
+    player: str
+    # forget is offered only when the player has at least one note to forget.
+    has_memories: bool
+
+
 class GameBridge(Protocol):
     """Sends one action to the game and waits for its final status."""
 
@@ -94,11 +127,12 @@ class LineWriter(Protocol):
         irritated: bool,
         look: WorldLook | None = None,
         actions: GameActions | None = None,
+        memory: MemoryTools | None = None,
     ) -> Reply:
         """Return the reply: 0-8 lines that fit speak, where an empty list means he chose silence.
 
-        With a look or actions, the model may call those tools before it speaks. Never raises for
-        provider problems.
+        With a look, actions or memory, the model may call those tools before it speaks. Never
+        raises for provider problems.
         """
 
 

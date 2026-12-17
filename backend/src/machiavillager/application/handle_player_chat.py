@@ -13,6 +13,8 @@ from machiavillager.application.ports import (
     GameActions,
     GameBridge,
     LineWriter,
+    MemoryStore,
+    MemoryTools,
     WorldLook,
 )
 from machiavillager.application.prompt_builder import (
@@ -240,6 +242,7 @@ class HandlePlayerChat:
         clock: Callable[[], float],
         *,
         show_model: bool = False,
+        memories: MemoryStore | None = None,
     ) -> None:
         self._writer = writer
         self._bridge = bridge
@@ -250,6 +253,8 @@ class HandlePlayerChat:
         self._clock = clock
         # Dev only: when on, a reply says which model wrote it and how long it took.
         self._show_model = show_model
+        # None turns the memory feature off: no notes in the prompt and no memory tools.
+        self._memories = memories
         self._in_flight: set[str] = set()
         # Lines held during a reply, per player, in arrival order; they join the thread after it.
         self._pending: dict[str, list[PlayerChatEvent]] = {}
@@ -327,6 +332,7 @@ class HandlePlayerChat:
         # A line the detector missed may still need the world: the model gets tools for it instead.
         look = self._look_for(event, detection, places)
         actions = self._actions_for(event)
+        memory, notes = self._memory_for(event)
 
         npc = event.data.npc
         messages = build_prompt(
@@ -344,11 +350,13 @@ class HandlePlayerChat:
             tools_offered=look is not None,
             actions_offered=actions is not None,
             quiet_seconds=self._store.gap_seconds(key),
+            memories=notes,
+            memory_tools=memory is not None,
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
         reply = await self._writer.write_reply(
-            messages, irritated=irritated, look=look, actions=actions
+            messages, irritated=irritated, look=look, actions=actions, memory=memory
         )
         lines = fill_coords(fill_places(reply.lines, places), npc)
 
@@ -383,6 +391,17 @@ class HandlePlayerChat:
 
         self._remember(key, lines, status)
         logger.info("reply %s finished: %s", action.request_id, status.status)
+
+    def _memory_for(
+        self, event: PlayerChatEvent
+    ) -> tuple[MemoryTools | None, list[tuple[str, str]]]:
+        """The memory tools for the player who spoke, and the notes he holds; no tools when off."""
+
+        if self._memories is None:
+            return None, []
+        player = str(event.data.player_uuid)
+        notes = [(note.key, note.text) for note in self._memories.list(player)]
+        return MemoryTools(self._memories, player, has_memories=bool(notes)), notes
 
     def _actions_for(self, event: PlayerChatEvent) -> GameActions | None:
         """The action tools for this line, each run for the player who spoke; None when none fit."""

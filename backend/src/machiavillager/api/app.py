@@ -17,7 +17,8 @@ from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.handle_player_chat import HandlePlayerChat
-from machiavillager.application.ports import GameBridge
+from machiavillager.application.ports import GameBridge, MemoryStore
+from machiavillager.application.world_session import WorldSession
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
 from machiavillager.infrastructure.llm_meeting_reply_writer import LlmMeetingReplyWriter
 from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
@@ -70,6 +71,7 @@ def _build_player_chat(
     bridge: GameBridge,
     writer: LlmLineWriter,
     store: ConversationStore,
+    memories: MemoryStore,
 ) -> HandlePlayerChat | None:
     """The AI reply to player chat, or None when no model has a key to write it."""
 
@@ -86,6 +88,7 @@ def _build_player_chat(
             time.monotonic,
             # Dev only: replies say which model wrote them, and the dev routes are the only switch.
             show_model=settings.dev_endpoints,
+            memories=memories,
         ),
     )
 
@@ -165,6 +168,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # One chat store for the app. Each hello attaches the world's database to it.
     chat_store = ConversationStore()
+    # The notes follow the same swap: each hello attaches the world's notes, and none when closed.
+    world_session = WorldSession()
     world_database: WorldDatabase | None = None
 
     def on_world(world: str | None) -> None:
@@ -173,8 +178,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             world_database.close()
         # Detached first, so a failure in open_world leaves memory only, never a closed file.
         chat_store.attach(None)
+        world_session.attach(None)
         world_database = open_world(effective.data_dir, world)
         chat_store.attach(world_database)
+        world_session.attach(world_database)
 
     # Everything handle_event, the welcome and the dev routes read, built once and never changed.
     app.state.services = Services(
@@ -182,7 +189,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         llm_writer=writer,
         dev_echo=effective.dev_echo,
         dev_endpoints=effective.dev_endpoints,
-        handle_player_chat=_build_player_chat(effective, game_bridge, writer, chat_store),
+        handle_player_chat=_build_player_chat(
+            effective, game_bridge, writer, chat_store, world_session
+        ),
         handle_lines_needed=_build_lines_needed(effective, game_bridge),
         handle_meeting_needed=_build_meeting_needed(effective, game_bridge),
         handle_meeting_reply=_build_meeting_reply(effective, game_bridge),

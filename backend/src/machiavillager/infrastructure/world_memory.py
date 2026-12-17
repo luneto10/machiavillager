@@ -7,9 +7,21 @@ import weakref
 from pathlib import Path
 from typing import Final
 
+from machiavillager.application.ports import Memory
 from machiavillager.application.prompt_builder import ConversationLine
 
 logger = logging.getLogger(__name__)
+
+# The notes he keeps about one player: a short key, a short text, and a cap on how many at once.
+MAX_KEY_LENGTH: Final = 40
+MAX_TEXT_LENGTH: Final = 200
+MAX_MEMORIES_PER_PLAYER: Final = 20
+# What the model reads back from the memory tools; a refusal is said plainly, never hidden.
+NOTED: Final = "noted"
+FORGOTTEN: Final = "forgotten"
+TOO_LONG: Final = "refused: too long"
+EMPTY: Final = "refused: empty"
+NO_SUCH_NOTE: Final = "refused: no such note"
 
 # One entry per schema version: entry n takes the database from user_version n-1 to n. A later
 # slice adds its change as the next entry, so an old file is upgraded when it is opened.
@@ -26,11 +38,22 @@ MIGRATIONS: Final[tuple[str, ...]] = (
     CREATE INDEX messages_by_conversation ON messages (conversation, id);
     """,
     "ALTER TABLE messages ADD COLUMN system INTEGER NOT NULL DEFAULT 0;",
+    """
+    CREATE TABLE memories (
+        player TEXT NOT NULL,
+        key TEXT NOT NULL,
+        text TEXT NOT NULL,
+        claimed INTEGER NOT NULL DEFAULT 1,
+        updated_at REAL NOT NULL DEFAULT (unixepoch()),
+        PRIMARY KEY (player, key)
+    );
+    """,
 )
 
 
 class WorldDatabase:
-    """Chat lines of one world, kept in SQLite. Implements the ConversationLog port."""
+    """Chat lines and notes of one world, kept in SQLite. Implements the ConversationLog and
+    MemoryStore ports."""
 
     def __init__(self, path: Path) -> None:
         self._connection = sqlite3.connect(path, check_same_thread=False)
@@ -61,6 +84,58 @@ class WorldDatabase:
 
     def close(self) -> None:
         self._connection.close()
+
+    def list(self, player: str) -> list[Memory]:
+        rows = self._connection.execute(
+            "SELECT key, text, claimed FROM memories WHERE player = ? ORDER BY updated_at, rowid",
+            (player,),
+        ).fetchall()
+        return [Memory(key, text, claimed=bool(claimed)) for key, text, claimed in rows]
+
+    def remember(self, player: str, key: str, text: str) -> str:
+        key, text = key.strip(), text.strip()
+        if not key or not text:
+            return EMPTY
+        if len(key) > MAX_KEY_LENGTH or len(text) > MAX_TEXT_LENGTH:
+            return TOO_LONG
+
+        exists = self._connection.execute(
+            "SELECT 1 FROM memories WHERE player = ? AND key = ?", (player, key)
+        ).fetchone()
+        if exists is None:
+            self._make_room(player)
+        # A note with the same key is overwritten in place, so it keeps its key and only its text
+        # and time change. Every note is claimed: the model wrote it from what a player said.
+        self._connection.execute(
+            "INSERT INTO memories (player, key, text, claimed, updated_at)"
+            " VALUES (?, ?, ?, 1, unixepoch())"
+            " ON CONFLICT (player, key) DO UPDATE SET"
+            " text = excluded.text, updated_at = excluded.updated_at",
+            (player, key, text),
+        )
+        self._connection.commit()
+        return NOTED
+
+    def forget(self, player: str, key: str) -> str:
+        cursor = self._connection.execute(
+            "DELETE FROM memories WHERE player = ? AND key = ?", (player, key.strip())
+        )
+        self._connection.commit()
+        return FORGOTTEN if cursor.rowcount else NO_SUCH_NOTE
+
+    def _make_room(self, player: str) -> None:
+        """Drop the player's oldest note when one more would pass the cap."""
+
+        count = self._connection.execute(
+            "SELECT COUNT(*) FROM memories WHERE player = ?", (player,)
+        ).fetchone()[0]
+        if count < MAX_MEMORIES_PER_PLAYER:
+            return
+        self._connection.execute(
+            "DELETE FROM memories WHERE rowid = (SELECT rowid FROM memories WHERE player = ?"
+            " ORDER BY updated_at, rowid LIMIT 1)",
+            (player,),
+        )
 
     def _migrate(self) -> None:
         current = self._connection.execute("PRAGMA user_version").fetchone()[0]
