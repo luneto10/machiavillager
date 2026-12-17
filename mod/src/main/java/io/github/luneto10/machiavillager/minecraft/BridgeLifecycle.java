@@ -7,6 +7,9 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeState;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
+import io.github.luneto10.machiavillager.domain.bridge.EventIds;
+import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
+import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.minecraft.meeting.MeetingAnswers;
@@ -34,8 +37,10 @@ import io.github.luneto10.machiavillager.minecraft.bridge.PlayerChatReporter;
 import io.github.luneto10.machiavillager.minecraft.bridge.RelationshipNudger;
 import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.function.Function;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
@@ -45,6 +50,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Starts the backend bridge with the server and stops it at shutdown. The server is the game-thread executor:
@@ -99,6 +106,7 @@ public final class BridgeLifecycle {
         // Before the broadcast: a private @m line is cancelled there, so CHAT_MESSAGE never sees it.
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register(BridgeLifecycle::allowChat);
         ServerMessageEvents.CHAT_MESSAGE.register(BridgeLifecycle::onChat);
+        ServerLivingEntityEvents.AFTER_DEATH.register(BridgeLifecycle::onDeath);
     }
 
     /** The running client, or empty when no server is running or the bridge settings were invalid. */
@@ -148,6 +156,19 @@ public final class BridgeLifecycle {
     public static boolean requestMeeting(MeetingNeededEvent event) {
         Session session = activeSession;
         return session != null && session.client() != null && session.client().trySend(event);
+    }
+
+    /**
+     * Reports a game event about a player to the backend. Silently dropped when the bridge is off or the link is down,
+     * so the game never waits for it.
+     */
+    public static void reportGameEvent(ServerPlayer player, GameEventKind kind) {
+        Session session = activeSession;
+        if (session == null || session.client() == null) {
+            return;
+        }
+        session.client().trySend(new GameEvent(
+                EventIds.newEventId(), Instant.now(), player.getUUID(), player.getPlainTextName(), kind));
     }
 
     /** Dev: the model label the boss bar shows. Back to "no reply yet" when the bridge is off or restarted. */
@@ -321,6 +342,13 @@ public final class BridgeLifecycle {
             // Logged by id only: the chat text never reaches the log.
             Machiavillager.LOGGER.info("player_chat sent event_id={}", event.eventId());
         });
+    }
+
+    // Server thread. Only a player's death is reported; every other living entity is ignored.
+    private static void onDeath(LivingEntity entity, DamageSource source) {
+        if (entity instanceof ServerPlayer player) {
+            reportGameEvent(player, GameEventKind.PLAYER_DIED);
+        }
     }
 
     // Server thread. Whether he went to this player within the come cooldown; false while the bridge is off.

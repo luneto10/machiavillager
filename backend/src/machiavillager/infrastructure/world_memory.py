@@ -25,6 +25,7 @@ MIGRATIONS: Final[tuple[str, ...]] = (
     );
     CREATE INDEX messages_by_conversation ON messages (conversation, id);
     """,
+    "ALTER TABLE messages ADD COLUMN system INTEGER NOT NULL DEFAULT 0;",
 )
 
 
@@ -40,20 +41,21 @@ class WorldDatabase:
 
     def load(self, key: str, limit: int) -> list[ConversationLine]:
         rows = self._connection.execute(
-            "SELECT speaker, text, from_npc FROM messages"
+            "SELECT speaker, text, from_npc, system FROM messages"
             " WHERE conversation = ? ORDER BY id DESC LIMIT ?",
             (key, limit),
         ).fetchall()
         # Read newest first so LIMIT keeps the newest rows; reversed gives the oldest-first order.
         return [
-            ConversationLine(speaker, text, from_npc=bool(from_npc))
-            for speaker, text, from_npc in reversed(rows)
+            ConversationLine(speaker, text, from_npc=bool(from_npc), system=bool(system))
+            for speaker, text, from_npc, system in reversed(rows)
         ]
 
     def append(self, key: str, line: ConversationLine) -> None:
         self._connection.execute(
-            "INSERT INTO messages (conversation, speaker, text, from_npc) VALUES (?, ?, ?, ?)",
-            (key, line.speaker, line.text, int(line.from_npc)),
+            "INSERT INTO messages (conversation, speaker, text, from_npc, system)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (key, line.speaker, line.text, int(line.from_npc), int(line.system)),
         )
         self._connection.commit()
 

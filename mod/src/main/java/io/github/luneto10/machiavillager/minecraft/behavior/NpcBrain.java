@@ -9,6 +9,7 @@ import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Situation;
 import io.github.luneto10.machiavillager.domain.behavior.TeleportPolicy;
+import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.lines.LineSituation;
@@ -150,6 +151,10 @@ public final class NpcBrain {
                 after.independence());
         if (mayReact) {
             sayHurt(npc, level, attacker, affinityAfter);
+            // Only a real player is reported; the rate limit above keeps a flood of hits from reaching the backend.
+            if (attacker instanceof ServerPlayer player) {
+                BridgeLifecycle.reportGameEvent(player, GameEventKind.HIT);
+            }
         }
     }
 

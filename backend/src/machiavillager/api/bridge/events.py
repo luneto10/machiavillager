@@ -19,6 +19,7 @@ from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
     DevModelData,
     DevModelEvent,
+    GameEventEvent,
     LinesNeededEvent,
     MeetingNeededEvent,
     MeetingReplyEvent,
@@ -79,6 +80,11 @@ _ROUTES: Final[dict[type, _Route]] = {
         lambda event: f"player_chat event_id={event.event_id} addressed={event.data.addressed}",
         _chat_handler,
         "player chat reply",
+    ),
+    GameEventEvent: _Route(
+        lambda event: f"game_event event_id={event.event_id} kind={event.data.kind}",
+        lambda services: services.handle_game_event,
+        "game event",
     ),
 }
 

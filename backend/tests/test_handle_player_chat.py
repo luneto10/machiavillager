@@ -537,8 +537,8 @@ def test_a_finished_reply_frees_the_player_for_the_next_one():
     assert len(bridge.actions) == 2
 
 
-def test_conversation_key_is_the_conversation_or_the_player():
-    assert conversation_key(_chat_event(conversation_id=CONVERSATION_ID)) == CONVERSATION_ID
+def test_conversation_key_is_always_the_player_even_with_a_conversation_id():
+    assert conversation_key(_chat_event(conversation_id=CONVERSATION_ID)) == f"player:{PLAYER_UUID}"
     assert conversation_key(_chat_event()) == f"player:{PLAYER_UUID}"
 
 
