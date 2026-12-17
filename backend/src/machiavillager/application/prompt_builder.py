@@ -66,6 +66,13 @@ PRIVATE_LINE: Final = (
     "Private: this player wrote to you alone and only they read your reply, at any distance."
 )
 
+# What he may say about the world. Facts come from the mod; when none came, he must admit it.
+WORLD_HEADER: Final = "What you can see right now (real; say only these, do not invent more):"
+UNKNOWN_WORLD_LINE: Final = (
+    "He asked about the world and you could not check it: say you do not know; "
+    "never invent places, recipes or numbers."
+)
+
 # Per-server profanity level; each one becomes a system message telling him how crude to be.
 ProfanityLevel = Literal["off", "mild", "full"]
 
@@ -139,6 +146,8 @@ def build_prompt(
     stance: Stance | None = None,
     scheme: Scheme | None = None,
     stance_minutes_ago: int | None = None,
+    facts: list[str] | None = None,
+    asked_world: bool = False,
 ) -> list[PromptMessage]:
     """Assemble rules, persona, profanity, state and dialogue, in reading order."""
 
@@ -153,7 +162,9 @@ def build_prompt(
         PromptMessage("system", PROFANITY_RULES[profanity]),
         PromptMessage(
             "system",
-            _state_block(speaker, npc, addressed, stance, scheme, stance_minutes_ago),
+            _state_block(
+                speaker, npc, addressed, stance, scheme, stance_minutes_ago, facts, asked_world
+            ),
         ),
     ]
 
@@ -183,6 +194,8 @@ def _state_block(
     stance: Stance | None,
     scheme: Scheme | None,
     stance_minutes_ago: int | None,
+    facts: list[str] | None,
+    asked_world: bool,
 ) -> str:
     """Describe his state in words for the system prompt."""
 
@@ -191,10 +204,13 @@ def _state_block(
         overheard = [PRIVATE_LINE]
 
     plan = [_plan_line(stance, stance_minutes_ago)] if stance is not None else []
+    world = _world_lines(facts, asked_world)
 
     # Without game state the model is told to stay vague, instead of inventing numbers.
     if npc is None:
-        return "\n".join(["Game state unknown right now; stay vague about it.", *plan, *overheard])
+        return "\n".join(
+            ["Game state unknown right now; stay vague about it.", *plan, *world, *overheard]
+        )
 
     # The plan is said only when the band may hear it; chat has no secrecy rule of its own.
     shown = shown_scheme(scheme, npc.affinity, stance)
@@ -210,6 +226,7 @@ def _state_block(
             f"How to treat {speaker}: {register_words(npc.affinity)}",
             *plan,
             *plan_lines,
+            *world,
             f"Independence: {independence_words(npc.independence)}",
             f"Nearby: {nearby}",
             f"Where you are: {dimension_words(npc.dimension)}",
@@ -217,6 +234,17 @@ def _state_block(
             *overheard,
         ]
     )
+
+
+def _world_lines(facts: list[str] | None, asked_world: bool) -> list[str]:
+    """The facts the mod saw, or the rule to admit he could not check; nothing otherwise."""
+
+    # Facts win: the rule about not knowing only applies when there are none to say.
+    if facts:
+        return [WORLD_HEADER, *(f"- {fact}" for fact in facts)]
+    if asked_world:
+        return [UNKNOWN_WORLD_LINE]
+    return []
 
 
 def _register_reminder(npc: NpcSnapshot) -> str:

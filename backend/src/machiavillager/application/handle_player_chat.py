@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Final
 
 from machiavillager.application.conversation_store import ConversationStore
+from machiavillager.application.gather_facts import gather_facts
 from machiavillager.application.history_budget import fit_history
 from machiavillager.application.ports import (
     BridgeUnavailable,
@@ -19,6 +20,7 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.npc_state import COORDINATE_PLACEHOLDERS, coordinate_values
+from machiavillager.domain.perception import detect
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
     PROTOCOL_VERSION,
@@ -254,6 +256,12 @@ class HandlePlayerChat:
         # The store keeps every line; only the newest that fit the token budget reach the model.
         history = fit_history(self._store.recent(key, self._clock()))
 
+        # Only a line that asks about the world costs the mod a round trip; other lines skip it.
+        detection = detect(event.data.text)
+        facts: list[str] = []
+        if detection.needs:
+            facts = await gather_facts(self._bridge, detection.needs, self._new_request_id())
+
         npc = event.data.npc
         messages = build_prompt(
             self._read_persona(),
@@ -265,6 +273,8 @@ class HandlePlayerChat:
             stance=event.data.stance,
             scheme=event.data.scheme,
             stance_minutes_ago=event.data.stance_minutes_ago,
+            facts=facts,
+            asked_world=detection.asked_world,
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 

@@ -20,6 +20,7 @@ import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.PrivateChannel;
+import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
@@ -191,7 +192,7 @@ public final class BridgeLifecycle {
         }
     }
 
-    // Game thread. Speak, relationship suggestions and delivered lines are executed; any other message is only logged.
+    // Game thread. Speak, relationship suggestions, delivered lines and queries are executed; any other message is only logged.
     private static void onMessage(BridgeMessage message) {
         ActionExecutor actions = executor();
         if (actions == null) {
@@ -205,6 +206,7 @@ public final class BridgeLifecycle {
             case DeliverMeetingAction meeting -> actions.deliverMeeting(meeting);
             case DeliverMeetingReplyAction reply -> actions.deliverMeetingReply(reply);
             case ComeToAction come -> actions.comeTo(come);
+            case QueryAction query -> actions.query(query);
             default -> logReceived(message);
         }
     }

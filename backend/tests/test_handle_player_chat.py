@@ -25,6 +25,7 @@ from machiavillager.domain.protocol import (
     NpcSnapshot,
     PlayerChatData,
     PlayerChatEvent,
+    QueryAction,
     SpeakAction,
     Succeeded,
     SuggestRelationshipAction,
@@ -839,3 +840,36 @@ def test_a_filled_line_still_fits_the_speak_limit():
     _run(_handler(FakeWriter((long_line,)), bridge), _chat_event(npc=_npc("calm")))
 
     assert all(len(line) <= 256 for line in bridge.actions[0].args.lines)
+
+
+def _succeeded_with(facts: list[str]) -> Succeeded:
+    return Succeeded(
+        v=PROTOCOL_VERSION,
+        type="action_status",
+        request_id=REQUEST_ID,
+        status="succeeded",
+        facts=facts,
+    )
+
+
+def test_small_talk_sends_no_query_and_only_the_speak():
+    bridge = FakeBridge(_succeeded())
+
+    _run(_handler(FakeWriter(), bridge), _chat_event(text="oi"))
+
+    assert [type(a) for a in bridge.actions] == [SpeakAction]
+
+
+def test_a_world_question_asks_once_before_the_speak_and_the_prompt_gets_the_facts():
+    fact = "nearest village at x=-1569 z=-334, about 212 blocks NE"
+    bridge = FakeBridge(_succeeded_with([fact]))
+    writer = FakeWriter()
+
+    _run(
+        _handler(writer, bridge),
+        _chat_event(text="onde fica a aldeia mais proxima?"),
+    )
+
+    assert [type(a) for a in bridge.actions] == [QueryAction, SpeakAction]
+    system_text = "\n".join(m.content for m in writer.calls[0][0] if m.role == "system")
+    assert f"- {fact}" in system_text

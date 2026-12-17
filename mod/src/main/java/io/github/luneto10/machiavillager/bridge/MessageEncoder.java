@@ -2,10 +2,10 @@ package io.github.luneto10.machiavillager.bridge;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
-import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
@@ -23,12 +23,15 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.ProtocolRules;
+import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
+import io.github.luneto10.machiavillager.domain.perception.QueryItem;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
+import io.github.luneto10.machiavillager.domain.Wire;
 import java.lang.reflect.Type;
 import java.time.Instant;
 import java.util.List;
@@ -69,6 +72,7 @@ final class MessageEncoder {
             case SuggestRelationshipAction suggest -> suggestRelationshipJson(suggest);
             case DeliverLinesAction deliver -> deliverLinesJson(deliver);
             case ComeToAction come -> comeToJson(come);
+            case QueryAction query -> queryJson(query);
             case ActionStatus status -> statusJson(status);
             case PlayerChatEvent event -> playerChatJson(event);
             case DevModelEvent event -> devModelJson(event);
@@ -140,6 +144,20 @@ final class MessageEncoder {
         JsonObject args = new JsonObject();
         args.addProperty("player", come.player().toString());
         return actionEnvelope("come_to", come.requestId(), args, come.timeoutMs());
+    }
+
+    // Each item keeps its kind first and writes the arg only when there is one, never as null.
+    private static JsonObject queryJson(QueryAction query) {
+        JsonArray items = new JsonArray();
+        for (QueryItem item : query.queries()) {
+            JsonObject json = new JsonObject();
+            json.addProperty("kind", Wire.name(item.kind()));
+            addIfPresent(json, "arg", item.arg());
+            items.add(json);
+        }
+        JsonObject args = new JsonObject();
+        args.add("queries", items);
+        return actionEnvelope("query", query.requestId(), args, query.timeoutMs());
     }
 
     private static JsonObject deliverMeetingJson(DeliverMeetingAction deliver) {
@@ -231,7 +249,7 @@ final class MessageEncoder {
         return switch (status) {
             case ActionStatus.Accepted accepted -> statusEnvelope("accepted", accepted.requestId());
             case ActionStatus.Running running -> statusEnvelope("running", running.requestId());
-            case ActionStatus.Succeeded succeeded -> statusEnvelope("succeeded", succeeded.requestId());
+            case ActionStatus.Succeeded succeeded -> succeededJson(succeeded);
             case ActionStatus.Failed failed -> withReason("failed", failed.requestId(), failed.reason());
             case ActionStatus.Rejected rejected -> withReason("rejected", rejected.requestId(), rejected.reason());
             case ActionStatus.Interrupted interrupted -> {
@@ -241,6 +259,15 @@ final class MessageEncoder {
                 yield json;
             }
         };
+    }
+
+    // The facts key is written only when there are facts: an action that is not a query omits it entirely.
+    private static JsonObject succeededJson(ActionStatus.Succeeded succeeded) {
+        JsonObject json = statusEnvelope("succeeded", succeeded.requestId());
+        if (!succeeded.facts().isEmpty()) {
+            json.add("facts", stringList(succeeded.facts()));
+        }
+        return json;
     }
 
     private static JsonObject statusEnvelope(String status, String requestId) {

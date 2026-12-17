@@ -4,6 +4,7 @@ import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.bridge.BridgeClient;
 import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
 import io.github.luneto10.machiavillager.domain.bridge.Reason;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -30,7 +31,12 @@ final class StatusReporter {
     }
 
     void succeeded(String requestId) {
-        bridge.send(new ActionStatus.Succeeded(requestId));
+        succeeded(requestId, List.of());
+    }
+
+    /** A succeeded status that carries the facts a query found. */
+    void succeeded(String requestId, List<String> facts) {
+        bridge.send(new ActionStatus.Succeeded(requestId, facts));
     }
 
     void interrupted(String requestId, int spoken, int of) {
