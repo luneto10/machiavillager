@@ -11,6 +11,7 @@ from machiavillager.domain.protocol.common import (
     NpcBand,
     NpcMood,
     NpcPhase,
+    NpcSituation,
     QueryKind,
     ReplyAnswer,
 )
@@ -132,7 +133,12 @@ class BatchWriter(Protocol):
         """
 
     async def write_batch(
-        self, kind: LineKind, phase: NpcPhase, mood: NpcMood, band: NpcBand | None = None
+        self,
+        kind: LineKind,
+        phase: NpcPhase,
+        mood: NpcMood,
+        band: NpcBand | None = None,
+        situation: NpcSituation | None = None,
     ) -> list[str]:
         """Return the raw candidate lines; the caller checks them. [] on any failure.
 

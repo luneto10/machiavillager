@@ -13,7 +13,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class LineSourceTest {
-    private static final LineKey KEY = new LineKey(LineKind.BARK, Phase.PARTNER, Mood.CALM, AffinityBand.NEUTRAL);
+    private static final LineKey KEY = new LineKey(LineKind.BARK, Phase.PARTNER, Mood.CALM, AffinityBand.NEUTRAL, LineSituation.NONE);
     private static final long ASK = LineBank.ASK_INTERVAL_TICKS;
     private static final long NOW = 5_000;
 
@@ -44,8 +44,8 @@ class LineSourceTest {
                 continue;
             }
             LineSource source = new LineSource(new LineBank(Map.of()));
-            LineKey bark = new LineKey(LineKind.BARK, Phase.SEEDS, Mood.CALM, band);
-            LineKey hint = new LineKey(LineKind.HINT, Phase.SEEDS, Mood.CALM, band);
+            LineKey bark = new LineKey(LineKind.BARK, Phase.SEEDS, Mood.CALM, band, LineSituation.NONE);
+            LineKey hint = new LineKey(LineKind.HINT, Phase.SEEDS, Mood.CALM, band, LineSituation.NONE);
 
             assertTrue(source.next(bark, false, true, NOW, new Random(1)).template().isPresent(), band.toString());
             assertTrue(source.next(hint, false, true, NOW, new Random(1)).template().isPresent(), band.toString());

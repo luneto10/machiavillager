@@ -47,8 +47,11 @@
       - [3.3.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > phase`](#oneOf_i2_oneOf_i2_args_phase)
       - [3.3.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > mood`](#oneOf_i2_oneOf_i2_args_mood)
       - [3.3.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > band`](#oneOf_i2_oneOf_i2_args_band)
-      - [3.3.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines`](#oneOf_i2_oneOf_i2_args_lines)
-        - [3.3.5.5.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines > lines items](#oneOf_i2_oneOf_i2_args_lines_items)
+      - [3.3.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > situation`](#oneOf_i2_oneOf_i2_args_situation)
+        - [3.3.5.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > situation > anyOf > item 0`](#oneOf_i2_oneOf_i2_args_situation_anyOf_i0)
+        - [3.3.5.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > situation > anyOf > item 1`](#oneOf_i2_oneOf_i2_args_situation_anyOf_i1)
+      - [3.3.5.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines`](#oneOf_i2_oneOf_i2_args_lines)
+        - [3.3.5.6.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines > lines items](#oneOf_i2_oneOf_i2_args_lines_items)
     - [3.3.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > timeout_ms`](#oneOf_i2_oneOf_i2_timeout_ms)
   - [3.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction`](#oneOf_i2_oneOf_i3)
     - [3.4.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingAction > v`](#oneOf_i2_oneOf_i3_v)
@@ -174,6 +177,9 @@
       - [5.3.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > phase`](#oneOf_i4_oneOf_i2_data_phase)
       - [5.3.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > mood`](#oneOf_i4_oneOf_i2_data_mood)
       - [5.3.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > band`](#oneOf_i4_oneOf_i2_data_band)
+      - [5.3.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > situation`](#oneOf_i4_oneOf_i2_data_situation)
+        - [5.3.6.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > situation > anyOf > item 0`](#oneOf_i4_oneOf_i2_data_situation_anyOf_i0)
+        - [5.3.6.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > situation > anyOf > item 1`](#oneOf_i4_oneOf_i2_data_situation_anyOf_i1)
   - [5.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent`](#oneOf_i4_oneOf_i3)
     - [5.4.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > v`](#oneOf_i4_oneOf_i3_v)
     - [5.4.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > type`](#oneOf_i4_oneOf_i3_type)
@@ -915,13 +921,14 @@ Specific value: `"deliver_lines"`
 
 **Description:** Arguments for deliver_lines. See DeliverLinesArgs.
 
-| Property                                  | Pattern | Type             | Deprecated | Definition | Title/Description |
-| ----------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
-| + [kind](#oneOf_i2_oneOf_i2_args_kind )   | No      | enum (of string) | No         | -          | Kind              |
-| + [phase](#oneOf_i2_oneOf_i2_args_phase ) | No      | enum (of string) | No         | -          | Phase             |
-| + [mood](#oneOf_i2_oneOf_i2_args_mood )   | No      | enum (of string) | No         | -          | Mood              |
-| - [band](#oneOf_i2_oneOf_i2_args_band )   | No      | enum (of string) | No         | -          | Band              |
-| + [lines](#oneOf_i2_oneOf_i2_args_lines ) | No      | array of string  | No         | -          | Lines             |
+| Property                                          | Pattern | Type             | Deprecated | Definition | Title/Description |
+| ------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [kind](#oneOf_i2_oneOf_i2_args_kind )           | No      | enum (of string) | No         | -          | Kind              |
+| + [phase](#oneOf_i2_oneOf_i2_args_phase )         | No      | enum (of string) | No         | -          | Phase             |
+| + [mood](#oneOf_i2_oneOf_i2_args_mood )           | No      | enum (of string) | No         | -          | Mood              |
+| - [band](#oneOf_i2_oneOf_i2_args_band )           | No      | enum (of string) | No         | -          | Band              |
+| - [situation](#oneOf_i2_oneOf_i2_args_situation ) | No      | Combination      | No         | -          | Situation         |
+| + [lines](#oneOf_i2_oneOf_i2_args_lines )         | No      | array of string  | No         | -          | Lines             |
 
 ##### <a name="oneOf_i2_oneOf_i2_args_kind"></a>3.3.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > kind`
 
@@ -1000,7 +1007,43 @@ Must be one of:
 * "liked"
 * "adored"
 
-##### <a name="oneOf_i2_oneOf_i2_args_lines"></a>3.3.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines`
+##### <a name="oneOf_i2_oneOf_i2_args_situation"></a>3.3.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > situation`
+
+**Title:** Situation
+
+|                           |                  |
+| ------------------------- | ---------------- |
+| **Type**                  | `combining`      |
+| **Required**              | No               |
+| **Additional properties** | Any type allowed |
+
+**Description:** The world around him when he mutters. Only for mutter; omitted when none. Example: "rain".
+
+| Any of(Option)                                       |
+| ---------------------------------------------------- |
+| [item 0](#oneOf_i2_oneOf_i2_args_situation_anyOf_i0) |
+| [item 1](#oneOf_i2_oneOf_i2_args_situation_anyOf_i1) |
+
+###### <a name="oneOf_i2_oneOf_i2_args_situation_anyOf_i0"></a>3.3.5.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > situation > anyOf > item 0`
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | No                 |
+
+Must be one of:
+* "night"
+* "rain"
+* "despised_near"
+
+###### <a name="oneOf_i2_oneOf_i2_args_situation_anyOf_i1"></a>3.3.5.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > situation > anyOf > item 1`
+
+|              |        |
+| ------------ | ------ |
+| **Type**     | `null` |
+| **Required** | No     |
+
+##### <a name="oneOf_i2_oneOf_i2_args_lines"></a>3.3.5.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines`
 
 **Title:** Lines
 
@@ -1023,7 +1066,7 @@ Must be one of:
 | -------------------------------------------------- | ----------- |
 | [lines items](#oneOf_i2_oneOf_i2_args_lines_items) | -           |
 
-###### <a name="oneOf_i2_oneOf_i2_args_lines_items"></a>3.3.5.5.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines > lines items
+###### <a name="oneOf_i2_oneOf_i2_args_lines_items"></a>3.3.5.6.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > lines > lines items
 
 |              |          |
 | ------------ | -------- |
@@ -2957,12 +3000,13 @@ Specific value: `"lines_needed"`
 
 **Description:** The key the batch is for. See LinesNeededData.
 
-| Property                                  | Pattern | Type             | Deprecated | Definition | Title/Description |
-| ----------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
-| + [kind](#oneOf_i4_oneOf_i2_data_kind )   | No      | enum (of string) | No         | -          | Kind              |
-| + [phase](#oneOf_i4_oneOf_i2_data_phase ) | No      | enum (of string) | No         | -          | Phase             |
-| + [mood](#oneOf_i4_oneOf_i2_data_mood )   | No      | enum (of string) | No         | -          | Mood              |
-| - [band](#oneOf_i4_oneOf_i2_data_band )   | No      | enum (of string) | No         | -          | Band              |
+| Property                                          | Pattern | Type             | Deprecated | Definition | Title/Description |
+| ------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [kind](#oneOf_i4_oneOf_i2_data_kind )           | No      | enum (of string) | No         | -          | Kind              |
+| + [phase](#oneOf_i4_oneOf_i2_data_phase )         | No      | enum (of string) | No         | -          | Phase             |
+| + [mood](#oneOf_i4_oneOf_i2_data_mood )           | No      | enum (of string) | No         | -          | Mood              |
+| - [band](#oneOf_i4_oneOf_i2_data_band )           | No      | enum (of string) | No         | -          | Band              |
+| - [situation](#oneOf_i4_oneOf_i2_data_situation ) | No      | Combination      | No         | -          | Situation         |
 
 ##### <a name="oneOf_i4_oneOf_i2_data_kind"></a>5.3.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > kind`
 
@@ -3040,6 +3084,42 @@ Must be one of:
 * "neutral"
 * "liked"
 * "adored"
+
+##### <a name="oneOf_i4_oneOf_i2_data_situation"></a>5.3.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > situation`
+
+**Title:** Situation
+
+|                           |                  |
+| ------------------------- | ---------------- |
+| **Type**                  | `combining`      |
+| **Required**              | No               |
+| **Additional properties** | Any type allowed |
+
+**Description:** The world around him when he mutters. Only for mutter; omitted when none. Example: "rain".
+
+| Any of(Option)                                       |
+| ---------------------------------------------------- |
+| [item 0](#oneOf_i4_oneOf_i2_data_situation_anyOf_i0) |
+| [item 1](#oneOf_i4_oneOf_i2_data_situation_anyOf_i1) |
+
+###### <a name="oneOf_i4_oneOf_i2_data_situation_anyOf_i0"></a>5.3.6.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > situation > anyOf > item 0`
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | No                 |
+
+Must be one of:
+* "night"
+* "rain"
+* "despised_near"
+
+###### <a name="oneOf_i4_oneOf_i2_data_situation_anyOf_i1"></a>5.3.6.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > situation > anyOf > item 1`
+
+|              |        |
+| ------------ | ------ |
+| **Type**     | `null` |
+| **Required** | No     |
 
 ### <a name="oneOf_i4_oneOf_i3"></a>5.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent`
 

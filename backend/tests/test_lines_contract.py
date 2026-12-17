@@ -15,6 +15,8 @@ LINES_EXAMPLES = (
     ("action_deliver_lines.json", DeliverLinesAction),
     ("event_lines_needed_banded.json", LinesNeededEvent),
     ("action_deliver_lines_banded.json", DeliverLinesAction),
+    ("event_lines_needed_mutter_situation.json", LinesNeededEvent),
+    ("action_deliver_lines_mutter_situation.json", DeliverLinesAction),
 )
 
 
@@ -97,6 +99,45 @@ def test_unknown_band_is_rejected_on_both_messages():
         LinesNeededData(kind="hurt", phase="seeds", mood="calm", band="hated")
     with pytest.raises(ValidationError):
         DeliverLinesArgs(**{**_args(["Hi."]), "band": "hated"})
+
+
+@pytest.mark.parametrize("situation", ["night", "rain", "despised_near"])
+def test_every_situation_is_accepted_on_both_messages_for_mutter(situation):
+    event = LinesNeededData(kind="mutter", phase="seeds", mood="calm", situation=situation)
+    action = DeliverLinesArgs(**{**_args(["Hi."]), "kind": "mutter", "situation": situation})
+
+    assert event.situation == situation
+    assert action.situation == situation
+
+
+def test_unknown_situation_is_rejected_on_both_messages():
+    with pytest.raises(ValidationError):
+        LinesNeededData(kind="mutter", phase="seeds", mood="calm", situation="fog")
+    with pytest.raises(ValidationError):
+        DeliverLinesArgs(**{**_args(["Hi."]), "kind": "mutter", "situation": "fog"})
+
+
+@pytest.mark.parametrize("kind", ["bark", "hint", "hurt", "meeting_status"])
+def test_a_situation_on_any_other_kind_is_rejected_on_both_messages(kind):
+    with pytest.raises(ValidationError):
+        LinesNeededData(kind=kind, phase="seeds", mood="calm", situation="rain")
+    with pytest.raises(ValidationError):
+        DeliverLinesArgs(**{**_args(["Hi."]), "kind": kind, "situation": "rain"})
+
+
+def test_a_situation_never_comes_with_a_band():
+    with pytest.raises(ValidationError):
+        LinesNeededData(
+            kind="mutter", phase="seeds", mood="calm", band="despised", situation="rain"
+        )
+    with pytest.raises(ValidationError):
+        DeliverLinesArgs(
+            **{**_args(["Hi."]), "kind": "mutter", "band": "despised", "situation": "rain"}
+        )
+
+
+def test_a_mutter_without_a_situation_is_accepted():
+    assert LinesNeededData(kind="mutter", phase="seeds", mood="calm").situation is None
 
 
 def test_band_may_be_left_out_but_not_sent_as_null():

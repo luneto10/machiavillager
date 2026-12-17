@@ -5,6 +5,7 @@ from fakes import function_model, plain_text_model, rate_limited_model
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
+from machiavillager.application.line_batch_prompt import SITUATION_RULES
 from machiavillager.domain.npc_state import BAND_NAMES
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
 from machiavillager.infrastructure.llm_chain import Pair
@@ -56,6 +57,19 @@ def _band_response(args: dict[str, list[str]]) -> ModelResponse:
 
 def _write_bands(writer: LlmBatchWriter) -> dict[str, list[str]]:
     return asyncio.run(writer.write_band_batch("hurt", "seeds", "calm"))
+
+
+def test_a_situation_reaches_the_prompt_the_model_sees():
+    prompts: list[str] = []
+
+    def answer(messages, info):
+        prompts.append(repr(messages))
+        return _batch("Gravel always falls on the one who digs.")
+
+    writer = _writer(("groq:fake-ok", FunctionModel(answer)))
+    asyncio.run(writer.write_batch("mutter", "partner", "calm", None, "rain"))
+
+    assert SITUATION_RULES["rain"] in prompts[0]
 
 
 def test_a_good_answer_returns_its_lines():

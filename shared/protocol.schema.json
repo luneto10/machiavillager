@@ -218,6 +218,23 @@
           "title": "Band",
           "type": "string"
         },
+        "situation": {
+          "anyOf": [
+            {
+              "enum": [
+                "night",
+                "rain",
+                "despised_near"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The world around him when he mutters. Only for mutter; omitted when none. Example: \"rain\".",
+          "title": "Situation"
+        },
         "lines": {
           "description": "The batch, between 1 and 30 lines, each between 1 and 160 characters. A line may only use the placeholders {player}, {x} and {z}; any other brace is refused. The rule is ^(?:[^{}]|\\{player\\}|\\{x\\}|\\{z\\})+$, so \"Hi {name}.\" is rejected. Example: [\"{player}, the seeds need water.\"].",
           "items": {
@@ -724,6 +741,23 @@
           ],
           "title": "Band",
           "type": "string"
+        },
+        "situation": {
+          "anyOf": [
+            {
+              "enum": [
+                "night",
+                "rain",
+                "despised_near"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The world around him when he mutters. Only for mutter; omitted when none. Example: \"rain\".",
+          "title": "Situation"
         }
       },
       "required": [

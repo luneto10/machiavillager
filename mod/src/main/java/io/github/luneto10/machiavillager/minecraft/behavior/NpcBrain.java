@@ -11,6 +11,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Situation;
 import io.github.luneto10.machiavillager.domain.behavior.TeleportPolicy;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
+import io.github.luneto10.machiavillager.domain.lines.LineSituation;
 import io.github.luneto10.machiavillager.domain.lines.LineRules;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
@@ -338,14 +339,22 @@ public final class NpcBrain {
         }
     }
 
-    /** Mutters one line for the current story phase. Only players within whisper range overhear it. */
+    /** Mutters one line for the phase and the world around him. Only players within whisper range overhear it. */
     private void mutter(PathfinderMob npc, ServerLevel level, boolean forced) {
-        scriptedLine(level, LineKind.MUTTER, AffinityBand.NONE, forced).ifPresent(line -> NpcSpeech.whisper(npc, line));
+        LineSituation situation = LineSituationReader.read(npc, level, story(level).relationships());
+        scriptedLine(level, LineKind.MUTTER, AffinityBand.NONE, situation, forced)
+                .ifPresent(line -> NpcSpeech.whisper(npc, line));
+    }
+
+    private Optional<String> scriptedLine(ServerLevel level, LineKind kind, AffinityBand band, boolean forced) {
+        return scriptedLine(level, kind, band, LineSituation.NONE, forced);
     }
 
     // One line from the pools for the current phase and mood; empty when the bridge is off, the cap refuses or no line is ready.
-    private Optional<String> scriptedLine(ServerLevel level, LineKind kind, AffinityBand band, boolean forced) {
-        return BridgeLifecycle.lines().flatMap(lines -> lines.take(kind, currentPhase(level), mood, band, forced));
+    private Optional<String> scriptedLine(
+            ServerLevel level, LineKind kind, AffinityBand band, LineSituation situation, boolean forced) {
+        return BridgeLifecycle.lines()
+                .flatMap(lines -> lines.take(kind, currentPhase(level), mood, band, situation, forced));
     }
 
     private static StoryData story(ServerLevel level) {

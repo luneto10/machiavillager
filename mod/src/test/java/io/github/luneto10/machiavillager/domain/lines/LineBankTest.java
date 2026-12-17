@@ -18,7 +18,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class LineBankTest {
-    private static final LineKey KEY = new LineKey(LineKind.BARK, Phase.SEEDS, Mood.CALM, AffinityBand.NEUTRAL);
+    private static final LineKey KEY = new LineKey(LineKind.BARK, Phase.SEEDS, Mood.CALM, AffinityBand.NEUTRAL, LineSituation.NONE);
     private static final long ASK = LineBank.ASK_INTERVAL_TICKS;
 
     @Test
@@ -40,7 +40,7 @@ class LineBankTest {
 
     @Test
     void pick_inASmallPool_neverRepeatsTheLastLine() {
-        LineKey small = new LineKey(LineKind.MUTTER, Phase.WAR, Mood.IRRITATED, AffinityBand.NONE);
+        LineKey small = new LineKey(LineKind.MUTTER, Phase.WAR, Mood.IRRITATED, AffinityBand.NONE, LineSituation.NONE);
         LineBank bank = new LineBank(Map.of(small, List.of("a", "b", "c")));
         Random random = new Random(7);
         String previous = bank.pick(small, random).orElseThrow();
@@ -133,8 +133,8 @@ class LineBankTest {
 
     @Test
     void clear_emptiesEveryPool_andCountsOnlyThePoolsWithLines() {
-        LineKey other = new LineKey(LineKind.HINT, Phase.SEEDS, Mood.CALM, AffinityBand.NONE);
-        LineKey empty = new LineKey(LineKind.MUTTER, Phase.WAR, Mood.IRRITATED, AffinityBand.NONE);
+        LineKey other = new LineKey(LineKind.HINT, Phase.SEEDS, Mood.CALM, AffinityBand.NONE, LineSituation.NONE);
+        LineKey empty = new LineKey(LineKind.MUTTER, Phase.WAR, Mood.IRRITATED, AffinityBand.NONE, LineSituation.NONE);
         LineBank bank = new LineBank(new HashMap<>(Map.of(KEY, eight(), other, List.of("one"), empty, List.of())));
 
         assertEquals(2, bank.clear());

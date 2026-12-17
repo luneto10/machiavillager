@@ -339,7 +339,7 @@ class MessageCodecTest {
     @Test
     void encode_writesLinesNeededInTheExampleShape() {
         LinesNeededEvent event = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                LineKind.HINT, Phase.SEEDS, Mood.BORED, null);
+                LineKind.HINT, Phase.SEEDS, Mood.BORED, null, null);
 
         assertEquals(JsonParser.parseString(LINES_NEEDED), JsonParser.parseString(MessageCodec.encode(event)));
     }
@@ -364,7 +364,7 @@ class MessageCodecTest {
     @Test
     void encode_writesBandOnLinesNeededWhenThereIsOne() {
         LinesNeededEvent event = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                LineKind.HURT, Phase.SEEDS, Mood.IRRITATED, "despised");
+                LineKind.HURT, Phase.SEEDS, Mood.IRRITATED, "despised", null);
 
         assertEquals(JsonParser.parseString(BANDED_LINES_NEEDED), JsonParser.parseString(MessageCodec.encode(event)));
     }
@@ -387,7 +387,7 @@ class MessageCodecTest {
     @Test
     void encode_omitsBandOnLinesNeededWhenThereIsNone() {
         LinesNeededEvent event = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                LineKind.HINT, Phase.SEEDS, Mood.BORED, null);
+                LineKind.HINT, Phase.SEEDS, Mood.BORED, null, null);
 
         assertFalse(MessageCodec.encode(event).contains("band"));
     }
@@ -406,6 +406,18 @@ class MessageCodecTest {
 
         assertNull(deliver.band());
         assertFalse(MessageCodec.encode(deliver).contains("band"));
+    }
+
+    // The schema in shared/ has no situation key yet, and decode validates against it, so only the encoder is checked.
+    @Test
+    void encode_writesSituationOnLinesNeededOnlyWhenThereIsOne() {
+        LinesNeededEvent rain = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                LineKind.MUTTER, Phase.SEEDS, Mood.CALM, null, "rain");
+        LinesNeededEvent plain = new LinesNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                LineKind.MUTTER, Phase.SEEDS, Mood.CALM, null, null);
+
+        assertTrue(MessageCodec.encode(rain).contains("\"situation\":\"rain\""));
+        assertFalse(MessageCodec.encode(plain).contains("situation"));
     }
 
     // Both suggestion examples as the backend writes them: a loss of affinity, then a gain.

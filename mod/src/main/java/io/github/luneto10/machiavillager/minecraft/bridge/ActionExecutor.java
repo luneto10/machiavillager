@@ -17,6 +17,7 @@ import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
+import io.github.luneto10.machiavillager.domain.lines.LineSituation;
 import io.github.luneto10.machiavillager.domain.perception.QueryRules;
 import io.github.luneto10.machiavillager.domain.speech.SpeechRules;
 import io.github.luneto10.machiavillager.domain.time.Cooldown;
@@ -103,17 +104,20 @@ public final class ActionExecutor {
     }
 
     /**
-     * A batch of lines from the backend for one kind, phase, mood and band. It is stored, never spoken here.
-     * Unknown spellings, a band that does not match the kind, or too few valid lines are refused as invalid_lines.
+     * A batch of lines from the backend for one kind, phase, mood, band and situation. It is stored, never spoken here.
+     * Unknown spellings, a band or a situation that does not match the kind, or too few valid lines are refused as
+     * invalid_lines.
      * Server thread only.
      */
     public void deliverLines(DeliverLinesAction action) {
         String id = action.requestId();
         // Kind, phase and mood were parsed when the message was decoded; only the band can still be wrong.
         Optional<AffinityBand> band = bandFor(action.kind(), action.band());
-        // Short-circuit on purpose: the batch is stored only once the band is known.
-        if (band.isEmpty()
-                || !lines.deliver(action.kind(), action.phase(), action.mood(), band.get(), action.lines())) {
+        Optional<LineSituation> situation = situationFor(action.kind(), action.situation());
+        // Short-circuit on purpose: the batch is stored only once the band and the situation are known.
+        if (band.isEmpty() || situation.isEmpty()
+                || !lines.deliver(
+                        action.kind(), action.phase(), action.mood(), band.get(), situation.get(), action.lines())) {
             status.rejected(id, Reason.INVALID_LINES);
             return;
         }
@@ -247,5 +251,13 @@ public final class ActionExecutor {
             return Optional.empty();
         }
         return wire == null ? Optional.of(AffinityBand.NONE) : AffinityBand.fromWire(wire);
+    }
+
+    // The situation a batch is filed under. Only a kind that uses one may name one; an absent one is the plain pool.
+    private static Optional<LineSituation> situationFor(LineKind kind, String wire) {
+        if (wire == null) {
+            return Optional.of(LineSituation.NONE);
+        }
+        return kind.usesSituation() ? LineSituation.fromWire(wire) : Optional.empty();
     }
 }

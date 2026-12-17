@@ -15,6 +15,7 @@ import java.util.Objects;
  * @param phase the story phase
  * @param mood his mood
  * @param band the affinity band on the wire, or null when absent
+ * @param situation the world situation on the wire, or null when absent (the plain pool)
  * @param lines the lines, one to thirty; copied so the caller cannot change them later
  * @param timeoutMs how long the mod may take before giving up
  */
@@ -24,6 +25,7 @@ public record DeliverLinesAction(
         Phase phase,
         Mood mood,
         String band,
+        String situation,
         List<String> lines,
         int timeoutMs) implements BridgeMessage {
 

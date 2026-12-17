@@ -23,6 +23,16 @@ class LineKindTest {
     }
 
     @Test
+    void usesSituation_isTrueOnlyForMutter() {
+        assertTrue(LineKind.MUTTER.usesSituation());
+        for (LineKind kind : LineKind.values()) {
+            if (kind != LineKind.MUTTER) {
+                assertFalse(kind.usesSituation(), kind.toString());
+            }
+        }
+    }
+
+    @Test
     void fromWire_knowsTheNewKindsByTheirLowercaseNames() {
         assertEquals(Optional.of(LineKind.HURT), Wire.parse(LineKind.class, "hurt"));
         assertEquals(Optional.of(LineKind.TELEPORT), Wire.parse(LineKind.class, "teleport"));

@@ -27,6 +27,7 @@ from machiavillager.domain.protocol.common import (
     NpcBand,
     NpcMood,
     NpcPhase,
+    NpcSituation,
     PlayerUuid,
     QueryArg,
     QueryKind,
@@ -206,6 +207,15 @@ class DeliverLinesArgs(ClosedModel):
         ),
     )  # type: ignore[assignment]
 
+    # Only mutter carries a situation; the mod rejects it for any other kind.
+    situation: NpcSituation | None = Field(
+        default=None,
+        description=(
+            "The world around him when he mutters. Only for mutter; omitted when none. "
+            'Example: "rain".'
+        ),
+    )
+
     # The lines are checked here, so a stray brace is refused before the mod stores it.
     lines: list[BatchLine] = Field(
         min_length=1,
@@ -217,6 +227,14 @@ class DeliverLinesArgs(ClosedModel):
             'Example: ["{player}, the seeds need water."].'
         ),
     )
+
+    @model_validator(mode="after")
+    def _situation_fits_the_kind(self) -> "DeliverLinesArgs":
+        # Imported here: line_kinds imports this package, so a top-level import would be circular.
+        from machiavillager.domain.line_kinds import check_situation
+
+        check_situation(self.kind, self.band, self.situation)
+        return self
 
 
 class DeliverLinesAction(ActionEnvelope):

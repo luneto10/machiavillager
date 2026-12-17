@@ -3,6 +3,8 @@ import pytest
 from machiavillager.application.line_batch_prompt import (
     BATCH_USER_MESSAGE,
     MEETING_CLARITY,
+    PLAIN_MUTTER_RULE,
+    SITUATION_RULES,
     build_band_batch_prompt,
     build_batch_prompt,
 )
@@ -36,6 +38,7 @@ def _build(
     profanity="mild",
     count=15,
     band=None,
+    situation=None,
 ):
     return build_batch_prompt(
         PERSONA,
@@ -46,6 +49,7 @@ def _build(
         profanity=profanity,
         count=count,
         band=band,
+        situation=situation,
     )
 
 
@@ -204,6 +208,33 @@ ADDRESS_RULE = (
 @pytest.mark.parametrize("kind", ["bark", "hint"])
 def test_bark_and_hint_speak_to_the_player_and_use_player_only_as_an_address(kind):
     assert ADDRESS_RULE in _system_text(_build(kind=kind))
+
+
+@pytest.mark.parametrize("situation", ["night", "rain", "despised_near"])
+def test_a_mutter_gets_the_rule_of_its_own_situation_only(situation):
+    text = _system_text(_build(kind="mutter", situation=situation))
+
+    assert SITUATION_RULES[situation] in text
+    for other in SITUATION_RULES.keys() - {situation}:
+        assert SITUATION_RULES[other] not in text
+    assert PLAIN_MUTTER_RULE not in text
+
+
+def test_a_plain_mutter_forbids_the_weather_and_the_people_near_him():
+    text = _system_text(_build(kind="mutter"))
+
+    assert PLAIN_MUTTER_RULE in text
+    for rule in SITUATION_RULES.values():
+        assert rule not in text
+
+
+@pytest.mark.parametrize("kind", ["bark", "hint", "hurt"])
+def test_a_non_mutter_prompt_has_no_situation_or_weather_rule(kind):
+    text = _system_text(_build(kind=kind, situation="rain"))
+
+    assert PLAIN_MUTTER_RULE not in text
+    for rule in SITUATION_RULES.values():
+        assert rule not in text
 
 
 def test_mutter_does_not_get_the_address_rule():
