@@ -63,6 +63,7 @@ final class MessageDecoder {
     private static final String PHASE = "phase";
     private static final String MOOD = "mood";
     private static final String BAND = "band";
+    private static final String SITUATION = "situation";
 
     // Gson reads the string lists: the schema has already checked every entry is a string.
     private static final Gson GSON = new Gson();
@@ -148,6 +149,7 @@ final class MessageDecoder {
                 wire(Phase.class, string(args, PHASE)),
                 wire(Mood.class, string(args, MOOD)),
                 optionalString(args, BAND).orElse(null),
+                optionalString(args, SITUATION).orElse(null),
                 stringList(args.get(LINES)),
                 timeoutMs(object));
     }
@@ -229,7 +231,8 @@ final class MessageDecoder {
                 wire(LineKind.class, string(data, "kind")),
                 wire(Phase.class, string(data, PHASE)),
                 wire(Mood.class, string(data, MOOD)),
-                optionalString(data, BAND).orElse(null));
+                optionalString(data, BAND).orElse(null),
+                optionalString(data, SITUATION).orElse(null));
     }
 
     // The meeting_needed event is the mod's own; decoding it keeps the contract examples round-tripping.

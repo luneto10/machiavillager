@@ -16,9 +16,10 @@ import java.util.Objects;
  * @param phase the story phase
  * @param mood his mood
  * @param band the affinity band on the wire, or null when the kind has none (bark, hint, mutter)
+ * @param situation the world situation on the wire, or null when there is none (every kind but mutter, or NONE)
  */
 public record LinesNeededEvent(
-        String eventId, Instant occurredAt, LineKind kind, Phase phase, Mood mood, String band)
+        String eventId, Instant occurredAt, LineKind kind, Phase phase, Mood mood, String band, String situation)
         implements BridgeMessage {
 
     /** Null checks only: the schema holds the allowed spellings. */

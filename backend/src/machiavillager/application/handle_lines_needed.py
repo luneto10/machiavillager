@@ -24,7 +24,13 @@ from machiavillager.domain.protocol import (
     LineKind,
     LinesNeededEvent,
 )
-from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase, without_none
+from machiavillager.domain.protocol.common import (
+    NpcBand,
+    NpcMood,
+    NpcPhase,
+    NpcSituation,
+    without_none,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +38,8 @@ logger = logging.getLogger(__name__)
 MIN_VALID_LINES: Final = 5
 
 
-# The pool a batch is filed under: one kind, one phase, one mood and the band, if the kind has one.
+# The pool a batch is filed under: one kind, one phase, one mood, the band if the kind has one and
+# the situation if he mutters about one. A different situation is a different pool.
 class LineKey(NamedTuple):
     """The key of one pool of lines."""
 
@@ -40,6 +47,7 @@ class LineKey(NamedTuple):
     phase: NpcPhase
     mood: NpcMood
     band: NpcBand | None
+    situation: NpcSituation | None = None
 
 
 # Punctuation that may follow {player} directly when it is a call: "{player}, ..." or "...!".
@@ -128,7 +136,14 @@ def _batch_args(key: LineKey, lines: list[str]) -> DeliverLinesArgs:
 
     # The contract refuses an explicit null, so the band is set only when the kind has one.
     return DeliverLinesArgs(
-        **without_none(kind=key.kind, phase=key.phase, mood=key.mood, lines=lines, band=key.band)
+        **without_none(
+            kind=key.kind,
+            phase=key.phase,
+            mood=key.mood,
+            lines=lines,
+            band=key.band,
+            situation=key.situation,
+        )
     )
 
 
@@ -166,7 +181,7 @@ class HandleLinesNeeded:
 
     async def __call__(self, event: LinesNeededEvent) -> None:
         data = event.data
-        key = LineKey(data.kind, data.phase, data.mood, data.band)
+        key = LineKey(data.kind, data.phase, data.mood, data.band, data.situation)
         now = self._clock()
 
         reason = self._skip_reason(key, now)
@@ -210,7 +225,7 @@ class HandleLinesNeeded:
     async def _deliver(self, key: LineKey) -> bool:
         """Write one batch and send it. True when the mod was sent lines."""
 
-        raw = await self._writer.write_batch(key.kind, key.phase, key.mood, key.band)
+        raw = await self._writer.write_batch(key.kind, key.phase, key.mood, key.band, key.situation)
         return await self._send_checked(key, raw)
 
     async def _send_checked(self, key: LineKey, raw: list[str]) -> bool:

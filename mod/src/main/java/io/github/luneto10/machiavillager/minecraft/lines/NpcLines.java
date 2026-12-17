@@ -10,6 +10,7 @@ import io.github.luneto10.machiavillager.domain.lines.LineBank;
 import io.github.luneto10.machiavillager.domain.lines.LineKey;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.lines.LineRules;
+import io.github.luneto10.machiavillager.domain.lines.LineSituation;
 import io.github.luneto10.machiavillager.domain.lines.LineSource;
 import io.github.luneto10.machiavillager.domain.lines.PendingSpeech;
 import io.github.luneto10.machiavillager.domain.story.Phase;
@@ -55,9 +56,12 @@ public final class NpcLines {
     /**
      * A line for the moment, or empty when he stays silent. The global cap is checked first, so a refused speech
      * never uses up a line. A cached or fallback line counts as an unprompted speech. A forced line (dev) skips the
-     * cap and is not counted, so a dev test never delays the real dice. Mutter passes AffinityBand.NONE.
+     * cap and is not counted, so a dev test never delays the real dice. Kinds without a band pass AffinityBand.NONE,
+     * and kinds without a situation pass LineSituation.NONE. A situation whose pool has no line yet speaks the plain
+     * pool of the same moment for this speech, while the situation's own batch is still asked for.
      */
-    public Optional<String> take(LineKind kind, Phase phase, Mood mood, AffinityBand band, boolean forced) {
+    public Optional<String> take(
+            LineKind kind, Phase phase, Mood mood, AffinityBand band, LineSituation situation, boolean forced) {
         long now = server.getTickCount();
         // Sampled before the cap check, so the outage clock sees every moment he could have spoken.
         boolean up = backendUp.getAsBoolean();
@@ -66,12 +70,19 @@ public final class NpcLines {
             return Optional.empty();
         }
 
-        LineKey key = new LineKey(kind, phase, mood, band);
-        LineSource.Next next = source.next(key, up, fallbackAllowed, now, ThreadLocalRandom.current());
+        LineKey key = new LineKey(kind, phase, mood, band, situation);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        LineSource.Next next = source.next(key, up, fallbackAllowed, now, random);
         if (next.askBackend()) {
             requestBatch(key);
         }
-        if (next.template().isEmpty()) {
+
+        Optional<String> template = next.template();
+        if (template.isEmpty() && situation != LineSituation.NONE) {
+            // The situation's pool is still filling: he says a plain line of this moment rather than stay silent.
+            template = source.bank().pick(new LineKey(kind, phase, mood, band, LineSituation.NONE), random);
+        }
+        if (template.isEmpty()) {
             return Optional.empty();
         }
 
@@ -79,7 +90,7 @@ public final class NpcLines {
         if (!forced) {
             cap.markUsed(now);
         }
-        return next.template();
+        return template;
     }
 
     /**
@@ -87,7 +98,7 @@ public final class NpcLines {
      * skips the speech cap and is not counted, since he did not choose to talk. Empty when the pool is empty.
      */
     public Optional<String> takeScripted(LineKind kind, Phase phase, Mood mood, AffinityBand band) {
-        return take(kind, phase, mood, band, true);
+        return take(kind, phase, mood, band, LineSituation.NONE, true);
     }
 
     /**
@@ -102,7 +113,10 @@ public final class NpcLines {
             return;
         }
         // The batch request was already sent by take(); the waiter is claimed when that batch is delivered.
-        pending.park(new LineKey(kind, phase, mood, band), speak, server.getTickCount() + PENDING_SPEECH_TICKS);
+        pending.park(
+                new LineKey(kind, phase, mood, band, LineSituation.NONE),
+                speak,
+                server.getTickCount() + PENDING_SPEECH_TICKS);
     }
 
     /** Dev: empties every pool, in memory and in the saved story. Returns how many pools had lines. */
@@ -117,13 +131,14 @@ public final class NpcLines {
      * Stores a batch the backend sent for one key. Invalid lines are dropped; a batch with too few valid lines is
      * refused and nothing is stored. Returns whether the batch was stored.
      */
-    public boolean deliver(LineKind kind, Phase phase, Mood mood, AffinityBand band, List<String> lines) {
+    public boolean deliver(
+            LineKind kind, Phase phase, Mood mood, AffinityBand band, LineSituation situation, List<String> lines) {
         List<String> valid = LineRules.validLines(kind, lines);
         if (valid.size() < LineRules.MIN_VALID_LINES) {
             return false;
         }
 
-        LineKey key = new LineKey(kind, phase, mood, band);
+        LineKey key = new LineKey(kind, phase, mood, band, situation);
         source.bank().deliver(key, valid);
         // Saved with the world, so the pools survive a restart without asking again.
         StoryData.get(server).setLinePools(source.bank().snapshot());
@@ -156,7 +171,8 @@ public final class NpcLines {
                 key.kind(),
                 key.phase(),
                 key.mood(),
-                bandOnWire(key));
+                bandOnWire(key),
+                situationOnWire(key));
         if (!sender.test(event)) {
             return;
         }
@@ -167,5 +183,10 @@ public final class NpcLines {
     // The band goes out only for the kinds that carry one; the backend refuses a band on the other kinds.
     private static String bandOnWire(LineKey key) {
         return key.kind().usesBand() ? key.band().wire().orElse(null) : null;
+    }
+
+    // The situation goes out only for the kind that uses one; the plain pool of every other kind sends none.
+    private static String situationOnWire(LineKey key) {
+        return key.kind().usesSituation() ? key.situation().wire().orElse(null) : null;
     }
 }

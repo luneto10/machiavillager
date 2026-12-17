@@ -24,6 +24,7 @@ from machiavillager.domain.protocol.common import (
     NpcBand,
     NpcMood,
     NpcPhase,
+    NpcSituation,
     PlayerName,
     PlayerUuid,
     RelationshipScore,
@@ -260,6 +261,21 @@ class LinesNeededData(ClosedModel):
             'Set by the mod. Omitted for mutter. Example: "despised".'
         ),
     )  # type: ignore[assignment]
+    situation: NpcSituation | None = Field(
+        default=None,
+        description=(
+            "The world around him when he mutters. Only for mutter; omitted when none. "
+            'Example: "rain".'
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _situation_fits_the_kind(self) -> "LinesNeededData":
+        # Imported here: line_kinds imports this package, so a top-level import would be circular.
+        from machiavillager.domain.line_kinds import check_situation
+
+        check_situation(self.kind, self.band, self.situation)
+        return self
 
 
 class LinesNeededEvent(EventEnvelope):

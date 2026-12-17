@@ -17,7 +17,7 @@ from machiavillager.domain.npc_state import (
     register_words,
 )
 from machiavillager.domain.protocol import LineKind
-from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
+from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase, NpcSituation
 
 # The rules and the persona carry the whole request, so the user message only asks for it.
 BATCH_USER_MESSAGE: Final = "Write the lines."
@@ -25,6 +25,28 @@ BATCH_ANSWER: Final = "Answer by calling deliver_lines once with the lines array
 BAND_ANSWER: Final = (
     "Answer by calling deliver_band_lines once with the despised, distrusted, neutral, liked and "
     "adored arrays, and nothing else."
+)
+
+# What he mutters about in each situation. The despised player is never named or addressed.
+SITUATION_RULES: Final[dict[NpcSituation, str]] = {
+    "rain": (
+        "It is raining right now. Every line is him muttering about the rain, the wet, the mud "
+        "or the weather, as a petty tyrant would. Never address anyone."
+    ),
+    "night": (
+        "It is night. Every line is him muttering about the dark, the night, mobs or sleep, as a "
+        "petty tyrant would. Never address anyone."
+    ),
+    "despised_near": (
+        "A player he despises is standing close and may overhear. Every line is him muttering "
+        "about that person without naming them and without addressing them: no 'you', no "
+        "{player}. Contempt, schemes, jokes about them."
+    ),
+}
+
+# A plain mutter stays off the weather and the people near him: those lines have their own pools.
+PLAIN_MUTTER_RULE: Final = (
+    "Do not mention the weather, rain, the night or any person standing near him."
 )
 
 # What each kind of line is for, and the placeholders it must carry. Braces stay literal text here.
@@ -177,6 +199,17 @@ def _secrecy_rule(kind: LineKind, band: NpcBand | None) -> str:
     return f"{SECRECY_RULES[band]} This secrecy rule wins over the kind rule above.\n"
 
 
+def _situation_rule(kind: LineKind, situation: NpcSituation | None) -> str:
+    """The situation line for a mutter, or the rule that keeps the world out of a plain one."""
+
+    # Only mutter has a situation; every other kind gets no line here.
+    if not KIND_SPECS[kind].uses_situation:
+        return ""
+    if situation is None:
+        return f"{PLAIN_MUTTER_RULE}\n"
+    return f"{SITUATION_RULES[situation]}\n"
+
+
 def _band_rule(band: NpcBand) -> str:
     """The feeling line for one band, with the same words the chat prompt uses."""
 
@@ -243,6 +276,7 @@ def build_batch_prompt(
     profanity: ProfanityLevel,
     count: int,
     band: NpcBand | None = None,
+    situation: NpcSituation | None = None,
 ) -> list[PromptMessage]:
     """Batch rules, the phase's persona and the profanity rule as system text, then the request."""
 
@@ -254,6 +288,7 @@ def build_batch_prompt(
         f"{_common_rules(kind, mood)}"
         f"{feeling}"
         f"{secrecy}"
+        f"{_situation_rule(kind, situation)}"
         f"{_closing_rules(kind, BATCH_ANSWER)}"
     )
     return _messages(rules, persona, phase, profanity)

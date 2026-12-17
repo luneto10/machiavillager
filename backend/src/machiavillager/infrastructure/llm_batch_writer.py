@@ -16,7 +16,7 @@ from machiavillager.application.line_batch_prompt import (
 from machiavillager.application.prompt_builder import ProfanityLevel
 from machiavillager.domain.npc_state import BAND_NAMES
 from machiavillager.domain.protocol import LineKind
-from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
+from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase, NpcSituation
 from machiavillager.domain.text_clean import speakable
 from machiavillager.infrastructure.llm_chain import ChainWriter, Pair
 from machiavillager.infrastructure.persona import read_persona
@@ -134,11 +134,16 @@ class LlmBatchWriter(ChainWriter[BatchOutput]):
         )
 
     async def write_batch(
-        self, kind: LineKind, phase: NpcPhase, mood: NpcMood, band: NpcBand | None = None
+        self,
+        kind: LineKind,
+        phase: NpcPhase,
+        mood: NpcMood,
+        band: NpcBand | None = None,
+        situation: NpcSituation | None = None,
     ) -> list[str]:
         """Return the raw lines of one batch. [] when every model fails or none has a key."""
 
-        return await self._guarded(self._answer(kind, phase, mood, band), fallback=[])
+        return await self._guarded(self._answer(kind, phase, mood, band, situation), fallback=[])
 
     async def write_band_batch(
         self, kind: LineKind, phase: NpcPhase, mood: NpcMood
@@ -148,7 +153,12 @@ class LlmBatchWriter(ChainWriter[BatchOutput]):
         return await self._guarded(self._answer_bands(kind, phase, mood), fallback=_empty_bands())
 
     async def _answer(
-        self, kind: LineKind, phase: NpcPhase, mood: NpcMood, band: NpcBand | None
+        self,
+        kind: LineKind,
+        phase: NpcPhase,
+        mood: NpcMood,
+        band: NpcBand | None,
+        situation: NpcSituation | None,
     ) -> list[str]:
         """Try the batch models in order and return the first batch that answers."""
 
@@ -165,6 +175,7 @@ class LlmBatchWriter(ChainWriter[BatchOutput]):
             profanity=self._profanity,
             count=self._batch_size,
             band=band,
+            situation=situation,
         )
 
         answer = await self._ask(messages)

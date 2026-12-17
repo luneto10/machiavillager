@@ -4,7 +4,8 @@ package io.github.luneto10.machiavillager.domain.lines;
  * The kinds of spoken line. Bark and hint are an idle bark and a hint about a village, said to one player, so they
  * are banded like the rest. Mutter is him talking to himself, so it has no band. Hurt and teleport are his reactions
  * to a player; the meeting kinds are said in a summoned meeting, and MEETING_RUDE is the parting line when the player
- * walks away from it. See {@link #usesBand()}.
+ * walks away from it. Mutter is also the one kind keyed by a world situation. See {@link #usesBand()} and
+ * {@link #usesSituation()}.
  */
 public enum LineKind {
     BARK,
@@ -25,6 +26,14 @@ public enum LineKind {
         return switch (this) {
             case MUTTER -> false;
             default -> true;
+        };
+    }
+
+    /** True only for mutter: the one kind whose pools are keyed by a world situation, such as night or rain. */
+    public boolean usesSituation() {
+        return switch (this) {
+            case MUTTER -> true;
+            default -> false;
         };
     }
 }

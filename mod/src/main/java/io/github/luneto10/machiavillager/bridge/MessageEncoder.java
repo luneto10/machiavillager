@@ -54,6 +54,7 @@ final class MessageEncoder {
     private static final String MOOD = "mood";
     private static final String SCHEME = "scheme";
     private static final String BAND = "band";
+    private static final String SITUATION = "situation";
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final Type STRING_LIST = new TypeToken<List<String>>() {}.getType();
@@ -136,6 +137,7 @@ final class MessageEncoder {
         args.addProperty(MOOD, Wire.name(deliver.mood()));
         // The band goes out only for the kinds that carry one; a null band is left out, never written.
         addIfPresent(args, BAND, deliver.band());
+        addIfPresent(args, SITUATION, deliver.situation());
         args.add(LINES, stringList(deliver.lines()));
         return actionEnvelope("deliver_lines", deliver.requestId(), args, deliver.timeoutMs());
     }
@@ -191,6 +193,7 @@ final class MessageEncoder {
         data.addProperty(MOOD, Wire.name(event.mood()));
         // Same rule as the action: the band key is written only when there is one.
         addIfPresent(data, BAND, event.band());
+        addIfPresent(data, SITUATION, event.situation());
         return eventEnvelope("lines_needed", event.eventId(), event.occurredAt(), data);
     }
 

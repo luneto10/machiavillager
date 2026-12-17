@@ -41,13 +41,18 @@ class FakeBatchWriter:
         self._answers = list(answers or [])
         self._band_answers = list(band_answers or [])
         self._gate = gate
-        self.calls: list[tuple[str, str, str, str | None]] = []
+        self.calls: list[tuple[str, str, str, str | None, str | None]] = []
         self.band_calls: list[tuple[str, str, str]] = []
 
     async def write_batch(
-        self, kind: str, phase: str, mood: str, band: str | None = None
+        self,
+        kind: str,
+        phase: str,
+        mood: str,
+        band: str | None = None,
+        situation: str | None = None,
     ) -> list[str]:
-        self.calls.append((kind, phase, mood, band))
+        self.calls.append((kind, phase, mood, band, situation))
         if self._gate is not None:
             await self._gate.wait()
         if not self._answers:
@@ -87,11 +92,15 @@ def _event(
     mood: str = "bored",
     event_id: str = "evt_test00000001",
     band: str | None = None,
+    situation: str | None = None,
 ) -> LinesNeededEvent:
     fields = {"kind": kind, "phase": phase, "mood": mood}
     # Only a banded kind sends its band; an absent band is left out, never sent as null.
     if band is not None:
         fields["band"] = band
+    # Only mutter sends a situation; an absent one is left out the same way.
+    if situation is not None:
+        fields["situation"] = situation
     return LinesNeededEvent(
         v=PROTOCOL_VERSION,
         type="event",
@@ -311,7 +320,7 @@ def test_sends_one_action_with_the_key_and_the_lines():
 
     _run(_handler(writer, bridge, FakeClock()), _event())
 
-    assert writer.calls == [("hint", "seeds", "bored", None)]
+    assert writer.calls == [("hint", "seeds", "bored", None, None)]
     assert len(bridge.actions) == 1
     action = bridge.actions[0]
     assert action.action == "deliver_lines"
@@ -623,10 +632,36 @@ def test_a_mutter_event_still_makes_one_single_key_call():
 
     _run(_handler(writer, bridge, FakeClock()), _event(kind="mutter"))
 
-    assert writer.calls == [("mutter", "seeds", "bored", None)]
+    assert writer.calls == [("mutter", "seeds", "bored", None, None)]
     assert writer.band_calls == []
     assert len(bridge.actions) == 1
     assert bridge.actions[0].args.band is None
+
+
+def test_a_mutter_in_a_situation_is_its_own_pool_and_delivers_with_it():
+    writer = FakeBatchWriter([PLAIN_LINES, PLAIN_LINES])
+    bridge = FakeBridge()
+    handler = _handler(writer, bridge, FakeClock())
+
+    _run(handler, _event(kind="mutter"))
+    _run(handler, _event(kind="mutter", situation="rain"))
+
+    # The plain pool and the rain pool are two separate calls, each with its own key.
+    assert writer.calls == [
+        ("mutter", "seeds", "bored", None, None),
+        ("mutter", "seeds", "bored", None, "rain"),
+    ]
+    assert [action.args.situation for action in bridge.actions] == [None, "rain"]
+
+
+def test_the_same_situation_waits_the_refresh_time_like_any_other_pool():
+    writer = FakeBatchWriter([PLAIN_LINES, PLAIN_LINES])
+    handler = _handler(writer, FakeBridge(), FakeClock())
+
+    _run(handler, _event(kind="mutter", situation="night"))
+    _run(handler, _event(kind="mutter", situation="night"))
+
+    assert len(writer.calls) == 1
 
 
 def test_no_mod_connected_is_logged_and_counts_as_an_empty_attempt(caplog):

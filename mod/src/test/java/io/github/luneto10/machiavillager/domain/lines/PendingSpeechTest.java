@@ -10,8 +10,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class PendingSpeechTest {
-    private static final LineKey KEY = new LineKey(LineKind.HURT, Phase.SEEDS, Mood.CALM, AffinityBand.NEUTRAL);
-    private static final LineKey OTHER_KEY = new LineKey(LineKind.HURT, Phase.SEEDS, Mood.CALM, AffinityBand.DESPISED);
+    private static final LineKey KEY = new LineKey(LineKind.HURT, Phase.SEEDS, Mood.CALM, AffinityBand.NEUTRAL, LineSituation.NONE);
+    private static final LineKey OTHER_KEY = new LineKey(LineKind.HURT, Phase.SEEDS, Mood.CALM, AffinityBand.DESPISED, LineSituation.NONE);
     private static final long EXPIRES_AT = 100L;
 
     @Test

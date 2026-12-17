@@ -18,7 +18,7 @@ public final class SavedLinePools {
         Objects.requireNonNull(saved, "saved");
 
         Map<LineKey, List<String>> pools = new HashMap<>();
-        saved.forEach((id, lines) -> LineKey.fromId(id).filter(SavedLinePools::bandMatchesKind).ifPresent(key -> {
+        saved.forEach((id, lines) -> LineKey.fromId(id).filter(SavedLinePools::partsMatchKind).ifPresent(key -> {
             // Checked here too: a line that was too long or used a foreign placeholder must never reach the bank.
             List<String> valid = LineRules.validLines(key.kind(), lines);
             if (!valid.isEmpty()) {
@@ -29,8 +29,10 @@ public final class SavedLinePools {
     }
 
     // Old worlds saved bark and hint with no band; those pools can never be asked for again, so they are dropped.
-    private static boolean bandMatchesKind(LineKey key) {
+    // A situation is kept only on the kinds that use one.
+    private static boolean partsMatchKind(LineKey key) {
         boolean hasBand = key.band() != AffinityBand.NONE;
-        return key.kind().usesBand() == hasBand;
+        boolean situationAllowed = key.situation() == LineSituation.NONE || key.kind().usesSituation();
+        return key.kind().usesBand() == hasBand && situationAllowed;
     }
 }

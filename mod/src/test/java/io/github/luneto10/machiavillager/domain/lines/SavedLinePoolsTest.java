@@ -10,7 +10,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class SavedLinePoolsTest {
-    private static final LineKey BARK = new LineKey(LineKind.BARK, Phase.SEEDS, Mood.CALM, AffinityBand.NEUTRAL);
+    private static final LineKey BARK = new LineKey(LineKind.BARK, Phase.SEEDS, Mood.CALM, AffinityBand.NEUTRAL, LineSituation.NONE);
 
     @Test
     void validPool_loadsAsSaved() {
@@ -30,7 +30,7 @@ class SavedLinePoolsTest {
         assertEquals(List.of("Fine line."), pools.get(BARK));
         assertEquals(1, pools.size());
         assertFalse(pools.containsKey(
-                new LineKey(LineKind.BARK, Phase.SEEDS, Mood.IRRITATED, AffinityBand.NEUTRAL)));
+                new LineKey(LineKind.BARK, Phase.SEEDS, Mood.IRRITATED, AffinityBand.NEUTRAL, LineSituation.NONE)));
     }
 
     @Test
@@ -51,7 +51,7 @@ class SavedLinePoolsTest {
 
         assertEquals(List.of("Hi, {player}."), pools.get(BARK));
         assertEquals(List.of("Good stone under this hill."),
-                pools.get(new LineKey(LineKind.MUTTER, Phase.SEEDS, Mood.CALM, AffinityBand.NONE)));
+                pools.get(new LineKey(LineKind.MUTTER, Phase.SEEDS, Mood.CALM, AffinityBand.NONE, LineSituation.NONE)));
     }
 
     @Test
@@ -60,6 +60,23 @@ class SavedLinePoolsTest {
                 "mutter:seeds:calm:neutral", List.of("Good stone under this hill.")));
 
         assertEquals(Map.of(), pools);
+    }
+
+    @Test
+    void situationPool_isDroppedForAKindThatDoesNotUseOne() {
+        Map<LineKey, List<String>> pools = SavedLinePools.parse(Map.of(
+                "hurt:seeds:calm:rain", List.of("Ow, the rain.")));
+
+        assertEquals(Map.of(), pools);
+    }
+
+    @Test
+    void mutterSituationPool_isKept() {
+        Map<LineKey, List<String>> pools = SavedLinePools.parse(Map.of(
+                "mutter:seeds:calm:rain", List.of("Wet boots again.")));
+
+        assertEquals(List.of("Wet boots again."),
+                pools.get(new LineKey(LineKind.MUTTER, Phase.SEEDS, Mood.CALM, AffinityBand.NONE, LineSituation.RAIN)));
     }
 
     @Test
