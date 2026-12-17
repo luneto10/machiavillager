@@ -16,7 +16,13 @@ from machiavillager.application.handle_player_chat import (
     conversation_key,
     reply_action,
 )
-from machiavillager.application.ports import BridgeUnavailable, Feeling, Reply, WorldLook
+from machiavillager.application.ports import (
+    BridgeUnavailable,
+    Feeling,
+    GameActions,
+    Reply,
+    WorldLook,
+)
 from machiavillager.application.prompt_builder import (
     TOOLS_LINE,
     UNKNOWN_WORLD_LINE,
@@ -32,8 +38,11 @@ from machiavillager.domain.protocol import (
     NpcSnapshot,
     PlayerChatData,
     PlayerChatEvent,
+    PlaySoundAction,
     QueryAction,
+    Rejected,
     SpeakAction,
+    StopFollowingAction,
     Succeeded,
     SuggestRelationshipAction,
 )
@@ -56,9 +65,9 @@ class FakeWriter:
         model: str | None = None,
         latency_ms: int | None = None,
         feeling: Feeling | None = None,
-        come: bool = False,
+        act: tuple[str, str | None] | None = None,
     ):
-        self._come = come
+        self._act = act
         self._lines = list(lines)
         self._gate = gate
         self._model = model
@@ -66,20 +75,32 @@ class FakeWriter:
         self._feeling = feeling
         self.calls: list[tuple[list[PromptMessage], bool]] = []
         self.looks: list[WorldLook | None] = []
+        self.actions_seen: list[GameActions | None] = []
+        # What each action the model called came back as, in call order.
+        self.results: list[str] = []
 
     async def write_reply(
-        self, messages: list[PromptMessage], *, irritated: bool, look: WorldLook | None = None
+        self,
+        messages: list[PromptMessage],
+        *,
+        irritated: bool,
+        look: WorldLook | None = None,
+        actions: GameActions | None = None,
     ) -> Reply:
         self.calls.append((messages, irritated))
         self.looks.append(look)
+        self.actions_seen.append(actions)
         if self._gate is not None:
             await self._gate.wait()
+        # The model calls its one action tool, and the result is what it reads back.
+        if self._act is not None and actions is not None:
+            kind, sound = self._act
+            self.results.append(await actions.run(kind, sound))
         return Reply(
             lines=list(self._lines),
             model=self._model,
             latency_ms=self._latency_ms,
             feeling=self._feeling,
-            come=self._come,
         )
 
 
@@ -560,7 +581,7 @@ def test_held_lines_join_the_thread_even_when_the_reply_fails():
     gate = asyncio.Event()
 
     class ExplodingWriter(FakeWriter):
-        async def write_reply(self, messages, *, irritated, look=None):
+        async def write_reply(self, messages, *, irritated, look=None, actions=None):
             await gate.wait()
             raise RuntimeError("provider down")
 
@@ -803,40 +824,100 @@ def test_a_threat_with_no_model_feeling_sends_minus_four():
     assert suggestion.args.reason == "rude words"
 
 
-def test_come_is_sent_before_the_speak_when_he_comes():
-    bridge = FakeBridge(_succeeded())
-    event = _chat_event(text="vem aqui", addressed="private", npc=_npc("calm", "comes"))
+def _rejected(reason: str) -> Rejected:
+    return Rejected(
+        v=PROTOCOL_VERSION,
+        type="action_status",
+        request_id=REQUEST_ID,
+        status="rejected",
+        reason=reason,
+    )
 
-    _run(_handler(FakeWriter(("Já vou.",), come=True), bridge), event)
+
+def test_follow_me_sends_come_to_and_the_model_reads_done():
+    bridge = FakeBridge(_succeeded())
+    writer = FakeWriter(("Já vou.",), act=("follow", None))
+
+    _run(_handler(writer, bridge), _chat_event(text="vem aqui", npc=_npc("calm", "comes")))
 
     assert [type(a) for a in bridge.actions] == [ComeToAction, SpeakAction]
     assert str(bridge.actions[0].args.player) == PLAYER_UUID
+    assert writer.results == ["done"]
 
 
-@pytest.mark.parametrize("answer", ["refuses", "other_dimension", "just_came"])
-def test_come_is_never_sent_when_the_mod_said_no_even_if_the_model_agreed(answer):
+def test_a_refused_follow_reads_as_refused_in_plain_words():
+    writer = FakeWriter(act=("follow", None))
+
+    _run(
+        _handler(writer, FakeBridge(_rejected("refused"))),
+        _chat_event(text="vem aqui", npc=_npc("calm", "comes")),
+    )
+
+    assert writer.results == ["refused: he is not in the mood"]
+
+
+def test_a_bridge_that_is_down_reads_as_not_possible_right_now():
+    writer = FakeWriter(act=("follow", None))
+
+    _run(
+        _handler(writer, FakeBridge(error=BridgeUnavailable("no mod"))),
+        _chat_event(text="vem aqui", npc=_npc("calm", "comes")),
+    )
+
+    assert writer.results == ["not possible right now"]
+
+
+def test_stop_following_is_sent_as_stop_following():
     bridge = FakeBridge(_succeeded())
-    event = _chat_event(addressed="private", npc=_npc("calm", answer))
+    writer = FakeWriter(act=("stop_following", None))
 
-    _run(_handler(FakeWriter(come=True), bridge), event)
+    _run(_handler(writer, bridge), _chat_event(text="para de me seguir"))
+
+    assert [type(a) for a in bridge.actions] == [StopFollowingAction, SpeakAction]
+    assert writer.results == ["done"]
+
+
+def test_play_sound_sends_the_named_sound():
+    bridge = FakeBridge(_succeeded())
+    writer = FakeWriter(act=("play_sound", "bell"))
+
+    _run(_handler(writer, bridge), _chat_event(text="toca o sino"))
+
+    play = bridge.actions[0]
+    assert isinstance(play, PlaySoundAction)
+    assert play.args.sound == "bell"
+    assert writer.results == ["done"]
+
+
+def test_plain_chat_offers_no_action_tools():
+    writer = FakeWriter()
+
+    _run(_handler(writer, FakeBridge(_succeeded())), _chat_event(text="oi, tudo bem?"))
+
+    assert writer.actions_seen == [None]
+
+
+def test_follow_is_not_offered_when_the_mod_said_he_refuses():
+    writer = FakeWriter(act=("follow", None))
+    bridge = FakeBridge(_succeeded())
+
+    _run(_handler(writer, bridge), _chat_event(text="vem aqui", npc=_npc("calm", "refuses")))
+
+    assert writer.results == []
+    assert [type(a) for a in bridge.actions] == [SpeakAction]
+
+
+def test_follow_is_not_offered_without_game_state():
+    writer = FakeWriter(act=("follow", None))
+    bridge = FakeBridge(_succeeded())
+
+    _run(_handler(writer, bridge), _chat_event(text="vem aqui", npc=None))
 
     assert [type(a) for a in bridge.actions] == [SpeakAction]
 
 
-def test_come_is_not_sent_when_the_model_did_not_agree():
-    bridge = FakeBridge(_succeeded())
-
-    _run(_handler(FakeWriter(), bridge), _chat_event(npc=_npc("calm", "comes")))
-
-    assert [type(a) for a in bridge.actions] == [SpeakAction]
-
-
-def test_come_without_game_state_is_not_sent():
-    bridge = FakeBridge(_succeeded())
-
-    _run(_handler(FakeWriter(come=True), bridge), _chat_event(npc=None))
-
-    assert [type(a) for a in bridge.actions] == [SpeakAction]
+def test_the_old_come_flag_is_gone_from_the_reply():
+    assert "come" not in Reply.__dataclass_fields__
 
 
 def test_each_coordinate_placeholder_is_filled_with_his_real_number():

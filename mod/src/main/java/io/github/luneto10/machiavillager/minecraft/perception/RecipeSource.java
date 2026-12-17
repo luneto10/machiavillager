@@ -13,17 +13,20 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 
 /**
- * The real crafting recipes for one item, read from the server's recipe manager. Only crafting recipes are answered:
- * the station comes from each recipe's display. Server thread only.
+ * The real recipes for one item, read from the server's recipe manager: crafting, and the cooking recipes of the
+ * furnace, blast furnace, smoker and campfire. The station comes from each recipe's display. Server thread only.
  */
 final class RecipeSource implements FactSource {
     // Item ids are lowercase with digits and underscores; anything else cannot name an item.
@@ -48,8 +51,11 @@ final class RecipeSource implements FactSource {
         }
         List<RecipeText.Option> options = new ArrayList<>();
         for (RecipeHolder<?> holder : scene.level().getServer().getRecipeManager().getRecipes()) {
-            if (holder.value() instanceof CraftingRecipe crafting) {
+            Recipe<?> recipe = holder.value();
+            if (recipe instanceof CraftingRecipe crafting) {
                 optionFor(crafting, target.get()).ifPresent(options::add);
+            } else if (recipe instanceof AbstractCookingRecipe cooking) {
+                cookingOptionFor(cooking, target.get()).ifPresent(options::add);
             }
         }
         return List.of(RecipeText.describe(arg, options));
@@ -66,6 +72,20 @@ final class RecipeSource implements FactSource {
                 String station = stationOf(shape.get().station());
                 List<String> ingredients = ingredientNames(recipe.placementInfo().ingredients());
                 return Optional.of(new RecipeText.Option(station, ingredients));
+            }
+        }
+        return Optional.empty();
+    }
+
+    // The option of a cooking recipe whose display makes the target: one ingredient, cooked at the display's station.
+    private static Optional<RecipeText.Option> cookingOptionFor(AbstractCookingRecipe recipe, Item target) {
+        for (RecipeDisplay display : recipe.display()) {
+            if (display instanceof FurnaceRecipeDisplay furnace
+                    && itemOf(furnace.result()).filter(item -> item == target).isPresent()) {
+                Optional<String> ingredient = slotName(furnace.ingredient());
+                if (ingredient.isPresent()) {
+                    return Optional.of(new RecipeText.Option(stationOf(furnace.craftingStation()), List.of(ingredient.get())));
+                }
             }
         }
         return Optional.empty();
@@ -107,7 +127,12 @@ final class RecipeSource implements FactSource {
     }
 
     private static Optional<String> ingredientName(Ingredient ingredient) {
-        return switch (ingredient.display()) {
+        return slotName(ingredient.display());
+    }
+
+    // What one slot shows: a tag by its id, a single item by its path, nothing for an empty slot.
+    private static Optional<String> slotName(SlotDisplay slot) {
+        return switch (slot) {
             case SlotDisplay.TagSlotDisplay(HolderSet<Item> items) -> setName(items);
             case SlotDisplay.ItemSlotDisplay single -> Optional.of(pathOf(single.item().value()));
             case SlotDisplay.ItemStackSlotDisplay stack -> Optional.of(pathOf(stack.stack().item().value()));

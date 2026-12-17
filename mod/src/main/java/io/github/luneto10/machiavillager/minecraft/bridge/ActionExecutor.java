@@ -6,13 +6,17 @@ import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.ComeAnswer;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
+import io.github.luneto10.machiavillager.domain.behavior.StopAnswer;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
+import io.github.luneto10.machiavillager.domain.bridge.NpcSound;
+import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.domain.bridge.Reason;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
+import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
@@ -36,10 +40,13 @@ import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 
 /**
  * Carries out bridge actions on the server thread: speak, suggest a relationship change, deliver lines, deliver a
- * meeting talk or reply, and come to a player. Each request is checked in order and answered through the bridge.
+ * meeting talk or reply, come to a player, stop following, and play a sound. Each request is checked in order and answered through the bridge.
  * Speech is paced one tick at a time by the {@link SpeechRunner}. Every method runs on the server thread.
  */
 public final class ActionExecutor {
@@ -60,6 +67,8 @@ public final class ActionExecutor {
     private final PerPlayerCooldown comeCooldown = new PerPlayerCooldown(COME_COOLDOWN_TICKS);
     // One query per 20 ticks: the scans behind a query are bounded, but a burst of them would still add up.
     private final Cooldown queryCooldown = new Cooldown(QueryRules.RATE_LIMIT_TICKS);
+    // One sound per ten seconds for the whole server, not per player: the sound is heard by everyone near him.
+    private final Cooldown soundCooldown = new Cooldown(NpcSound.COOLDOWN_TICKS);
     private final WorldPerception perception = new WorldPerception();
 
     /** Creates the executor for one server session. The wait is the minimum gap between unprompted speeches. */
@@ -195,6 +204,71 @@ public final class ActionExecutor {
         // Instant like a suggestion: he is set on his way, and the walk or teleport is the brain's job.
         npc.get().comeTo(player);
         status.succeededAtOnce(id);
+    }
+
+    /**
+     * A player asked him to stop following. Only the player he follows can end the follow; it is instant, and he makes
+     * his normal choice on the next tick. Server thread only.
+     */
+    public void stopFollowing(StopFollowingAction action) {
+        String id = action.requestId();
+        Optional<MachiavillagerEntity> npc = MachiavillagerLookup.find(server);
+        if (npc.isEmpty()) {
+            status.rejected(id, Reason.NPC_UNAVAILABLE);
+            return;
+        }
+        if (server.getPlayerList().getPlayer(action.player()) == null) {
+            status.rejected(id, Reason.PLAYER_OFFLINE);
+            return;
+        }
+        StopAnswer answer = StopAnswer.decide(npc.get().followedPlayer(), action.player());
+        if (answer != StopAnswer.STOPS) {
+            status.rejected(id, answer == StopAnswer.NOT_FOLLOWING ? Reason.NOT_FOLLOWING : Reason.REFUSED);
+            return;
+        }
+
+        npc.get().stopFollowing();
+        status.succeededAtOnce(id);
+    }
+
+    /**
+     * The backend asks him to play one sound at his position. The name is checked first, then the one cooldown for
+     * every sound; the cooldown starts only when the sound really plays. Server thread only.
+     */
+    public void playSound(PlaySoundAction action) {
+        String id = action.requestId();
+        Optional<MachiavillagerEntity> npc = MachiavillagerLookup.find(server);
+        if (npc.isEmpty()) {
+            status.rejected(id, Reason.NPC_UNAVAILABLE);
+            return;
+        }
+        Optional<NpcSound> sound = NpcSound.fromWire(action.sound());
+        if (sound.isEmpty()) {
+            status.rejected(id, Reason.INVALID_SOUND);
+            return;
+        }
+        if (!soundCooldown.tryUse(server.getTickCount())) {
+            status.rejected(id, Reason.RATE_LIMITED);
+            return;
+        }
+
+        // A null source means every player near him hears it, not just one.
+        MachiavillagerEntity body = npc.get();
+        body.level().playSound(null, body.getX(), body.getY(), body.getZ(), soundEvent(sound.get()),
+                SoundSource.NEUTRAL, 1.0F, 1.0F);
+        Machiavillager.LOGGER.info("play_sound {}", Wire.name(sound.get()));
+        status.succeededAtOnce(id);
+    }
+
+    // The vanilla sound for each allowed name. A switch, so a new NpcSound fails to compile until it has one.
+    private static SoundEvent soundEvent(NpcSound sound) {
+        return switch (sound) {
+            case VILLAGER_YES -> SoundEvents.VILLAGER_YES;
+            case VILLAGER_NO -> SoundEvents.VILLAGER_NO;
+            case VILLAGER_CELEBRATE -> SoundEvents.VILLAGER_CELEBRATE;
+            case BELL -> SoundEvents.BELL_RESONATE;
+            case THUNDER -> SoundEvents.LIGHTNING_BOLT_THUNDER;
+        };
     }
 
     /**

@@ -6,6 +6,7 @@ package io.github.luneto10.machiavillager.domain.bridge;
  */
 public sealed interface BridgeMessage
         permits Hello, Welcome, SpeakAction, SuggestRelationshipAction, DeliverLinesAction, DeliverMeetingAction,
-                DeliverMeetingReplyAction, ComeToAction, QueryAction, ActionStatus,
+                DeliverMeetingReplyAction, ComeToAction, StopFollowingAction, PlaySoundAction, QueryAction,
+                ActionStatus,
                 PlayerChatEvent, DevModelEvent, LinesNeededEvent, MeetingNeededEvent, MeetingReplyEvent, BridgeError {
 }

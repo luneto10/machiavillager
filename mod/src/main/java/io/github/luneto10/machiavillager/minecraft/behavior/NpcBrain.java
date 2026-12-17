@@ -55,9 +55,13 @@ public final class NpcBrain {
             MIN_DECISION_TICKS, MAX_DECISION_TICKS, ThreadLocalRandom.current());
     private final StoryClock storyClock = new StoryClock();
     private Mood mood = Mood.CALM;
+    // How long a stop request keeps him from choosing to follow again: 2 minutes.
+    private static final long FOLLOW_PAUSE_TICKS = 2_400;
     private final PerPlayerCooldown catchUpCooldown = new PerPlayerCooldown(CATCH_UP_COOLDOWN_TICKS);
     // Rate limits hits, so punching him cannot farm independence.
     private final HitReaction hitReaction = new HitReaction();
+    // After a player tells him to stop following, no new follow is chosen before this game time (ticks).
+    private long followPausedUntil;
     private final BrainDebugOverlay overlay = new BrainDebugOverlay();
     private final VillageFinder villages = new VillageFinder();
     // True while a bridge speech is running; the brain then makes no new decision, so no bark talks over it.
@@ -169,6 +173,11 @@ public final class NpcBrain {
 
     private void decide(PathfinderMob npc, ServerLevel level) {
         current = chooser.choose(snapshot(npc, level), ThreadLocalRandom.current());
+
+        // He was told to stop: a follow is not chosen again until the pause ends, so the stop does not look ignored.
+        if (current instanceof NpcAction.Follow && level.getGameTime() < followPausedUntil) {
+            current = new NpcAction.Wander();
+        }
         Machiavillager.LOGGER.info("Machiavillager decided: {}", describe(current, level));
         act(npc, level, false);
     }
@@ -215,6 +224,7 @@ public final class NpcBrain {
      */
     public void comeTo(PathfinderMob npc, ServerLevel level, ServerPlayer player) {
         current = new NpcAction.Follow(player.getUUID());
+        followPausedUntil = 0;
         decisionTimer.restart();
         Machiavillager.LOGGER.info("Machiavillager comes to {}", player.getPlainTextName());
 
@@ -222,6 +232,18 @@ public final class NpcBrain {
         if (tryStartCatchUp(player, npc)) {
             SafeTeleport.tryTeleportNear(npc, player);
         }
+    }
+
+    /** The player he follows, or empty when his current decision is not a follow. Server thread only. */
+    public Optional<UUID> followedPlayer() {
+        return current instanceof NpcAction.Follow follow ? Optional.of(follow.target()) : Optional.empty();
+    }
+
+    /** Ends the follow: his decision goes back to the normal choice, which wanders until the next decision. */
+    public void stopFollowing(ServerLevel level) {
+        current = new NpcAction.Wander();
+        followPausedUntil = level.getGameTime() + FOLLOW_PAUSE_TICKS;
+        Machiavillager.LOGGER.info("Machiavillager stops following on request");
     }
 
     /** His current temperament. Server thread only. */

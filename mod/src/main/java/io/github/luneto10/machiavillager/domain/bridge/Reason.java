@@ -32,7 +32,11 @@ public enum Reason {
     /** No Machiavillager is loaded to answer a query from. */
     NO_NPC,
     /** A query failed inside the mod; the items that did answer are not sent. */
-    QUERY_FAILED;
+    QUERY_FAILED,
+    /** A stop-following request for an NPC who is not following anybody. */
+    NOT_FOLLOWING,
+    /** A sound name the mod does not know. */
+    INVALID_SOUND;
 
     /** The spelling the backend sees. */
     public String wire() {

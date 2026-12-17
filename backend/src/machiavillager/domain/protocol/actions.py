@@ -1,5 +1,5 @@
-"""Actions the backend asks the mod to run: speak, suggest_relationship, deliver_lines and
-come_to. The meeting actions are in meeting.py.
+"""Actions the backend asks the mod to run: speak, suggest_relationship, deliver_lines,
+come_to, stop_following and play_sound. The meeting actions are in meeting.py.
 
 New actions go in this file, then add them to BackendAction below and to the Message union in
 __init__.py.
@@ -31,6 +31,7 @@ from machiavillager.domain.protocol.common import (
     PlayerUuid,
     QueryArg,
     QueryKind,
+    SoundName,
     SpeakLine,
     TimeoutMs,
     timeout_ms_field,
@@ -275,6 +276,56 @@ class ComeToAction(ActionEnvelope):
     timeout_ms: TimeoutMs = timeout_ms_field(5000)
 
 
+class StopFollowingArgs(ClosedModel):
+    """Arguments for stop_following: the player he was following."""
+
+    player: PlayerUuid = Field(
+        description=(
+            "The player he is following, in canonical 8-4-4-4-12 form. Set by the backend from the "
+            'player_chat event it answers. Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".'
+        )
+    )
+
+
+class StopFollowingAction(ActionEnvelope):
+    """Backend asks him to stop following a player. The mod refuses if he is not following them."""
+
+    action: Literal["stop_following"] = Field(
+        description=(
+            'Name of the allowlisted action. "stop_following" ends his follow of the player and he '
+            "stays where he is. Refused when he is not following that player."
+        )
+    )
+    args: StopFollowingArgs = Field(
+        description="Arguments for stop_following. See StopFollowingArgs."
+    )
+    timeout_ms: TimeoutMs = timeout_ms_field(5000)
+
+
+class PlaySoundArgs(ClosedModel):
+    """Arguments for play_sound: one sound from the allowlist."""
+
+    sound: SoundName = Field(
+        description=(
+            "The sound to play: villager_yes, villager_no, villager_celebrate, bell or thunder. "
+            'Any other name is refused. Example: "bell".'
+        )
+    )
+
+
+class PlaySoundAction(ActionEnvelope):
+    """Backend asks the mod to play one sound from the allowlist, near him."""
+
+    action: Literal["play_sound"] = Field(
+        description=(
+            'Name of the allowlisted action. "play_sound" plays one named sound near him. The mod '
+            "refuses a sound outside its list."
+        )
+    )
+    args: PlaySoundArgs = Field(description="Arguments for play_sound. See PlaySoundArgs.")
+    timeout_ms: TimeoutMs = timeout_ms_field(5000)
+
+
 class QueryItem(ClosedModel):
     """One thing to look at in the world."""
 
@@ -329,6 +380,8 @@ BackendAction = Annotated[
     | DeliverMeetingAction
     | DeliverMeetingReplyAction
     | ComeToAction
+    | StopFollowingAction
+    | PlaySoundAction
     | QueryAction,
     Field(discriminator="action"),
 ]

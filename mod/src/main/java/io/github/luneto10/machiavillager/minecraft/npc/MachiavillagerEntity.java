@@ -7,6 +7,7 @@ import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 import io.github.luneto10.machiavillager.minecraft.behavior.NpcBrain;
 import net.minecraft.core.BlockPos;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.InteractionHand;
@@ -124,6 +125,16 @@ public class MachiavillagerEntity extends PathfinderMob {
         if (level() instanceof ServerLevel serverLevel) {
             brain.comeTo(this, serverLevel, player);
         }
+    }
+
+    /** The player he follows, or empty when he follows nobody. Server thread only. */
+    public Optional<UUID> followedPlayer() {
+        return brain.followedPlayer();
+    }
+
+    /** Ends the follow the come action started. The caller already checked who may stop him. Server thread only. */
+    public void stopFollowing() {
+        brain.stopFollowing((ServerLevel) level());
     }
 
     /** His current mood, read for the bridge's player_chat snapshot. Server thread only. */

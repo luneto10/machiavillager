@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from machiavillager.application.prompt_builder import PromptMessage
+from machiavillager.domain.action_gate import ActionKind
 from machiavillager.domain.perception import Need
 from machiavillager.domain.protocol import BackendAction, LineKind, TerminalStatus
 from machiavillager.domain.protocol.common import (
@@ -26,6 +27,17 @@ class GameBridge(Protocol):
 
     async def request(self, action: BackendAction) -> TerminalStatus:
         """Return the terminal status. Raises BridgeUnavailable when no mod is connected."""
+
+
+@dataclass(frozen=True)
+class GameActions:
+    """The action tools for one reply: the kinds the model may call, and how to run one."""
+
+    # Only these kinds become tools; a kind not offered is never sent to the mod.
+    offered: tuple[ActionKind, ...]
+    # Runs one action for the player who spoke. The str is the sound name for play_sound, else None.
+    # Never raises: the result is a short sentence the model reads, saying what really happened.
+    run: Callable[[ActionKind, str | None], Awaitable[str]]
 
 
 @dataclass(frozen=True)
@@ -58,8 +70,6 @@ class Reply:
     latency_ms: int | None = None
     # Set only when the writer found a real reason to feel differently about the player.
     feeling: Feeling | None = None
-    # True when the player asked him to come and he agreed; the mod's rule still decides.
-    come: bool = False
     # "en" or "pt", as the model named the player's language; None for a canned line.
     language: str | None = None
 
@@ -68,12 +78,17 @@ class LineWriter(Protocol):
     """Turns a built prompt into the lines he speaks."""
 
     async def write_reply(
-        self, messages: list[PromptMessage], *, irritated: bool, look: WorldLook | None = None
+        self,
+        messages: list[PromptMessage],
+        *,
+        irritated: bool,
+        look: WorldLook | None = None,
+        actions: GameActions | None = None,
     ) -> Reply:
         """Return the reply: 0-8 lines that fit speak, where an empty list means he chose silence.
 
-        With a look, the model may call the look tools before it speaks. Never raises for provider
-        problems.
+        With a look or actions, the model may call those tools before it speaks. Never raises for
+        provider problems.
         """
 
 
