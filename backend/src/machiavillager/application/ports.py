@@ -122,6 +122,15 @@ class MeetingReplyWriter(Protocol):
 class BatchWriter(Protocol):
     """Writes one batch of lines for one key: the kind, the phase, the mood and the band."""
 
+    async def write_band_batch(
+        self, kind: LineKind, phase: NpcPhase, mood: NpcMood
+    ) -> dict[NpcBand, list[str]]:
+        """Return the raw candidate lines of every affinity band in one call.
+
+        A band with no lines maps to []; a total failure returns all five as []. Never raises for
+        provider problems.
+        """
+
     async def write_batch(
         self, kind: LineKind, phase: NpcPhase, mood: NpcMood, band: NpcBand | None = None
     ) -> list[str]:

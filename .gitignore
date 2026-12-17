@@ -29,3 +29,6 @@ mod/remappedSrc/
 
 # Log4j output when running tests from mod/
 mod/logs/
+
+# Audio from the TTS probe script
+backend/*.wav

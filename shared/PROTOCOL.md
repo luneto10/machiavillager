@@ -991,7 +991,7 @@ Must be one of:
 | **Type**     | `enum (of string)` |
 | **Required** | No                 |
 
-**Description:** How he feels about the player, as an affinity band, for the kinds that carry one. Set from the lines_needed event. Omitted for bark, hint and mutter. Example: "despised".
+**Description:** How he feels about the player, as an affinity band, for the kinds that carry one. Set from the lines_needed event. Omitted for mutter. Example: "despised".
 
 Must be one of:
 * "despised"
@@ -3032,7 +3032,7 @@ Must be one of:
 | **Type**     | `enum (of string)` |
 | **Required** | No                 |
 
-**Description:** How he feels about the player, as an affinity band, for the kinds that carry one. Set by the mod. Omitted for bark, hint and mutter. Example: "despised".
+**Description:** How he feels about the player, as an affinity band, for the kinds that carry one. Set by the mod. Omitted for mutter. Example: "despised".
 
 Must be one of:
 * "despised"

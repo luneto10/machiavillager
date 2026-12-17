@@ -45,10 +45,10 @@ class LineKeyTest {
     }
 
     @Test
-    void oldThreePartIds_stillLoad_withNoBand() {
+    void threePartIds_stillParse_withNoBand() {
         assertEquals(
-                Optional.of(new LineKey(LineKind.HINT, Phase.SEEDS, Mood.BORED, AffinityBand.NONE)),
-                LineKey.fromId("hint:seeds:bored"));
+                Optional.of(new LineKey(LineKind.MUTTER, Phase.SEEDS, Mood.BORED, AffinityBand.NONE)),
+                LineKey.fromId("mutter:seeds:bored"));
     }
 
     @Test

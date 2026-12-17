@@ -24,6 +24,7 @@ def test_a_writer_with_no_models_returns_nothing_without_an_error(caplog):
         language="en",
         profanity="mild",
         batch_size=15,
+        band_batch_size=8,
         read_persona=lambda: "Persona.",
     )
 

@@ -10,17 +10,29 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.application.prompt_parts import SECRECY_RULES, WORLD_RULE
 from machiavillager.domain.line_kinds import KIND_SPECS, KindSpec
-from machiavillager.domain.npc_state import affinity_words, band_sample_value, register_words
+from machiavillager.domain.npc_state import (
+    BAND_NAMES,
+    affinity_words,
+    band_sample_value,
+    register_words,
+)
 from machiavillager.domain.protocol import LineKind
 from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase
 
 # The rules and the persona carry the whole request, so the user message only asks for it.
 BATCH_USER_MESSAGE: Final = "Write the lines."
+BATCH_ANSWER: Final = "Answer by calling deliver_lines once with the lines array, and nothing else."
+BAND_ANSWER: Final = (
+    "Answer by calling deliver_band_lines once with the despised, distrusted, neutral, liked and "
+    "adored arrays, and nothing else."
+)
 
 # What each kind of line is for, and the placeholders it must carry. Braces stay literal text here.
 KIND_RULES: Final[dict[LineKind, str]] = {
     "bark": (
-        "Kind bark: a quick call to one nearby player. Put {player} in at most one line in three "
+        "Kind bark: a quick call to one nearby player. He speaks first, on his own: the player "
+        "has said nothing, so never answer, praise or mock an idea, plan or joke of theirs. "
+        "Put {player} in at most one line in three "
         "and leave the name out of the rest, as a friend does; never {x} or {z}. "
         "e.g. 'Careful with that lava.' or 'Hey {player}, careful with that lava.' "
         "Translate the idea into the target language; never copy the example. "
@@ -173,6 +185,54 @@ def _band_rule(band: NpcBand) -> str:
     return f"How he feels about this player: {affinity_words(value)}. {register_words(value)}"
 
 
+def _spontaneous_band_rule(band: NpcBand) -> str:
+    """The feeling line for a bucket: the words only, with no register."""
+
+    # The register tells him how to answer insults, and a spontaneous line has none to answer.
+    return f"How he feels about this player: {affinity_words(band_sample_value(band))}."
+
+
+def _common_rules(kind: LineKind, mood: NpcMood) -> str:
+    """The rules every batch shares: spoken style, the mood tone, the kind and the braces."""
+
+    # Written as plain text: the model needs exact placeholders, so no format string is used.
+    # The brace rule is the one the contract enforces, so the model sees it before it writes.
+    return (
+        "Each line is at most 120 characters. Spoken words only: no stage directions, no emoji, "
+        "no written laughter.\n"
+        "Write normal sentences with capital letters and punctuation; the lines are read aloud.\n"
+        "Never open with a friendly interjection such as 'Poxa', 'Nossa', 'Puxa', 'Ah' or "
+        "'Oh', or its English equivalent; he is a villain, not a cheerful assistant.\n"
+        "Never use em dashes or en dashes; use commas or periods.\n"
+        "Vary the jokes and openings; no two lines start alike or share a joke or anecdote.\n"
+        "At most one line of the whole batch may mention missing pumpkin pie, in passing.\n"
+        f"{MOOD_RULES[mood]}\n"
+        "The mood sets only the tone. The kind rule below always wins.\n"
+        f"{KIND_RULES[kind]}\n"
+        f"{_brace_rule(KIND_SPECS[kind])}\n"
+    )
+
+
+def _closing_rules(kind: LineKind, answer: str) -> str:
+    """The rules that end a batch: meeting clarity, the world rule, then the answer format."""
+
+    clarity = MEETING_CLARITY if KIND_SPECS[kind].meeting else ""
+    return f"{clarity}{WORLD_RULE}{answer}"
+
+
+def _messages(
+    rules: str, persona: str, phase: NpcPhase, profanity: ProfanityLevel
+) -> list[PromptMessage]:
+    """The system messages in chat order (rules, persona, profanity), then the fixed request."""
+
+    return [
+        PromptMessage("system", rules),
+        PromptMessage("system", persona_for_phase(persona, phase)),
+        PromptMessage("system", PROFANITY_RULES[profanity]),
+        PromptMessage("user", BATCH_USER_MESSAGE),
+    ]
+
+
 def build_batch_prompt(
     persona: str,
     kind: LineKind,
@@ -188,34 +248,43 @@ def build_batch_prompt(
 
     feeling = f"{_band_rule(band)}\n" if band is not None else ""
     secrecy = _secrecy_rule(kind, band)
-    clarity = MEETING_CLARITY if KIND_SPECS[kind].meeting else ""
-
-    # Written as plain text: the model needs exact placeholders, so no format string is used.
-    # The brace rule is the one the contract enforces, so the model sees it before it writes.
     rules = (
         f"Write {count} different lines he says out loud, on his own, in the language with tag "
         f"{language}.\n"
-        "Each line is at most 120 characters. Spoken words only: no stage directions, no emoji, "
-        "no written laughter.\n"
-        "Write normal sentences with capital letters and punctuation; the lines are read aloud.\n"
-        "Never use em dashes or en dashes; use commas or periods.\n"
-        "Vary the jokes and openings; no two lines start alike or share a joke or anecdote.\n"
-        "At most one line of the whole batch may mention missing pumpkin pie, in passing.\n"
-        f"{MOOD_RULES[mood]}\n"
-        "The mood sets only the tone. The kind rule below always wins.\n"
-        f"{KIND_RULES[kind]}\n"
-        f"{_brace_rule(KIND_SPECS[kind])}\n"
+        f"{_common_rules(kind, mood)}"
         f"{feeling}"
         f"{secrecy}"
-        f"{clarity}"
-        f"{WORLD_RULE}"
-        "Answer by calling deliver_lines once with the lines array, and nothing else."
+        f"{_closing_rules(kind, BATCH_ANSWER)}"
     )
+    return _messages(rules, persona, phase, profanity)
 
-    # Same order as the chat prompt: rules first, then persona, then profanity.
-    return [
-        PromptMessage("system", rules),
-        PromptMessage("system", persona_for_phase(persona, phase)),
-        PromptMessage("system", PROFANITY_RULES[profanity]),
-        PromptMessage("user", BATCH_USER_MESSAGE),
-    ]
+
+def build_band_batch_prompt(
+    persona: str,
+    kind: LineKind,
+    phase: NpcPhase,
+    mood: NpcMood,
+    *,
+    language: str,
+    profanity: ProfanityLevel,
+    count_per_band: int,
+) -> list[PromptMessage]:
+    """One batch with a bucket of lines for each of the five affinity bands, then the request."""
+
+    # One bucket per band, each with its own feeling line and, for a plan kind, its secrecy line.
+    buckets = "".join(
+        f"Bucket {band}. {_spontaneous_band_rule(band)}\n{_secrecy_rule(kind, band)}"
+        for band in BAND_NAMES
+    )
+    rules = (
+        f"Write exactly {count_per_band} different lines he says out loud, on his own, for EACH of "
+        f"the five buckets below, in the language with tag {language}.\n"
+        f"{_common_rules(kind, mood)}"
+        "The five buckets are how he feels about this player. They must clearly differ in tone "
+        "and warmth: cold and curt when he despises the player, devoted and warm when he adores "
+        "them.\n"
+        "No line may repeat across buckets.\n"
+        f"{buckets}"
+        f"{_closing_rules(kind, BAND_ANSWER)}"
+    )
+    return _messages(rules, persona, phase, profanity)

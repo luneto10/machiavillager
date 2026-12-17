@@ -103,6 +103,8 @@ AFFINITY_BANDS: Final[tuple[AffinityBand, ...]] = (
         secrecy="Secrecy: he may share his plans openly, as he would with family.",
     ),
 )
+# The band names in order, for code that files one thing per band (a pool, a bucket of lines).
+BAND_NAMES: Final[tuple[NpcBand, ...]] = tuple(band.name for band in AFFINITY_BANDS)
 INDEPENDENCE_BANDS: Final[tuple[tuple[int, str], ...]] = (
     (24, "you still feel like their loyal partner"),
     (49, "you are getting restless"),

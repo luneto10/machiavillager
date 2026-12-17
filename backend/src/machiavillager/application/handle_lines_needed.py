@@ -4,6 +4,7 @@ import logging
 import re
 import time
 from collections.abc import Callable
+from contextlib import ExitStack
 from dataclasses import dataclass
 from typing import Final, NamedTuple
 
@@ -13,6 +14,7 @@ from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
 from machiavillager.application.delivery import send_logged
 from machiavillager.application.ports import BatchWriter, GameBridge
 from machiavillager.domain.line_kinds import KIND_SPECS
+from machiavillager.domain.npc_state import BAND_NAMES
 from machiavillager.domain.protocol import (
     MAX_BATCH_LINES,
     MAX_TIMEOUT_MS,
@@ -177,6 +179,11 @@ class HandleLinesNeeded:
             logger.info("lines_needed skipped: %s", reason)
             return
 
+        # A banded key writes the five bands in one call, so it takes its own path.
+        if key.band is not None:
+            await self._deliver_banded(key, now)
+            return
+
         # Held while the writer runs, so a second event for this key is skipped while it works.
         produced = False
         try:
@@ -204,6 +211,11 @@ class HandleLinesNeeded:
         """Write one batch and send it. True when the mod was sent lines."""
 
         raw = await self._writer.write_batch(key.kind, key.phase, key.mood, key.band)
+        return await self._send_checked(key, raw)
+
+    async def _send_checked(self, key: LineKey, raw: list[str]) -> bool:
+        """Check the raw lines of one key and send them. True when the mod stored them."""
+
         lines = self._checked_lines(key, raw)
 
         # A thin batch counts as an empty attempt, so the short retry wait applies.
@@ -228,6 +240,26 @@ class HandleLinesNeeded:
         # Only the request id and the status are logged, never the lines.
         logger.info("lines %s finished: %s", action.request_id, status.status)
         return True
+
+    async def _deliver_banded(self, key: LineKey, now: float) -> None:
+        """Write the five bands in one call, then send each band that has enough lines."""
+
+        keys = {band: key._replace(band=band) for band in BAND_NAMES}
+        produced: dict[NpcBand, bool] = dict.fromkeys(BAND_NAMES, False)
+        try:
+            # Every band is held, so an event for any band of this kind, phase and mood is skipped.
+            with ExitStack() as holds:
+                for band in BAND_NAMES:
+                    holds.enter_context(self._in_flight.hold(keys[band]))
+                raw = await self._writer.write_band_batch(key.kind, key.phase, key.mood)
+
+                # One band's thin or failed batch does not stop the other bands.
+                for band in BAND_NAMES:
+                    produced[band] = await self._send_checked(keys[band], raw.get(band, []))
+        finally:
+            # The attempt is recorded for all five keys, so each band keeps its own wait.
+            for band in BAND_NAMES:
+                self._last_attempt[keys[band]] = _Attempt(at=now, produced=produced[band])
 
     def _checked_lines(self, key: LineKey, raw: list[str]) -> list[str]:
         """Keep the lines the contract and their kind accept, at most the batch limit."""

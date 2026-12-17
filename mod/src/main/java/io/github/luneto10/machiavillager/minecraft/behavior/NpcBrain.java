@@ -300,7 +300,8 @@ public final class NpcBrain {
         if (listener == null) {
             return;
         }
-        scriptedLine(level, LineKind.BARK, AffinityBand.NONE, forced).ifPresent(template ->
+        AffinityBand band = bandOf(level, listenerId);
+        scriptedLine(level, LineKind.BARK, band, forced).ifPresent(template ->
                 NpcSpeech.say(npc, LineRules.fill(template, listener.getPlainTextName(), 0, 0)));
     }
 
@@ -323,7 +324,7 @@ public final class NpcBrain {
         rememberPlanTarget(level, village.get());
 
         // Taken only once a village is known, so a line is never used up on a hint that cannot name one.
-        scriptedLine(level, LineKind.HINT, AffinityBand.NONE, forced).ifPresent(template -> {
+        scriptedLine(level, LineKind.HINT, bandOf(level, listenerId), forced).ifPresent(template -> {
             BlockPos at = village.get();
             NpcSpeech.say(npc, LineRules.fill(template, listener.getPlainTextName(), at.getX(), at.getZ()));
         });
@@ -349,6 +350,11 @@ public final class NpcBrain {
 
     private static StoryData story(ServerLevel level) {
         return StoryData.get(level.getServer());
+    }
+
+    // The band of the player who will hear the line, so a bark or hint suits how he feels about them.
+    private static AffinityBand bandOf(ServerLevel level, UUID listenerId) {
+        return AffinityBand.of(story(level).relationships().affinityOf(listenerId));
     }
 
     private static Phase currentPhase(ServerLevel level) {

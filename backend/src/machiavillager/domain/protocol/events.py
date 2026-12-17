@@ -257,7 +257,7 @@ class LinesNeededData(ClosedModel):
         default=None,
         description=(
             "How he feels about the player, as an affinity band, for the kinds that carry one. "
-            'Set by the mod. Omitted for bark, hint and mutter. Example: "despised".'
+            'Set by the mod. Omitted for mutter. Example: "despised".'
         ),
     )  # type: ignore[assignment]
 

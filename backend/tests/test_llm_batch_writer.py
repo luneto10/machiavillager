@@ -5,6 +5,7 @@ from fakes import function_model, plain_text_model, rate_limited_model
 from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
+from machiavillager.domain.npc_state import BAND_NAMES
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
 from machiavillager.infrastructure.llm_chain import Pair
 from machiavillager.infrastructure.settings import Settings
@@ -35,12 +36,26 @@ def _writer(*pairs: Pair) -> LlmBatchWriter:
         language="en",
         profanity="mild",
         batch_size=15,
+        band_batch_size=8,
         read_persona=lambda: PERSONA,
     )
 
 
 def _write(writer: LlmBatchWriter) -> list[str]:
     return asyncio.run(writer.write_batch("bark", "partner", "calm"))
+
+
+def _band_response(args: dict[str, list[str]]) -> ModelResponse:
+    """A model reply that calls the deliver_band_lines tool with these five buckets."""
+
+    return ModelResponse(
+        parts=[ToolCallPart(tool_name="deliver_band_lines", args=args)],
+        model_name="fake-ok",
+    )
+
+
+def _write_bands(writer: LlmBatchWriter) -> dict[str, list[str]]:
+    return asyncio.run(writer.write_band_batch("hurt", "seeds", "calm"))
 
 
 def test_a_good_answer_returns_its_lines():
@@ -98,6 +113,29 @@ def test_every_model_failing_returns_nothing_and_logs_once(caplog):
 
     assert lines == []
     assert caplog.text.count("LLM batch: every model failed") == 1
+
+
+def test_one_band_call_returns_the_lines_of_all_five_bands():
+    band_args = {band: [f"{band.capitalize()} says hello there."] for band in BAND_NAMES}
+    writer = _writer(
+        ("groq:fake-ok", function_model(_band_response(band_args))),
+    )
+
+    assert _write_bands(writer) == band_args
+
+
+def test_a_malformed_band_answer_falls_back_to_five_empty_buckets():
+    writer = _writer(("groq:fake-text", plain_text_model()))
+
+    assert _write_bands(writer) == {band: [] for band in BAND_NAMES}
+
+
+def test_a_band_answer_missing_a_bucket_falls_back_to_five_empty_buckets():
+    # Each bucket is required, so a reply without one is refused and nothing is delivered.
+    partial = {band: ["Hello there."] for band in BAND_NAMES if band != "adored"}
+    writer = _writer(("groq:fake-ok", function_model(_band_response(partial))))
+
+    assert _write_bands(writer) == {band: [] for band in BAND_NAMES}
 
 
 def test_pair_without_a_key_is_skipped_by_from_settings(caplog):

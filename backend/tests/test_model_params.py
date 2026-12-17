@@ -112,6 +112,7 @@ def _batch_writer(pairs: list[Pair]) -> LlmBatchWriter:
         language="en",
         profanity="mild",
         batch_size=15,
+        band_batch_size=8,
         read_persona=lambda: "Persona.",
     )
 

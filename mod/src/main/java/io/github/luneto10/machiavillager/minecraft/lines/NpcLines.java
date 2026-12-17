@@ -55,7 +55,7 @@ public final class NpcLines {
     /**
      * A line for the moment, or empty when he stays silent. The global cap is checked first, so a refused speech
      * never uses up a line. A cached or fallback line counts as an unprompted speech. A forced line (dev) skips the
-     * cap and is not counted, so a dev test never delays the real dice. Bark, hint and mutter pass AffinityBand.NONE.
+     * cap and is not counted, so a dev test never delays the real dice. Mutter passes AffinityBand.NONE.
      */
     public Optional<String> take(LineKind kind, Phase phase, Mood mood, AffinityBand band, boolean forced) {
         long now = server.getTickCount();
