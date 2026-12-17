@@ -8,12 +8,13 @@ from typing import ClassVar, Final
 
 from pydantic import BaseModel
 from pydantic_ai import Agent, ToolOutput
-from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior
+from pydantic_ai.exceptions import ModelAPIError, UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.openai import OpenAIProvider
-from pydantic_ai.usage import RunUsage
+from pydantic_ai.toolsets import AbstractToolset
+from pydantic_ai.usage import RunUsage, UsageLimits
 
 from machiavillager.application.prompt_builder import PromptMessage
 from machiavillager.infrastructure.model_params import settings_for_label
@@ -27,6 +28,8 @@ logger = logging.getLogger(__name__)
 
 # One output retry per model: a bad answer costs one more try, then the next model takes over.
 MODEL_RETRIES: Final = 1
+# Look tools: two fact lookups per reply at most; a third call ends that model's turn.
+TOOL_CALLS_LIMIT: Final = 2
 
 # A model in a chain, with the provider:model label the mod shows for it.
 Pair = tuple[str, Model]
@@ -75,11 +78,15 @@ async def run_chain[Out: BaseModel](
     max_tokens: int,
     log_name: str,
     history: list[ModelMessage] | None = None,
+    toolsets: list[AbstractToolset[None]] | None = None,
 ) -> ChainAnswer[Out]:
     """Ask the models in order and return the first usable answer.
 
     Raises ChainExhaustedError, with one error per model, when none of them answers.
     """
+
+    # The cap only applies when tools are offered; a plain run has no tool calls to count.
+    usage_limits = UsageLimits(tool_calls_limit=TOOL_CALLS_LIMIT) if toolsets else None
 
     # Timed from the first attempt, so the latency is the whole wait the player sat through.
     started = time.perf_counter()
@@ -94,8 +101,10 @@ async def run_chain[Out: BaseModel](
                 model_settings=settings_for_label(
                     label, max_tokens=max_tokens, timeout_seconds=timeout_seconds
                 ),
+                toolsets=toolsets,
+                usage_limits=usage_limits,
             )
-        except (ModelAPIError, UnexpectedModelBehavior) as error:
+        except (ModelAPIError, UnexpectedModelBehavior, UsageLimitExceeded) as error:
             # A bad answer from one model does not end the chain; the next model gets its turn.
             # Azure content filters answer 400 (ModelHTTPError): the next model takes over.
             errors.append(error)

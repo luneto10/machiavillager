@@ -2,7 +2,7 @@
 
 import logging
 import random
-from typing import Final
+from typing import Final, Literal
 
 import pydantic_ai
 from pydantic import BaseModel, Field
@@ -16,7 +16,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.usage import RunUsage
 
-from machiavillager.application.ports import Feeling, Reply
+from machiavillager.application.ports import Feeling, Reply, WorldLook
 from machiavillager.application.prompt_builder import PromptMessage
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.protocol.common import MAX_FEELING_REASON_LENGTH, MAX_MODELS
@@ -31,6 +31,7 @@ from machiavillager.infrastructure.llm_chain import (
     run_chain,
     system_instructions,
 )
+from machiavillager.infrastructure.look_tools import look_toolset
 from machiavillager.infrastructure.settings import Settings, parse_model_pair
 
 logger = logging.getLogger(__name__)
@@ -58,6 +59,15 @@ MAX_FEELING_DELTA: Final = 5
 
 class SpeakOutput(BaseModel):
     # No docstring on purpose: PydanticAI appends it to the tool description the model sees.
+
+    # Language first of all: naming it before writing makes the model commit to it, which a rule
+    # in the prompt did not (English lines came back in Portuguese). Voice reads it later.
+    language: Literal["en", "pt"] = Field(
+        description=(
+            "The language of the player's last line: en for English, pt for Portuguese. Every "
+            "line you write is in this language, whatever language the earlier lines used."
+        ),
+    )
 
     # Feeling first: the model judges the player's last line before it writes the reply.
     # Two flat fields, not one nested object: NVIDIA rejects the $defs a nested model adds, and
@@ -188,26 +198,32 @@ class LlmLineWriter:
         self._irritated_routes = _build_routes([override, *self._irritated_pairs])
         logger.info("LLM model override set to %s", pair)
 
-    async def write_reply(self, messages: list[PromptMessage], *, irritated: bool) -> Reply:
+    async def write_reply(
+        self, messages: list[PromptMessage], *, irritated: bool, look: WorldLook | None = None
+    ) -> Reply:
         """Return the fitted lines with model and latency. No lines means he chose silence.
 
         Failures speak a canned line, which has no model.
         """
 
         try:
-            return await self._answer(messages, irritated=irritated)
+            return await self._answer(messages, irritated=irritated, look=look)
         except Exception as error:
             # Only type names are logged: the error text can hold player words or provider details.
             logger.warning("LLM reply failed, speaking a canned line: %s", describe_error(error))
             return Reply(lines=[random.choice(CANNED_LINES)])
 
-    async def _answer(self, messages: list[PromptMessage], *, irritated: bool) -> Reply:
+    async def _answer(
+        self, messages: list[PromptMessage], *, irritated: bool, look: WorldLook | None
+    ) -> Reply:
         """Try the chosen chain's models in order and return the first usable answer."""
 
         routes = self._irritated_routes if irritated else self._calm_routes
         if not routes:
             raise NoUsableModelError()
 
+        # Tools are offered only when the gate opened for this line; a plain reply runs without.
+        toolsets = [look_toolset(look)] if look is not None else None
         instructions, history, prompt = _split_messages(messages)
         answer = await run_chain(
             routes,
@@ -217,7 +233,10 @@ class LlmLineWriter:
             timeout_seconds=self._timeout_seconds,
             max_tokens=self._max_tokens,
             log_name="LLM",
+            toolsets=toolsets,
         )
+        if look is not None:
+            self._log_tools(look, answer.usage.tool_calls)
 
         # Emoji are read aloud as nonsense, so they go first; then the lines are fitted.
         output = answer.output
@@ -232,7 +251,13 @@ class LlmLineWriter:
             latency_ms=round(answer.elapsed_ms),
             feeling=_to_feeling(output.feeling_delta, output.feeling_reason),
             come=output.come,
+            language=output.language,
         )
+
+    def _log_tools(self, look: WorldLook, called: int) -> None:
+        """Log which look tools were offered and how many calls were made. Never logs the facts."""
+
+        logger.info("LLM look tools offered %s, called %d", ",".join(look.offered), called)
 
     def _log_answer(self, outcome: str, label: str, usage: RunUsage, elapsed_ms: float) -> None:
         """Log which model answered and what it cost. Never logs the text."""

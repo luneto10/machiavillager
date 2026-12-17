@@ -12,6 +12,7 @@ from machiavillager.application.prompt_builder import (
     ConversationLine,
     build_prompt,
     persona_for_phase,
+    quiet_line,
 )
 from machiavillager.domain.npc_state import register_words
 from machiavillager.domain.protocol import NpcSnapshot
@@ -80,6 +81,31 @@ def test_without_npc_the_state_block_says_state_is_unknown():
     state = _state(build_prompt(PERSONA, "Luciano", [], None))
 
     assert state == "Game state unknown right now; stay vague about it."
+
+
+def test_a_fifteen_minute_silence_is_mentioned_before_independence():
+    state = _state(build_prompt(PERSONA, "Luciano", [], NPC, quiet_seconds=15 * 60))
+
+    assert quiet_line(15) in state
+    assert state.index(quiet_line(15)) < state.index("Independence:")
+
+
+def test_a_three_minute_pause_is_not_mentioned():
+    state = _state(build_prompt(PERSONA, "Luciano", [], NPC, quiet_seconds=3 * 60))
+
+    assert "since this player last spoke" not in state
+
+
+def test_no_gap_yet_is_not_mentioned():
+    state = _state(build_prompt(PERSONA, "Luciano", [], NPC, quiet_seconds=None))
+
+    assert "since this player last spoke" not in state
+
+
+def test_without_game_state_a_long_silence_is_not_mentioned():
+    state = _state(build_prompt(PERSONA, "Luciano", [], None, quiet_seconds=15 * 60))
+
+    assert "since this player last spoke" not in state
 
 
 def test_player_text_cannot_close_its_own_tag():

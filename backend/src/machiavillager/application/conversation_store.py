@@ -28,8 +28,20 @@ class ConversationStore:
         self._max_conversations = max_conversations
         self._lines: dict[str, list[ConversationLine]] = {}
         self._last_at: dict[str, float] = {}
+        # Kept apart from _last_at so the gap survives expiry: a long silence is what it measures.
+        self._last_player_at: dict[str, float] = {}
+        self._gap: dict[str, float | None] = {}
 
     def add(self, key: str, line: ConversationLine, now: float) -> None:
+        # Read before _expire runs, because the gap is measured against the player's previous line.
+        if not line.from_npc:
+            previous = self._last_player_at.get(key)
+            self._gap[key] = None if previous is None else now - previous
+            # Popped and put back, so the front is the player written to longest ago.
+            self._last_player_at.pop(key, None)
+            self._last_player_at[key] = now
+            self._trim_gaps()
+
         # An old conversation is cleared first, so a late line never joins a finished thread.
         self._expire(key, now)
         # Popped and put back, so the dict stays in write order and its first key is the oldest.
@@ -44,10 +56,25 @@ class ConversationStore:
             oldest = next(iter(self._lines))
             del self._lines[oldest]
             del self._last_at[oldest]
+            self._last_player_at.pop(oldest, None)
+            self._gap.pop(oldest, None)
 
     def recent(self, key: str, now: float) -> list[ConversationLine]:
         self._expire(key, now)
         return list(self._lines.get(key, []))
+
+    def gap_seconds(self, key: str) -> float | None:
+        """Seconds from the player's previous line to their last one; None until they have two."""
+
+        return self._gap.get(key)
+
+    def _trim_gaps(self) -> None:
+        # Capped apart from the lines: a key that expired by silence keeps its gap, so only age
+        # can drop it, or the two dicts would grow with every conversation ever started.
+        while len(self._last_player_at) > self._max_conversations:
+            oldest = next(iter(self._last_player_at))
+            del self._last_player_at[oldest]
+            self._gap.pop(oldest, None)
 
     def _expire(self, key: str, now: float) -> None:
         # Silence is measured from the newest line, so an active thread never expires mid-talk.

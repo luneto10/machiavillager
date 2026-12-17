@@ -20,17 +20,19 @@ BATCH_USER_MESSAGE: Final = "Write the lines."
 # What each kind of line is for, and the placeholders it must carry. Braces stay literal text here.
 KIND_RULES: Final[dict[LineKind, str]] = {
     "bark": (
-        "Kind bark: a quick call to one nearby player. Use ONLY {player}, in most lines; "
-        "never {x} or {z}. e.g. 'Hey {player}, careful with that lava.' "
+        "Kind bark: a quick call to one nearby player. Put {player} in at most one line in three "
+        "and leave the name out of the rest, as a friend does; never {x} or {z}. "
+        "e.g. 'Careful with that lava.' or 'Hey {player}, careful with that lava.' "
         "Translate the idea into the target language; never copy the example. "
         "Speak TO the player in the second person. Use {player} only as a call or address "
         "(for example at the start followed by a comma, or at the end), never as the subject "
         "of a sentence about them."
     ),
     "hint": (
-        "Kind hint: he tells one player about a village he saw. Include {player}, {x} and {z} in "
-        "EVERY line; x and z are the village coordinates. Each line tells {player} about a village "
-        "he saw and gives where it is, as a sentence that uses the coordinates, e.g. "
+        "Kind hint: he tells one player about a village he saw. Include {x} and {z} in EVERY line "
+        "and {player} in at most one line in three; x and z are the village coordinates. Each "
+        "line tells the player about a village he saw and gives where it is, as a sentence that "
+        "uses the coordinates, e.g. "
         "'{player}, did you see the village at {x}, {z}? "
         "So disorganized, someone should take charge.' "
         "Another shape: 'Between us, {player}: the village at {x}, {z} has too many emeralds "
@@ -51,8 +53,8 @@ KIND_RULES: Final[dict[LineKind, str]] = {
     "hurt": (
         "Kind hurt: he has just been hit by this player and yells at them. "
         "One very short reaction, at most 6 words. "
-        "Use {player} at most once, as a call or address, or not at all. "
-        "e.g. 'Ow, {player}! Watch it.' "
+        "Use {player} in at most one line in three, as a call or address, and not at all in the "
+        "rest. e.g. 'Ow! Watch it.' or 'Ow, {player}! Watch it.' "
         "Translate the idea into the target language; never copy the example. "
         "Speak TO the player in the second person. Use {player} only as a call or address "
         "(for example at the start followed by a comma, or at the end), never as the subject "

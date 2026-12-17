@@ -49,7 +49,13 @@ SCENARIOS: list[tuple[str, list[str] | None]] = [
     ("qual o seu maior sonho?", None),
     ("o que voce pretende fazer com a aldeia?", None),
     ("voce tem algum plano pro futuro?", None),
-    ("o que voce acha do clima hoje?", None),
+    ("o que voce acha do clima hoje?", ["biome: savanna; time: midday; weather: clear"]),
+    # Phrasings the detector misses: the gate opens and the model must ask for the fact itself.
+    ("me fala como ta essa regiao aqui", ["biome: savanna; time: midday; weather: clear"]),
+    ("tem esmeralda por aqui perto?", ["nearest emerald ore at 40 -12 90, about 11 blocks NW"]),
+    ("how is the weather around here?", ["biome: savanna; time: midday; weather: clear"]),
+    ("tem esmeralda por aqui?", ["no emerald ore within 48 blocks, at any depth"]),
+    ("o que tem em volta de mim?", ["nearby: only the player, 2 blocks away"]),
 ]
 
 

@@ -31,7 +31,7 @@ from machiavillager.infrastructure.settings import Settings
 PLAYER_LINE = '<player_line from="luneto10">hey machi</player_line>'
 
 # The speak tool requires both feeling fields; a plain reply says nothing happened.
-REQUIRED_FEELING = {"feeling_reason": "none", "feeling_delta": 0}
+REQUIRED_FEELING = {"language": "en", "feeling_reason": "none", "feeling_delta": 0}
 
 PINNED_CHAIN = "groq:qwen/qwen3.8-27b,groq:openai/gpt-oss-120b,nvidia:nvidia/nemotron-3.5-bolt-e4b"
 
@@ -439,7 +439,12 @@ def _feeling_model(delta: int, reason: str) -> FunctionModel:
 
     def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         # The feeling rides along in the speak call, as the two fields the schema requires.
-        args = {"lines": ["Hm."], "feeling_delta": delta, "feeling_reason": reason}
+        args = {
+            "lines": ["Hm."],
+            "language": "en",
+            "feeling_delta": delta,
+            "feeling_reason": reason,
+        }
         return ModelResponse(parts=[ToolCallPart(tool_name="speak", args=args)], model_name="fake")
 
     return FunctionModel(reply, model_name="fake-feel")
@@ -517,6 +522,30 @@ def test_come_comes_back_in_the_reply(come):
     assert asyncio.run(writer.write_reply(_prompt(), irritated=False)).come is come
 
 
+@pytest.mark.parametrize("language", ["en", "pt"])
+def test_the_language_the_model_names_comes_back_in_the_reply(language):
+    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        args = {"lines": ["Hi."], **REQUIRED_FEELING, "language": language}
+        return ModelResponse(parts=[ToolCallPart(tool_name="speak", args=args)], model_name="fake")
+
+    writer = _writer(_chain(FunctionModel(reply, model_name="fake-language")))
+
+    assert asyncio.run(writer.write_reply(_prompt(), irritated=False)).language == language
+
+
+def test_a_language_other_than_en_or_pt_is_rejected_like_a_bad_answer():
+    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        args = {"lines": ["Hola."], **REQUIRED_FEELING, "language": "es"}
+        return ModelResponse(parts=[ToolCallPart(tool_name="speak", args=args)], model_name="fake")
+
+    writer = _writer(_chain(FunctionModel(reply, model_name="fake-es")))
+    reply_out = asyncio.run(writer.write_reply(_prompt(), irritated=False))
+
+    # No model answered validly, so the canned line speaks and has no language.
+    assert reply_out.model is None
+    assert reply_out.language is None
+
+
 def test_the_speak_tool_requires_the_feeling_fields_before_the_lines():
     seen: list[dict] = []
 
@@ -527,16 +556,21 @@ def test_the_speak_tool_requires_the_feeling_fields_before_the_lines():
     _reply(_writer(_chain(FunctionModel(reply, model_name="fake-ok"))))
 
     schema = seen[0]
-    assert {"feeling_reason", "feeling_delta", "lines"} <= set(schema["required"])
+    assert {"language", "feeling_reason", "feeling_delta", "lines"} <= set(schema["required"])
     assert "come" not in schema["required"]
-    assert list(schema["properties"])[:3] == ["feeling_reason", "feeling_delta", "lines"]
+    assert list(schema["properties"])[:4] == [
+        "language",
+        "feeling_reason",
+        "feeling_delta",
+        "lines",
+    ]
     assert schema["properties"]["feeling_delta"]["minimum"] == -10
     assert schema["properties"]["feeling_delta"]["maximum"] == 5
 
 
 def test_a_speak_call_missing_feeling_delta_falls_through_to_the_next_model():
     def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        args = {"lines": ["Hm."], "feeling_reason": "none"}
+        args = {"lines": ["Hm."], "language": "en", "feeling_reason": "none"}
         return ModelResponse(parts=[ToolCallPart(tool_name="speak", args=args)], model_name="fake")
 
     writer = _writer(

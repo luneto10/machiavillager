@@ -79,3 +79,62 @@ def test_every_conversation_is_kept_up_to_the_cap():
     assert all(
         len(store.recent(f"key-{number}", now=0.0)) == 1 for number in range(MAX_CONVERSATIONS)
     )
+
+
+def test_the_first_player_line_has_no_gap():
+    store = ConversationStore()
+    store.add(KEY, _line("hi"), now=0.0)
+
+    assert store.gap_seconds(KEY) is None
+
+
+def test_the_gap_is_the_seconds_between_two_player_lines():
+    store = ConversationStore()
+    store.add(KEY, _line("hi"), now=0.0)
+    store.add(KEY, _line("again"), now=30.0)
+
+    assert store.gap_seconds(KEY) == 30.0
+
+
+def test_his_own_line_between_does_not_reset_the_gap():
+    store = ConversationStore()
+    store.add(KEY, _line("hi"), now=0.0)
+    store.add(KEY, _line("hello", from_npc=True), now=20.0)
+    store.add(KEY, _line("again"), now=50.0)
+
+    assert store.gap_seconds(KEY) == 50.0
+
+
+def test_the_gap_survives_the_conversation_expiring():
+    store = ConversationStore(silence_seconds=SILENCE_SECONDS)
+    store.add(KEY, _line("hi"), now=0.0)
+    store.add(KEY, _line("again"), now=SILENCE_SECONDS * 10)
+
+    # Expiry clears the lines, but the gap is what the silence measured, so it must stay.
+    assert store.recent(KEY, now=SILENCE_SECONDS * 20) == []
+    assert store.gap_seconds(KEY) == SILENCE_SECONDS * 10
+
+
+def test_the_gap_is_dropped_with_the_conversation_it_belongs_to():
+    store = ConversationStore(max_conversations=2)
+    store.add("a", _line("a1"), now=0.0)
+    store.add("b", _line("b1"), now=0.0)
+    store.add("b", _line("b2"), now=5.0)
+    store.add("a", _line("a2"), now=6.0)
+    # "b" was written to longest ago, so it is the one dropped when "c" arrives.
+    store.add("c", _line("c1"), now=7.0)
+
+    assert store.gap_seconds("b") is None
+    assert store.gap_seconds("a") == 6.0
+
+
+def test_gap_memory_is_capped_even_when_conversations_expire_by_silence():
+    store = ConversationStore(silence_seconds=1.0, max_conversations=2)
+
+    # Each key speaks once and then goes quiet long enough to expire, so _lines never fills up.
+    for index in range(5):
+        store.add(f"c{index}", ConversationLine("A", "hi", from_npc=False), now=index * 100.0)
+        store.recent(f"c{index}", now=index * 100.0 + 50.0)
+
+    assert len(store._last_player_at) <= 2
+    assert len(store._gap) <= 2

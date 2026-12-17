@@ -111,21 +111,23 @@ def test_the_mood_is_only_tone_and_comes_before_the_kind_rule(kind):
     assert text.index("The mood sets only the tone") < text.index("Kind " + kind)
 
 
-def test_hint_rules_require_player_and_coordinates_on_every_line():
+def test_hint_rules_require_coordinates_on_every_line_and_the_name_only_sometimes():
     text = _system_text(_build(kind="hint"))
 
     assert "did you see the village at {x}, {z}?" in text
-    assert "{player}, {x} and {z} in EVERY line" in text
+    assert "Include {x} and {z} in EVERY line" in text
+    assert "{player} in at most one line in three" in text
     assert "Between us, {player}: the village at {x}, {z} has too many emeralds" in text
     assert "A line without {x} and {z} is wrong." in text
 
 
-def test_bark_rules_ask_for_the_player_placeholder():
+def test_bark_rules_use_the_player_placeholder_sparingly():
     text = _system_text(_build(kind="bark"))
 
     assert "Kind bark" in text
-    assert "Use ONLY {player}, in most lines; never {x} or {z}" in text
-    assert "e.g. 'Hey {player}, careful with that lava.'" in text
+    assert "Put {player} in at most one line in three" in text
+    assert "never {x} or {z}" in text
+    assert "e.g. 'Careful with that lava.' or 'Hey {player}, careful with that lava.'" in text
 
 
 ADDRESS_RULE = (
