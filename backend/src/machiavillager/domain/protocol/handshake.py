@@ -15,6 +15,8 @@ from machiavillager.domain.protocol.common import (
     WireVersion,
 )
 
+MAX_WORLD_LENGTH = 100
+
 
 class Hello(EnvelopeModel):
     """Sent by the mod after connecting. Carries its mod version and the protocol it speaks."""
@@ -28,6 +30,17 @@ class Hello(EnvelopeModel):
     protocol: WireVersion = Field(
         description="Protocol version the mod speaks. Only 1 is accepted today."
     )
+
+    # Not Optional on purpose: an explicit null must be rejected, and the default None still
+    # applies when the key is absent.
+    world: Annotated[str, StringConstraints(min_length=1, max_length=MAX_WORLD_LENGTH)] = Field(
+        default=None,
+        description=(
+            'The world the mod is in, as "<level name>-<seed>", so the backend keeps one memory '
+            "file per world. Omitted when the mod has no world name. Explicit null is rejected. "
+            'Example: "New World-1234567890".'
+        ),
+    )  # type: ignore[assignment]
 
 
 class Welcome(EnvelopeModel):

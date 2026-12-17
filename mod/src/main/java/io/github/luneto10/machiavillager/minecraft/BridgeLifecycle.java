@@ -20,6 +20,7 @@ import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
+import io.github.luneto10.machiavillager.domain.WorldId;
 import io.github.luneto10.machiavillager.domain.bridge.PrivateChannel;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
@@ -164,7 +165,7 @@ public final class BridgeLifecycle {
             activeSession = Session.bridgeOff(new NpcLines(server, () -> false, event -> false));
             return;
         }
-        BridgeClient started = new BridgeClient(config, modVersion(), server, BridgeLifecycle::onMessage);
+        BridgeClient started = new BridgeClient(config, modVersion(), worldId(server), server, BridgeLifecycle::onMessage);
         // Fresh per start, so a restart shows "no reply yet" again until the next reply.
         ModelLine line = new ModelLine();
         // Built per start too, so a restart starts with no recorded nudges and the same limits.
@@ -335,6 +336,11 @@ public final class BridgeLifecycle {
     private static <T> Optional<T> field(Function<Session, T> read) {
         Session session = activeSession;
         return session == null ? Optional.empty() : Optional.ofNullable(read.apply(session));
+    }
+
+    // Level name and seed: two saves with the same name still differ by seed, and a reset world gets a new seed.
+    private static String worldId(MinecraftServer server) {
+        return WorldId.of(server.getWorldData().getLevelName(), server.overworld().getSeed());
     }
 
     private static String modVersion() {

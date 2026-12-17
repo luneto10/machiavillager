@@ -32,3 +32,6 @@ mod/logs/
 
 # Audio from the TTS probe script
 backend/*.wav
+
+# Per-world chat memory (SQLite files written by the backend)
+backend/data/

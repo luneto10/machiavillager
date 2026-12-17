@@ -151,6 +151,9 @@
 {"name":"Hello.v.drop_required","message":{"type":"hello","mod_version":"0.1.0","protocol":1}}
 {"name":"Hello.v.v_is_2","message":{"v":2,"type":"hello","mod_version":"0.1.0","protocol":1}}
 {"name":"Hello.v.v_is_true","message":{"v":true,"type":"hello","mod_version":"0.1.0","protocol":1}}
+{"name":"Hello.world.null_optional","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":null}}
+{"name":"Hello.world.too_long","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+{"name":"Hello.world.too_short","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":""}}
 {"name":"Interrupted.of.above_maximum","message":{"v":1,"type":"action_status","request_id":"act_01HZX8K2M9","status":"interrupted","spoken":2,"of":9}}
 {"name":"Interrupted.of.below_minimum","message":{"v":1,"type":"action_status","request_id":"act_01HZX8K2M9","status":"interrupted","spoken":2,"of":0}}
 {"name":"Interrupted.of.drop_required","message":{"v":1,"type":"action_status","request_id":"act_01HZX8K2M9","status":"interrupted","spoken":2}}

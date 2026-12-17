@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     # Dev only: he repeats each player chat line back, prefixed "(echo) ". Off by default.
     dev_echo: bool = False
 
+    # Folder for the per-world memory files, one SQLite file per world.
+    data_dir: Path = Path("data")
+
     # SecretStr so a key never shows in reprs, logs or tracebacks. None means unset.
     groq_api_key: SecretStr | None = None
     nvidia_api_key: SecretStr | None = None

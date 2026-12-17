@@ -94,6 +94,10 @@ final class MessageEncoder {
         JsonObject json = envelope("hello");
         json.addProperty("mod_version", hello.modVersion());
         json.addProperty(PROTOCOL, ProtocolRules.PROTOCOL_VERSION);
+        // Left out when unknown, so the backend keeps no per-world memory for this link.
+        if (hello.world() != null) {
+            json.addProperty("world", hello.world());
+        }
         return json;
     }
 

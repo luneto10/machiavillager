@@ -106,6 +106,13 @@ async def handshake(websocket: WebSocket) -> bool:
         await reject_and_close(websocket, "bad_message", "first message must be hello")
         return False
 
+    # Opening the world's memory must never break the handshake: on failure he keeps memory only.
+    try:
+        get_services(websocket).on_world(message.world)
+    except Exception as error:
+        # The type only: the message of a database error could carry chat text.
+        logger.warning("world memory not opened: %s", type(error).__name__)
+
     # Dev info: the model list goes out only when dev endpoints are on and there is one to list.
     welcome_fields: dict[str, Any] = {}
     models = _dev_models(get_services(websocket))

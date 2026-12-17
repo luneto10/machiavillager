@@ -5,6 +5,7 @@
   - [1.2. Property `Machiavillager bridge protocol > oneOf > Hello > type`](#oneOf_i0_type)
   - [1.3. Property `Machiavillager bridge protocol > oneOf > Hello > mod_version`](#oneOf_i0_mod_version)
   - [1.4. Property `Machiavillager bridge protocol > oneOf > Hello > protocol`](#oneOf_i0_protocol)
+  - [1.5. Property `Machiavillager bridge protocol > oneOf > Hello > world`](#oneOf_i0_world)
 - [2. Property `Machiavillager bridge protocol > oneOf > Welcome`](#oneOf_i1)
   - [2.1. Property `Machiavillager bridge protocol > oneOf > Welcome > v`](#oneOf_i1_v)
   - [2.2. Property `Machiavillager bridge protocol > oneOf > Welcome > type`](#oneOf_i1_type)
@@ -278,6 +279,7 @@
 | + [type](#oneOf_i0_type )               | No      | const  | No         | -          | Type              |
 | + [mod_version](#oneOf_i0_mod_version ) | No      | string | No         | -          | Mod Version       |
 | + [protocol](#oneOf_i0_protocol )       | No      | const  | No         | -          | Protocol          |
+| - [world](#oneOf_i0_world )             | No      | string | No         | -          | World             |
 
 ### <a name="oneOf_i0_v"></a>1.1. Property `Machiavillager bridge protocol > oneOf > Hello > v`
 
@@ -333,6 +335,22 @@ Specific value: `"hello"`
 **Description:** Protocol version the mod speaks. Only 1 is accepted today.
 
 Specific value: `1`
+
+### <a name="oneOf_i0_world"></a>1.5. Property `Machiavillager bridge protocol > oneOf > Hello > world`
+
+**Title:** World
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+
+**Description:** The world the mod is in, as "<level name>-<seed>", so the backend keeps one memory file per world. Omitted when the mod has no world name. Explicit null is rejected. Example: "New World-1234567890".
+
+| Restrictions   |     |
+| -------------- | --- |
+| **Min length** | 1   |
+| **Max length** | 100 |
 
 ## <a name="oneOf_i1"></a>2. Property `Machiavillager bridge protocol > oneOf > Welcome`
 

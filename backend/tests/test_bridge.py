@@ -2,6 +2,7 @@ import json
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -180,3 +181,46 @@ def test_token_never_appears_in_logs(caplog: pytest.LogCaptureFixture):
     assert "bridge connection refused: wrong token" in caplog.text
     assert "bridge out welcome" in caplog.text
     assert TOKEN not in caplog.text
+
+
+def _spy_on_world(client: TestClient, error: Exception | None = None) -> list[str | None]:
+    # Replaces only on_world, so the handshake runs as in production and the worlds are recorded.
+    calls: list[str | None] = []
+
+    def on_world(world: str | None) -> None:
+        calls.append(world)
+        if error is not None:
+            raise error
+
+    client.app.state.services = replace(client.app.state.services, on_world=on_world)
+    return calls
+
+
+def test_hello_with_a_world_passes_it_to_on_world():
+    client = _client(TOKEN)
+    calls = _spy_on_world(client)
+
+    with client.websocket_connect("/bridge", headers=AUTH_HEADERS) as ws:
+        ws.send_text(_example("hello_with_world.json"))
+        assert isinstance(parse_message(ws.receive_text()), Welcome)
+
+    assert calls == ["New World-1234567890"]
+
+
+def test_hello_without_a_world_passes_none_to_on_world():
+    client = _client(TOKEN)
+    calls = _spy_on_world(client)
+
+    with _connect_and_handshake(client, AUTH_HEADERS):
+        pass
+
+    assert calls == [None]
+
+
+def test_on_world_that_raises_does_not_break_the_handshake():
+    client = _client(TOKEN)
+    _spy_on_world(client, error=RuntimeError("disk full"))
+
+    # _connect_and_handshake asserts the welcome arrives, so a raising on_world must still get it.
+    with _connect_and_handshake(client, AUTH_HEADERS):
+        pass
