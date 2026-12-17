@@ -8,18 +8,24 @@ _PLACE: Final = re.compile(r"x=(-?\d+) z=(-?\d+)|(?<=at )(-?\d+) (-?\d+) (-?\d+)
 _TOKEN: Final = re.compile(r"\{place\d+\}")
 
 
-def mask_places(facts: list[str]) -> tuple[list[str], dict[str, str]]:
-    """Swap each place in the facts for a token; return the facts and what each token stands for."""
+def mask_places(
+    facts: list[str], places: dict[str, str] | None = None
+) -> tuple[list[str], dict[str, str]]:
+    """Swap each place in the facts for a token; return the facts and what each token stands for.
 
-    places: dict[str, str] = {}
+    A dict passed in keeps growing, so tokens stay unique across several calls in one reply.
+    """
+
+    # The caller's dict is filled in place: the numbering continues from what it already holds.
+    table: dict[str, str] = {} if places is None else places
 
     def swap(match: re.Match[str]) -> str:
-        token = f"{{place{len(places) + 1}}}"
+        token = f"{{place{len(table) + 1}}}"
         # The numbers are joined as he would write them aloud, so the filled line reads naturally.
-        places[token] = ", ".join(group for group in match.groups() if group is not None)
+        table[token] = ", ".join(group for group in match.groups() if group is not None)
         return token
 
-    return [_PLACE.sub(swap, fact) for fact in facts], places
+    return [_PLACE.sub(swap, fact) for fact in facts], table
 
 
 def fill_places(lines: list[str], places: dict[str, str]) -> list[str]:

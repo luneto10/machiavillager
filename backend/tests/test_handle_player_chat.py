@@ -16,8 +16,8 @@ from machiavillager.application.handle_player_chat import (
     conversation_key,
     reply_action,
 )
-from machiavillager.application.ports import BridgeUnavailable, Feeling, Reply
-from machiavillager.application.prompt_builder import PromptMessage
+from machiavillager.application.ports import BridgeUnavailable, Feeling, Reply, WorldLook
+from machiavillager.application.prompt_builder import TOOLS_LINE, UNKNOWN_WORLD_LINE, PromptMessage
 from machiavillager.domain.perception import Need
 from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
@@ -60,9 +60,13 @@ class FakeWriter:
         self._latency_ms = latency_ms
         self._feeling = feeling
         self.calls: list[tuple[list[PromptMessage], bool]] = []
+        self.looks: list[WorldLook | None] = []
 
-    async def write_reply(self, messages: list[PromptMessage], *, irritated: bool) -> Reply:
+    async def write_reply(
+        self, messages: list[PromptMessage], *, irritated: bool, look: WorldLook | None = None
+    ) -> Reply:
         self.calls.append((messages, irritated))
+        self.looks.append(look)
         if self._gate is not None:
             await self._gate.wait()
         return Reply(
@@ -527,7 +531,7 @@ def test_held_lines_join_the_thread_even_when_the_reply_fails():
     gate = asyncio.Event()
 
     class ExplodingWriter(FakeWriter):
-        async def write_reply(self, messages, *, irritated):
+        async def write_reply(self, messages, *, irritated, look=None):
             await gate.wait()
             raise RuntimeError("provider down")
 
@@ -909,3 +913,55 @@ def test_a_query_need_with_no_arg_leaves_the_arg_off_the_wire():
 
     item = json.loads(action.model_dump_json(exclude_none=True))["args"]["queries"][0]
     assert item == {"kind": "world"}
+
+
+def test_a_line_the_detector_recognises_keeps_the_prefetch_and_gets_no_look():
+    writer = FakeWriter()
+    bridge = FakeBridge(_succeeded_with(["nearest village at x=-1569 z=-334"]))
+
+    _run(_handler(writer, bridge), _chat_event(text="onde fica a aldeia mais proxima?"))
+
+    assert writer.looks == [None]
+    assert [type(a) for a in bridge.actions] == [QueryAction, SpeakAction]
+
+
+def test_small_talk_gets_no_look_and_no_query():
+    writer = FakeWriter()
+    bridge = FakeBridge(_succeeded())
+
+    _run(_handler(writer, bridge), _chat_event(text="oi, tudo bem?"))
+
+    assert writer.looks == [None]
+    assert [type(a) for a in bridge.actions] == [SpeakAction]
+
+
+def test_an_unusual_world_line_gets_the_look_tools_and_no_unknown_line():
+    writer = FakeWriter()
+
+    _run(
+        _handler(writer, FakeBridge(_succeeded())),
+        _chat_event(text="me fala do clima dessa regiao"),
+    )
+
+    look = writer.looks[0]
+    assert look is not None
+    assert "world" in look.offered
+    system_text = "\n".join(m.content for m in writer.calls[0][0] if m.role == "system")
+    assert TOOLS_LINE in system_text
+    assert UNKNOWN_WORLD_LINE not in system_text
+
+
+def test_a_look_fetch_asks_the_mod_for_the_player_by_uuid_and_masks_places():
+    writer = FakeWriter()
+    bridge = FakeBridge(_succeeded_with(["nearest village at x=-1569 z=-334"]))
+
+    _run(_handler(writer, bridge), _chat_event(text="me fala do clima dessa regiao"))
+
+    async def fetch_player() -> list[str]:
+        return await writer.looks[0].fetch(Need("player"))
+
+    facts = asyncio.run(fetch_player())
+    query = bridge.actions[-1]
+    assert isinstance(query, QueryAction)
+    assert [(item.kind, item.arg) for item in query.args.queries] == [("player", PLAYER_UUID)]
+    assert facts == ["nearest village at {place1}"]

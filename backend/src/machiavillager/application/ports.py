@@ -1,11 +1,19 @@
 """Ports the application layer needs from the outside world. Adapters live in api/bridge."""
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Protocol
 
 from machiavillager.application.prompt_builder import PromptMessage
+from machiavillager.domain.perception import Need
 from machiavillager.domain.protocol import BackendAction, LineKind, TerminalStatus
-from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase, ReplyAnswer
+from machiavillager.domain.protocol.common import (
+    NpcBand,
+    NpcMood,
+    NpcPhase,
+    QueryKind,
+    ReplyAnswer,
+)
 
 
 class BridgeUnavailable(Exception):
@@ -29,6 +37,15 @@ class Feeling:
 
 
 @dataclass(frozen=True)
+class WorldLook:
+    """The look tools for one reply: the kinds the model may ask for, and how to fetch one fact."""
+
+    # Only these kinds become tools; the fetch answers one need with its masked facts, never raises.
+    offered: tuple[QueryKind, ...]
+    fetch: Callable[[Need], Awaitable[list[str]]]
+
+
+@dataclass(frozen=True)
 class Reply:
     """What the writer produced: the lines, the feeling, and which model wrote them and how long."""
 
@@ -47,10 +64,13 @@ class Reply:
 class LineWriter(Protocol):
     """Turns a built prompt into the lines he speaks."""
 
-    async def write_reply(self, messages: list[PromptMessage], *, irritated: bool) -> Reply:
+    async def write_reply(
+        self, messages: list[PromptMessage], *, irritated: bool, look: WorldLook | None = None
+    ) -> Reply:
         """Return the reply: 0-8 lines that fit speak, where an empty list means he chose silence.
 
-        Never raises for provider problems.
+        With a look, the model may call the look tools before it speaks. Never raises for provider
+        problems.
         """
 
 

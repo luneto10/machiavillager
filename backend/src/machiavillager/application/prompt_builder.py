@@ -85,6 +85,11 @@ UNKNOWN_WORLD_LINE: Final = (
     "He asked about the world and you could not check it: say you do not know; "
     "never invent places, recipes or numbers."
 )
+# Said when the look tools are offered: the model asks for a fact itself instead of guessing it.
+TOOLS_LINE: Final = (
+    "You have look tools. Call one only when you need a fact about the world or the player; "
+    "never guess it. Places come back as tokens like {place1}: write them exactly."
+)
 
 # Per-server profanity level; each one becomes a system message telling him how crude to be.
 ProfanityLevel = Literal["off", "mild", "full"]
@@ -161,6 +166,7 @@ def build_prompt(
     stance_minutes_ago: int | None = None,
     facts: list[str] | None = None,
     asked_world: bool = False,
+    tools_offered: bool = False,
 ) -> list[PromptMessage]:
     """Assemble rules, persona, profanity, state and dialogue, in reading order."""
 
@@ -176,7 +182,15 @@ def build_prompt(
         PromptMessage(
             "system",
             _state_block(
-                speaker, npc, addressed, stance, scheme, stance_minutes_ago, facts, asked_world
+                speaker,
+                npc,
+                addressed,
+                stance,
+                scheme,
+                stance_minutes_ago,
+                facts,
+                asked_world,
+                tools_offered,
             ),
         ),
     ]
@@ -209,6 +223,7 @@ def _state_block(
     stance_minutes_ago: int | None,
     facts: list[str] | None,
     asked_world: bool,
+    tools_offered: bool,
 ) -> str:
     """Describe his state in words for the system prompt."""
 
@@ -217,7 +232,7 @@ def _state_block(
         overheard = [PRIVATE_LINE]
 
     plan = [_plan_line(stance, stance_minutes_ago)] if stance is not None else []
-    world = _world_lines(facts, asked_world)
+    world = [*_world_lines(facts, asked_world), *([TOOLS_LINE] if tools_offered else [])]
 
     # Without game state the model is told to stay vague, instead of inventing numbers.
     if npc is None:

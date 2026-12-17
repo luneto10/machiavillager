@@ -12,6 +12,7 @@ from machiavillager.application.ports import (
     Feeling,
     GameBridge,
     LineWriter,
+    WorldLook,
 )
 from machiavillager.application.prompt_builder import (
     ConversationLine,
@@ -20,7 +21,8 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.npc_state import COORDINATE_PLACEHOLDERS, coordinate_values
-from machiavillager.domain.perception import detect, with_player
+from machiavillager.domain.perception import Detection, Need, detect, with_player
+from machiavillager.domain.perception_gate import offered_kinds
 from machiavillager.domain.places import fill_places, mask_places
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
@@ -267,6 +269,9 @@ class HandlePlayerChat:
         # The model sees tokens for places, never their numbers; the code fills them after.
         facts, places = mask_places(facts)
 
+        # A line the detector missed may still need the world: the model gets tools for it instead.
+        look = self._look_for(event, detection, places)
+
         npc = event.data.npc
         messages = build_prompt(
             self._read_persona(),
@@ -280,10 +285,11 @@ class HandlePlayerChat:
             stance_minutes_ago=event.data.stance_minutes_ago,
             facts=facts,
             asked_world=detection.asked_world,
+            tools_offered=look is not None,
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
-        reply = await self._writer.write_reply(messages, irritated=irritated)
+        reply = await self._writer.write_reply(messages, irritated=irritated, look=look)
         lines = fill_coords(fill_places(reply.lines, places), npc)
 
         # Only the count is logged, so a silent reply shows up without any of his words in the log.
@@ -322,6 +328,33 @@ class HandlePlayerChat:
 
         self._remember(key, lines, status)
         logger.info("reply %s finished: %s", action.request_id, status.status)
+
+    def _look_for(
+        self,
+        event: PlayerChatEvent,
+        detection: Detection,
+        places: dict[str, str],
+    ) -> WorldLook | None:
+        """Look tools for a line the detector missed; None when it found a need or gate is shut."""
+
+        # A detected line keeps the prefetch path, and a recipe he cannot name already says so.
+        if detection.needs or detection.unresolved:
+            return None
+        offered = offered_kinds(event.data.text)
+        if not offered:
+            return None
+
+        player = str(event.data.player_uuid)
+
+        async def fetch(need: Need) -> list[str]:
+            # One need per tool call; the shared places dict keeps the tokens unique across calls.
+            facts = await gather_facts(
+                self._bridge, with_player((need,), player), self._new_request_id()
+            )
+            masked, _ = mask_places(facts, places)
+            return masked
+
+        return WorldLook(offered=offered, fetch=fetch)
 
     async def _suggest(self, event: PlayerChatEvent, feeling: Feeling) -> None:
         """Send the feeling for the player who spoke. Never raises: the speak still goes out."""
