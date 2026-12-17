@@ -286,6 +286,7 @@ class HandlePlayerChat:
             facts=facts,
             asked_world=detection.asked_world,
             tools_offered=look is not None,
+            quiet_seconds=self._store.gap_seconds(key),
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 

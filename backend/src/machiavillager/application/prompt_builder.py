@@ -90,6 +90,8 @@ TOOLS_LINE: Final = (
     "You have look tools. Call one only when you need a fact about the world or the player; "
     "never guess it. Places come back as tokens like {place1}: write them exactly."
 )
+# A silence this long is worth a remark; shorter pauses are normal chat and would only be noise.
+QUIET_NOTABLE_MINUTES: Final = 10
 
 # Per-server profanity level; each one becomes a system message telling him how crude to be.
 ProfanityLevel = Literal["off", "mild", "full"]
@@ -167,6 +169,7 @@ def build_prompt(
     facts: list[str] | None = None,
     asked_world: bool = False,
     tools_offered: bool = False,
+    quiet_seconds: float | None = None,
 ) -> list[PromptMessage]:
     """Assemble rules, persona, profanity, state and dialogue, in reading order."""
 
@@ -191,6 +194,7 @@ def build_prompt(
                 facts,
                 asked_world,
                 tools_offered,
+                quiet_seconds,
             ),
         ),
     ]
@@ -202,6 +206,15 @@ def build_prompt(
         dialogue[-1] = PromptMessage("user", dialogue[-1].content + _register_reminder(npc))
     messages.extend(dialogue)
     return messages
+
+
+def quiet_line(minutes: int) -> str:
+    """How long the player has been silent, with a note on how to bring it up."""
+
+    return (
+        f"It has been {minutes} minutes since this player last spoke to you. "
+        "Mention the gap only if it fits; never as a complaint every time."
+    )
 
 
 def _plan_line(stance: Stance, minutes_ago: int | None) -> str:
@@ -224,6 +237,7 @@ def _state_block(
     facts: list[str] | None,
     asked_world: bool,
     tools_offered: bool,
+    quiet_seconds: float | None,
 ) -> str:
     """Describe his state in words for the system prompt."""
 
@@ -239,6 +253,13 @@ def _state_block(
         return "\n".join(
             ["Game state unknown right now; stay vague about it.", *plan, *world, *overheard]
         )
+
+    # Only a long silence is mentioned: a short gap is ordinary chat, and a remark on it is noise.
+    quiet = (
+        [quiet_line(int(quiet_seconds // 60))]
+        if quiet_seconds is not None and quiet_seconds >= QUIET_NOTABLE_MINUTES * 60
+        else []
+    )
 
     # The plan is said only when the band may hear it, and the band's secrecy rule always applies.
     shown = shown_scheme(scheme, npc.affinity, stance)
@@ -259,6 +280,7 @@ def _state_block(
             *plan_lines,
             secrecy,
             *world,
+            *quiet,
             f"Independence: {independence_words(npc.independence)}",
             f"Nearby: {nearby}",
             f"Where you are: {dimension_words(npc.dimension)}",

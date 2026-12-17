@@ -17,7 +17,12 @@ from machiavillager.application.handle_player_chat import (
     reply_action,
 )
 from machiavillager.application.ports import BridgeUnavailable, Feeling, Reply, WorldLook
-from machiavillager.application.prompt_builder import TOOLS_LINE, UNKNOWN_WORLD_LINE, PromptMessage
+from machiavillager.application.prompt_builder import (
+    TOOLS_LINE,
+    UNKNOWN_WORLD_LINE,
+    PromptMessage,
+    quiet_line,
+)
 from machiavillager.domain.perception import Need
 from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
@@ -291,6 +296,30 @@ def test_public_chat_has_no_private_recipient():
     _run(_handler(FakeWriter(), bridge), _chat_event(addressed="near"))
 
     assert bridge.actions[0].args.to is None
+
+
+def test_a_twenty_minute_pause_before_a_player_line_reaches_the_prompt():
+    writer = FakeWriter()
+    clock = [0.0]
+    handler = HandlePlayerChat(
+        writer,
+        FakeBridge(_succeeded()),
+        ConversationStore(),
+        lambda: PERSONA,
+        "mild",
+        lambda: REQUEST_ID,
+        lambda: clock[0],
+    )
+
+    # The gap is only written into the state block when the game state is known.
+    _run(handler, _chat_event(event_id="evt_first0000001", npc=_npc("calm")))
+    clock[0] = 20 * 60.0
+    _run(handler, _chat_event(event_id="evt_second000001", npc=_npc("calm")))
+
+    first_prompt, second_prompt = [messages for messages, _ in writer.calls]
+    # The first line has no earlier line to measure from, so only the second carries the gap.
+    assert not any(quiet_line(20) in message.content for message in first_prompt)
+    assert any(quiet_line(20) in message.content for message in second_prompt)
 
 
 def test_reply_points_at_the_event_and_keeps_its_conversation():
