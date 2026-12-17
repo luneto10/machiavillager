@@ -211,6 +211,7 @@ def build_prompt(
     memories: list[tuple[str, str]] | None = None,
     memory_tools: bool = False,
     on_his_mind: str | None = None,
+    insult_hint: str | None = None,
 ) -> list[PromptMessage]:
     """Assemble rules, persona, profanity, state and dialogue, in reading order.
 
@@ -242,6 +243,7 @@ def build_prompt(
                 quiet_seconds,
                 memory_tools,
                 on_his_mind,
+                insult_hint,
             ),
         ),
     ]
@@ -292,6 +294,7 @@ def _state_block(
     quiet_seconds: float | None,
     memory_tools: bool,
     on_his_mind: str | None,
+    insult_hint: str | None,
 ) -> str:
     """Describe his state in words for the system prompt."""
 
@@ -303,6 +306,7 @@ def _state_block(
     world = [
         *_world_lines(facts, asked_world),
         *([ON_HIS_MIND_LINE.format(topic=on_his_mind)] if on_his_mind else []),
+        *([insult_hint] if insult_hint else []),
         *([TOOLS_LINE] if tools_offered else []),
         *([ACTIONS_LINE] if actions_offered else []),
         *([MEMORY_RULE] if memory_tools else []),
