@@ -20,11 +20,10 @@ public final class QueryRules {
     public static final int SEARCH_RADIUS_CHUNKS = 16;
     /** The same radius in blocks, as the facts say it. */
     public static final int SEARCH_RADIUS_BLOCKS = 256;
-    /** Ore search reach, horizontal and vertical, from him. */
+    /** Ore search reach on the ground plane from him; vertically the search covers the whole column, any depth. */
     public static final int ORE_REACH_BLOCKS = 48;
-    public static final int ORE_REACH_Y_BLOCKS = 32;
     /** Blocks one ore query may read before it answers with what it has found so far. */
-    public static final long ORE_BLOCK_BUDGET = 120_000;
+    public static final long ORE_BLOCK_BUDGET = 500_000;
     /** Living things within this many blocks of him are listed. */
     public static final int NEARBY_RANGE_BLOCKS = 24;
     /** Entities listed at most in the nearby fact, after filtering and sorting. */

@@ -33,7 +33,6 @@ final class OreSource implements FactSource {
     private static final int SECTION_SIZE = 16;
     // Every section read costs its whole block count against the budget.
     private static final int SECTION_BLOCKS = SECTION_SIZE * SECTION_SIZE * SECTION_SIZE;
-    private static final int CHUNK_SHIFT = 4;
 
     @Override
     public QueryKind kind() {
@@ -82,9 +81,9 @@ final class OreSource implements FactSource {
     }
 
     private static Hit scanChunk(LevelChunk chunk, BlockPos origin, TagKey<Block> tag, ReadBudget budget) {
-        int reachY = QueryRules.ORE_REACH_Y_BLOCKS;
-        int minSection = Math.max(chunk.getMinSectionY(), (origin.getY() - reachY) >> CHUNK_SHIFT);
-        int maxSection = Math.min(chunk.getMaxSectionY(), (origin.getY() + reachY) >> CHUNK_SHIFT);
+        // The whole column: ore sits far below the surface, and a section without it is skipped for free.
+        int minSection = chunk.getMinSectionY();
+        int maxSection = chunk.getMaxSectionY();
         Hit best = null;
         for (int sectionY : OreSearch.sectionsNearestFirst(origin.getY(), minSection, maxSection)) {
             LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY));
@@ -113,7 +112,7 @@ final class OreSource implements FactSource {
                     int x = baseX + localX;
                     int y = baseY + localY;
                     int z = baseZ + localZ;
-                    if (withinReach(x, y, z, origin) && section.getBlockState(localX, localY, localZ).is(tag)) {
+                    if (withinReach(x, z, origin) && section.getBlockState(localX, localY, localZ).is(tag)) {
                         Hit ore = new Hit(new BlockPos(x, y, z), squaredDistance(x, y, z, origin));
                         best = Hit.closer(best, ore);
                     }
@@ -123,10 +122,9 @@ final class OreSource implements FactSource {
         return best;
     }
 
-    private static boolean withinReach(int x, int y, int z, BlockPos origin) {
+    private static boolean withinReach(int x, int z, BlockPos origin) {
         int reach = QueryRules.ORE_REACH_BLOCKS;
-        boolean horizontal = Math.abs(x - origin.getX()) <= reach && Math.abs(z - origin.getZ()) <= reach;
-        return horizontal && Math.abs(y - origin.getY()) <= QueryRules.ORE_REACH_Y_BLOCKS;
+        return Math.abs(x - origin.getX()) <= reach && Math.abs(z - origin.getZ()) <= reach;
     }
 
     private static long squaredDistance(int x, int y, int z, BlockPos origin) {

@@ -248,6 +248,9 @@ PLAYER_HELD_CUES: Final = (
 )
 PLAYER_LOOK_CUES: Final = (
     "o que estou olhando",
+    "o que (eu )?to olhando",
+    "olhando (pro|pra|para) que",
+    "estou olhando (pro|pra|para) que",
     "o que e isso que to olhando",
     "what am i looking at",
 )

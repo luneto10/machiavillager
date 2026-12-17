@@ -250,6 +250,8 @@ def test_a_who_question_without_a_place_cue_asks_for_nothing(text):
         "what am i holding?",
         "what do i have in my hand",
         "o que estou olhando?",
+        "to olhando pro que?",
+        "o que eu to olhando?",
         "o que é isso que tô olhando?",
         "what am i looking at?",
         "como estou de vida?",
