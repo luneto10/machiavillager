@@ -113,3 +113,24 @@ Ideas only for verity-JE; verity-extended is MIT. Paths are repo-relative.
   the TAIL of the prompt so the static prefix stays cacheable.
 - **Silence:** not a model choice anywhere; it comes from code (cooldowns, quiet windows, dedup, in-flight
   guard). Ours to add: a sulk (empty reply) at low affinity after repeated insults.
+
+## Tools: what Verity does and what we took (studied 2026-12-16)
+
+Ideas only for verity-JE; verity-extended is MIT.
+
+- **One small tool per fact** (verity-JE `Tools.java`, about 40 `@Tool` methods with one-line descriptions:
+  biome, nearest ore by name, nearest village, light level, health, block the player looks at). A small
+  model gets one wrong enum value less often than it gets a generic `look(kind, arg)` right.
+- **Core plus intent-loaded tools** (verity-extended `ai/ToolListTrimmer.java`): core tools every turn, the
+  rest loaded when the player's latest line matches an intent keyword group. Its own comment warns that a
+  tool with no group is cut and "the model has the ability but never calls it". Keyword gating is Verity's
+  own pattern, so ours (`domain/perception_gate.py`) is not a shortcut.
+- **Remove a tool that cannot work now** (`ai/ToolAvailabilityFilter.java`): a listed tool is read by the
+  model as "the player has this", so a disclaimer in the description does not help; do not offer it.
+- **Normalize weak models' tool calls** (`proxy/ToolCallNormalizer.java`): in PydanticAI that is the
+  automatic retry on a failed validation.
+- **Ours differs on purpose:** the model never changes state through these tools. They only read facts, each
+  goes through the bridge `query` (schema, rate limit, allowlist), and at most 2 calls run per turn.
+- **Our shape:** a precise detector still prefetches the facts in ONE model call; look tools are the
+  fallback when the detector misses but a broad gate says the line is about the world; small talk gets
+  neither. See `application/handle_player_chat.py`, `infrastructure/look_tools.py`.
