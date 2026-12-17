@@ -1640,7 +1640,7 @@ Specific value: `"query"`
 | **Type**     | `enum (of string)` |
 | **Required** | Yes                |
 
-**Description:** What to look at: "village", "structure", "ore", "recipe" or "nearby" (mobs and players around him). Example: "ore".
+**Description:** What to look at: "village", "structure", "ore", "recipe", "nearby" (mobs and players around him), "player" (the one talking to him) or "world" (biome, time, weather). Example: "ore".
 
 Must be one of:
 * "village"
@@ -1648,6 +1648,8 @@ Must be one of:
 * "ore"
 * "recipe"
 * "nearby"
+* "player"
+* "world"
 
 ###### <a name="oneOf_i2_oneOf_i6_args_queries_items_arg"></a>3.7.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > arg`
 
@@ -1658,7 +1660,7 @@ Must be one of:
 | **Type**     | `string` |
 | **Required** | No       |
 
-**Description:** What to look for, between 1 and 40 characters: the structure name, the ore name or the item id of the recipe, in English lowercase. Not used by "village" and "nearby". Explicit null is rejected. Example: "diamond".
+**Description:** What to look for, between 1 and 40 characters: the structure name, the ore name or the item id of the recipe, in English lowercase; for "player", that player's uuid. Not used by "village", "nearby" and "world". Explicit null is rejected. Example: "diamond".
 
 | Restrictions   |    |
 | -------------- | -- |
