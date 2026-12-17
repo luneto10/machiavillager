@@ -613,10 +613,12 @@
           "type": "string"
         },
         "kind": {
-          "description": "What happened. \"hit\": the player hit him. \"player_died\": the player died. The backend writes the sentence from this; the mod sends no text. Example: \"hit\".",
+          "description": "What happened. \"hit\": the player hit him. \"player_died\": the player died. \"killed_him\": the player killed him. \"gave_gift\": the player gave him a pumpkin pie he accepted. The backend writes the sentence from this; the mod sends no text. Example: \"hit\".",
           "enum": [
             "hit",
-            "player_died"
+            "player_died",
+            "killed_him",
+            "gave_gift"
           ],
           "title": "Kind",
           "type": "string"

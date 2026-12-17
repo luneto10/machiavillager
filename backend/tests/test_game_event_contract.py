@@ -6,7 +6,12 @@ from pydantic import ValidationError
 
 from machiavillager.domain.protocol import GameEventEvent, parse_message
 
-GAME_EVENT_EXAMPLES = ("game_event_hit.json", "game_event_player_died.json")
+GAME_EVENT_EXAMPLES = (
+    "game_event_hit.json",
+    "game_event_player_died.json",
+    "game_event_killed_him.json",
+    "game_event_gave_gift.json",
+)
 
 
 def _example(name: str) -> dict:
@@ -21,7 +26,7 @@ def test_game_event_examples_parse_as_game_event_events(name: str):
 
 
 @pytest.mark.parametrize("kind", ["teleport", "Hit", ""])
-def test_a_kind_outside_hit_or_player_died_is_rejected(kind: str):
+def test_an_unknown_kind_is_rejected(kind: str):
     message = _example("game_event_hit.json")
     message["data"]["kind"] = kind
 

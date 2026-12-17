@@ -173,6 +173,9 @@ public final class NpcBrain {
         if (outcome.accepted()) {
             data.setRelationships(data.relationships().withAffinity(playerId, outcome.affinity()));
             data.recordGift(playerId, now);
+            if (player instanceof ServerPlayer serverPlayer) {
+                BridgeLifecycle.reportGameEvent(serverPlayer, GameEventKind.GAVE_GIFT);
+            }
             NpcSpeech.say(npc, GiftLines.accepted(before, ThreadLocalRandom.current()));
         } else {
             NpcSpeech.say(npc, GiftLines.refused(ThreadLocalRandom.current()));

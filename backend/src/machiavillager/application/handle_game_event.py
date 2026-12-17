@@ -11,6 +11,8 @@ from machiavillager.domain.protocol import GameEventEvent
 EVENT_TEXT: Final = {
     "hit": "{name} hit you.",
     "player_died": "{name} died.",
+    "killed_him": "{name} killed you. You came back, and you remember who did it.",
+    "gave_gift": "{name} gave you a pumpkin pie.",
 }
 
 
