@@ -121,6 +121,27 @@ BatchLine = Annotated[
     ),
 ]
 Reason = Annotated[str, StringConstraints(max_length=MAX_REASON_LENGTH)]
+# The refusal reasons the mod sends, as spelled on the wire. Reason stays free text on the wire, so
+# an unknown spelling is still accepted; this list is what the backend knows how to explain.
+ActionReason = Literal[
+    "npc_unavailable",
+    "busy",
+    "player_offline",
+    "rate_limited",
+    "invalid_lines",
+    "invalid_meeting",
+    "invalid_meeting_reply",
+    "refused",
+    "unknown_player",
+    "invalid_delta",
+    "capped",
+    "no_npc",
+    "query_failed",
+    "not_following",
+    "invalid_sound",
+]
+# The sounds he can play. The mod maps each name to a vanilla sound; any other name is refused.
+SoundName = Literal["villager_yes", "villager_no", "villager_celebrate", "bell", "thunder"]
 # What he can look at before he answers. The mod answers each kind from the real world.
 QueryKind = Literal["village", "structure", "ore", "recipe", "nearby", "player", "world"]
 QueryArg = Annotated[str, StringConstraints(min_length=1, max_length=MAX_QUERY_ARG_LENGTH)]

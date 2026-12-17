@@ -21,10 +21,12 @@ import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
+import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.ProtocolRules;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
+import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
 import io.github.luneto10.machiavillager.domain.perception.QueryItem;
@@ -73,6 +75,8 @@ final class MessageEncoder {
             case SuggestRelationshipAction suggest -> suggestRelationshipJson(suggest);
             case DeliverLinesAction deliver -> deliverLinesJson(deliver);
             case ComeToAction come -> comeToJson(come);
+            case StopFollowingAction stop -> stopFollowingJson(stop);
+            case PlaySoundAction sound -> playSoundJson(sound);
             case QueryAction query -> queryJson(query);
             case ActionStatus status -> statusJson(status);
             case PlayerChatEvent event -> playerChatJson(event);
@@ -146,6 +150,18 @@ final class MessageEncoder {
         JsonObject args = new JsonObject();
         args.addProperty("player", come.player().toString());
         return actionEnvelope("come_to", come.requestId(), args, come.timeoutMs());
+    }
+
+    private static JsonObject stopFollowingJson(StopFollowingAction stop) {
+        JsonObject args = new JsonObject();
+        args.addProperty("player", stop.player().toString());
+        return actionEnvelope("stop_following", stop.requestId(), args, stop.timeoutMs());
+    }
+
+    private static JsonObject playSoundJson(PlaySoundAction sound) {
+        JsonObject args = new JsonObject();
+        args.addProperty("sound", sound.sound());
+        return actionEnvelope("play_sound", sound.requestId(), args, sound.timeoutMs());
     }
 
     // Each item keeps its kind first and writes the arg only when there is one, never as null.

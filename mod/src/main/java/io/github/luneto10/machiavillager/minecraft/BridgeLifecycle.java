@@ -18,10 +18,12 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ChatAddressing;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.PrivateChannel;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
+import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.speech.SpeechRules;
@@ -206,6 +208,8 @@ public final class BridgeLifecycle {
             case DeliverMeetingAction meeting -> actions.deliverMeeting(meeting);
             case DeliverMeetingReplyAction reply -> actions.deliverMeetingReply(reply);
             case ComeToAction come -> actions.comeTo(come);
+            case StopFollowingAction stop -> actions.stopFollowing(stop);
+            case PlaySoundAction sound -> actions.playSound(sound);
             case QueryAction query -> actions.query(query);
             default -> logReceived(message);
         }

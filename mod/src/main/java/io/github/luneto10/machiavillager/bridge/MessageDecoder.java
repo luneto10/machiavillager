@@ -24,9 +24,11 @@ import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
+import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
+import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
@@ -96,6 +98,8 @@ final class MessageDecoder {
             // The one line he says after the player's answer, which replaces the closing line.
             case "deliver_meeting_reply" -> deliverMeetingReply(object);
             case "come_to" -> comeTo(object);
+            case "stop_following" -> stopFollowing(object);
+            case "play_sound" -> playSound(object);
             case "query" -> query(object);
             default -> throw new DecodeException("unknown action");
         };
@@ -127,6 +131,15 @@ final class MessageDecoder {
 
     private static ComeToAction comeTo(JsonObject object) {
         return new ComeToAction(requestId(object), uuid(args(object), "player"), timeoutMs(object));
+    }
+
+    private static StopFollowingAction stopFollowing(JsonObject object) {
+        return new StopFollowingAction(requestId(object), uuid(args(object), "player"), timeoutMs(object));
+    }
+
+    // The name stays a string: an unknown sound is refused by the executor, not thrown away here.
+    private static PlaySoundAction playSound(JsonObject object) {
+        return new PlaySoundAction(requestId(object), string(args(object), "sound"), timeoutMs(object));
     }
 
     // The schema holds the kinds and the item count; an absent arg stays null, which the item allows.

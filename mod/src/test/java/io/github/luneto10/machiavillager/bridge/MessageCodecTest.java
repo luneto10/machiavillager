@@ -24,11 +24,13 @@ import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
+import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.perception.QueryItem;
 import io.github.luneto10.machiavillager.domain.perception.QueryKind;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
+import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
@@ -461,6 +463,30 @@ class MessageCodecTest {
 
         assertEquals(PLAYER, come.player());
         assertEquals(JsonParser.parseString(COME_TO), JsonParser.parseString(MessageCodec.encode(come)));
+    }
+
+    private static final String STOP_FOLLOWING =
+            "{\"v\":1,\"type\":\"action\",\"request_id\":\"act_01HZX8K2M9\",\"action\":\"stop_following\","
+                    + "\"args\":{\"player\":\"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69\"},\"timeout_ms\":5000}";
+
+    @Test
+    void decode_readsStopFollowing_andEncodesItBack() {
+        StopFollowingAction stop = assertInstanceOf(StopFollowingAction.class, MessageCodec.decode(STOP_FOLLOWING));
+
+        assertEquals(PLAYER, stop.player());
+        assertEquals(JsonParser.parseString(STOP_FOLLOWING), JsonParser.parseString(MessageCodec.encode(stop)));
+    }
+
+    private static final String PLAY_SOUND =
+            "{\"v\":1,\"type\":\"action\",\"request_id\":\"act_01HZX8K2M9\",\"action\":\"play_sound\","
+                    + "\"args\":{\"sound\":\"bell\"},\"timeout_ms\":5000}";
+
+    @Test
+    void decode_readsPlaySound_andEncodesItBack() {
+        PlaySoundAction sound = assertInstanceOf(PlaySoundAction.class, MessageCodec.decode(PLAY_SOUND));
+
+        assertEquals("bell", sound.sound());
+        assertEquals(JsonParser.parseString(PLAY_SOUND), JsonParser.parseString(MessageCodec.encode(sound)));
     }
 
     @Test

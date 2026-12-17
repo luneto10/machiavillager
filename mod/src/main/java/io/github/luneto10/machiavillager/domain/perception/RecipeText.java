@@ -12,7 +12,7 @@ import java.util.stream.Collectors;
 public final class RecipeText {
     // Two recipes are enough to answer; a third would only push the fact toward the length limit.
     private static final int RECIPES_SHOWN = 2;
-    private static final String NO_RECIPE = "no crafting recipe for ";
+    private static final String NO_RECIPE = "no recipe for ";
 
     private RecipeText() {}
 
@@ -24,7 +24,7 @@ public final class RecipeText {
      */
     public record Option(String station, List<String> ingredients) {}
 
-    /** "recipe diamond_pickaxe: 3 diamond + 2 stick (crafting table)", or "no crafting recipe for ..." when none. */
+    /** "recipe diamond_pickaxe: 3 diamond + 2 stick (crafting table)", or "no recipe for ..." when none. */
     public static String describe(String item, List<Option> options) {
         if (options.isEmpty()) {
             return NO_RECIPE + item;

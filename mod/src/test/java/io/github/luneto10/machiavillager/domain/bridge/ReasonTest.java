@@ -13,7 +13,8 @@ class ReasonTest {
     void wireSpellings_matchTheContract() {
         List<String> expected = List.of(
                 "npc_unavailable", "busy", "player_offline", "rate_limited", "invalid_lines", "invalid_meeting",
-                "invalid_meeting_reply", "refused", "unknown_player", "invalid_delta", "capped", "no_npc", "query_failed");
+                "invalid_meeting_reply", "refused", "unknown_player", "invalid_delta", "capped", "no_npc", "query_failed",
+                "not_following", "invalid_sound");
 
         assertEquals(expected, Arrays.stream(Reason.values()).map(Reason::wire).toList());
     }

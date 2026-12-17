@@ -81,17 +81,33 @@
     - [3.6.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args`](#oneOf_i2_oneOf_i5_args)
       - [3.6.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > args > player`](#oneOf_i2_oneOf_i5_args_player)
     - [3.6.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > timeout_ms`](#oneOf_i2_oneOf_i5_timeout_ms)
-  - [3.7. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction`](#oneOf_i2_oneOf_i6)
-    - [3.7.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > v`](#oneOf_i2_oneOf_i6_v)
-    - [3.7.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > type`](#oneOf_i2_oneOf_i6_type)
-    - [3.7.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > request_id`](#oneOf_i2_oneOf_i6_request_id)
-    - [3.7.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > action`](#oneOf_i2_oneOf_i6_action)
-    - [3.7.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args`](#oneOf_i2_oneOf_i6_args)
-      - [3.7.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries`](#oneOf_i2_oneOf_i6_args_queries)
-        - [3.7.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem](#oneOf_i2_oneOf_i6_args_queries_items)
-          - [3.7.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > kind`](#oneOf_i2_oneOf_i6_args_queries_items_kind)
-          - [3.7.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > arg`](#oneOf_i2_oneOf_i6_args_queries_items_arg)
-    - [3.7.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > timeout_ms`](#oneOf_i2_oneOf_i6_timeout_ms)
+  - [3.7. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction`](#oneOf_i2_oneOf_i6)
+    - [3.7.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > v`](#oneOf_i2_oneOf_i6_v)
+    - [3.7.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > type`](#oneOf_i2_oneOf_i6_type)
+    - [3.7.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > request_id`](#oneOf_i2_oneOf_i6_request_id)
+    - [3.7.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > action`](#oneOf_i2_oneOf_i6_action)
+    - [3.7.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > args`](#oneOf_i2_oneOf_i6_args)
+      - [3.7.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > args > player`](#oneOf_i2_oneOf_i6_args_player)
+    - [3.7.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > timeout_ms`](#oneOf_i2_oneOf_i6_timeout_ms)
+  - [3.8. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction`](#oneOf_i2_oneOf_i7)
+    - [3.8.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > v`](#oneOf_i2_oneOf_i7_v)
+    - [3.8.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > type`](#oneOf_i2_oneOf_i7_type)
+    - [3.8.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > request_id`](#oneOf_i2_oneOf_i7_request_id)
+    - [3.8.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > action`](#oneOf_i2_oneOf_i7_action)
+    - [3.8.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > args`](#oneOf_i2_oneOf_i7_args)
+      - [3.8.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > args > sound`](#oneOf_i2_oneOf_i7_args_sound)
+    - [3.8.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > timeout_ms`](#oneOf_i2_oneOf_i7_timeout_ms)
+  - [3.9. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction`](#oneOf_i2_oneOf_i8)
+    - [3.9.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > v`](#oneOf_i2_oneOf_i8_v)
+    - [3.9.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > type`](#oneOf_i2_oneOf_i8_type)
+    - [3.9.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > request_id`](#oneOf_i2_oneOf_i8_request_id)
+    - [3.9.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > action`](#oneOf_i2_oneOf_i8_action)
+    - [3.9.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args`](#oneOf_i2_oneOf_i8_args)
+      - [3.9.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries`](#oneOf_i2_oneOf_i8_args_queries)
+        - [3.9.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem](#oneOf_i2_oneOf_i8_args_queries_items)
+          - [3.9.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > kind`](#oneOf_i2_oneOf_i8_args_queries_items_kind)
+          - [3.9.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > arg`](#oneOf_i2_oneOf_i8_args_queries_items_arg)
+    - [3.9.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > timeout_ms`](#oneOf_i2_oneOf_i8_timeout_ms)
 - [4. Property `Machiavillager bridge protocol > oneOf > ActionStatus`](#oneOf_i3)
   - [4.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted`](#oneOf_i3_oneOf_i0)
     - [4.1.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted > v`](#oneOf_i3_oneOf_i0_v)
@@ -428,7 +444,9 @@ Specific value: `1`
 | [DeliverMeetingAction](#oneOf_i2_oneOf_i3)      |
 | [DeliverMeetingReplyAction](#oneOf_i2_oneOf_i4) |
 | [ComeToAction](#oneOf_i2_oneOf_i5)              |
-| [QueryAction](#oneOf_i2_oneOf_i6)               |
+| [StopFollowingAction](#oneOf_i2_oneOf_i6)       |
+| [PlaySoundAction](#oneOf_i2_oneOf_i7)           |
+| [QueryAction](#oneOf_i2_oneOf_i8)               |
 
 ### <a name="oneOf_i2_oneOf_i0"></a>3.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > SpeakAction`
 
@@ -1540,29 +1558,29 @@ Specific value: `"come_to"`
 | **Minimum**  | &ge; 100    |
 | **Maximum**  | &le; 120000 |
 
-### <a name="oneOf_i2_oneOf_i6"></a>3.7. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction`
+### <a name="oneOf_i2_oneOf_i6"></a>3.7. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction`
 
-**Title:** QueryAction
+**Title:** StopFollowingAction
 
-|                           |                     |
-| ------------------------- | ------------------- |
-| **Type**                  | `object`            |
-| **Required**              | No                  |
-| **Additional properties** | Not allowed         |
-| **Defined in**            | #/$defs/QueryAction |
+|                           |                             |
+| ------------------------- | --------------------------- |
+| **Type**                  | `object`                    |
+| **Required**              | No                          |
+| **Additional properties** | Not allowed                 |
+| **Defined in**            | #/$defs/StopFollowingAction |
 
-**Description:** Backend asks what he can see in the world. The mod answers with facts in the status.
+**Description:** Backend asks him to stop following a player. The mod refuses if he is not following them.
 
-| Property                                       | Pattern | Type    | Deprecated | Definition           | Title/Description |
-| ---------------------------------------------- | ------- | ------- | ---------- | -------------------- | ----------------- |
-| + [v](#oneOf_i2_oneOf_i6_v )                   | No      | const   | No         | -                    | V                 |
-| + [type](#oneOf_i2_oneOf_i6_type )             | No      | const   | No         | -                    | Type              |
-| + [request_id](#oneOf_i2_oneOf_i6_request_id ) | No      | string  | No         | -                    | Request Id        |
-| + [action](#oneOf_i2_oneOf_i6_action )         | No      | const   | No         | -                    | Action            |
-| + [args](#oneOf_i2_oneOf_i6_args )             | No      | object  | No         | In #/$defs/QueryArgs | QueryArgs         |
-| + [timeout_ms](#oneOf_i2_oneOf_i6_timeout_ms ) | No      | integer | No         | -                    | Timeout Ms        |
+| Property                                       | Pattern | Type    | Deprecated | Definition                   | Title/Description |
+| ---------------------------------------------- | ------- | ------- | ---------- | ---------------------------- | ----------------- |
+| + [v](#oneOf_i2_oneOf_i6_v )                   | No      | const   | No         | -                            | V                 |
+| + [type](#oneOf_i2_oneOf_i6_type )             | No      | const   | No         | -                            | Type              |
+| + [request_id](#oneOf_i2_oneOf_i6_request_id ) | No      | string  | No         | -                            | Request Id        |
+| + [action](#oneOf_i2_oneOf_i6_action )         | No      | const   | No         | -                            | Action            |
+| + [args](#oneOf_i2_oneOf_i6_args )             | No      | object  | No         | In #/$defs/StopFollowingArgs | StopFollowingArgs |
+| + [timeout_ms](#oneOf_i2_oneOf_i6_timeout_ms ) | No      | integer | No         | -                            | Timeout Ms        |
 
-#### <a name="oneOf_i2_oneOf_i6_v"></a>3.7.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > v`
+#### <a name="oneOf_i2_oneOf_i6_v"></a>3.7.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > v`
 
 **Title:** V
 
@@ -1575,7 +1593,7 @@ Specific value: `"come_to"`
 
 Specific value: `1`
 
-#### <a name="oneOf_i2_oneOf_i6_type"></a>3.7.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > type`
+#### <a name="oneOf_i2_oneOf_i6_type"></a>3.7.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > type`
 
 **Title:** Type
 
@@ -1588,7 +1606,7 @@ Specific value: `1`
 
 Specific value: `"action"`
 
-#### <a name="oneOf_i2_oneOf_i6_request_id"></a>3.7.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > request_id`
+#### <a name="oneOf_i2_oneOf_i6_request_id"></a>3.7.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > request_id`
 
 **Title:** Request Id
 
@@ -1603,7 +1621,259 @@ Specific value: `"action"`
 | --------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | **Must match regular expression** | ```^act_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eact_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
 
-#### <a name="oneOf_i2_oneOf_i6_action"></a>3.7.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > action`
+#### <a name="oneOf_i2_oneOf_i6_action"></a>3.7.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > action`
+
+**Title:** Action
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the allowlisted action. "stop_following" ends his follow of the player and he stays where he is. Refused when he is not following that player.
+
+Specific value: `"stop_following"`
+
+#### <a name="oneOf_i2_oneOf_i6_args"></a>3.7.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > args`
+
+**Title:** StopFollowingArgs
+
+|                           |                           |
+| ------------------------- | ------------------------- |
+| **Type**                  | `object`                  |
+| **Required**              | Yes                       |
+| **Additional properties** | Not allowed               |
+| **Defined in**            | #/$defs/StopFollowingArgs |
+
+**Description:** Arguments for stop_following. See StopFollowingArgs.
+
+| Property                                    | Pattern | Type   | Deprecated | Definition | Title/Description |
+| ------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
+| + [player](#oneOf_i2_oneOf_i6_args_player ) | No      | string | No         | -          | Player            |
+
+##### <a name="oneOf_i2_oneOf_i6_args_player"></a>3.7.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > args > player`
+
+**Title:** Player
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+| **Format**   | `uuid`   |
+
+**Description:** The player he is following, in canonical 8-4-4-4-12 form. Set by the backend from the player_chat event it answers. Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".
+
+| Restrictions                      |                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$``` [Test](https://regex101.com/?regex=%5E%5B0-9a-fA-F%5D%7B8%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B12%7D%24) |
+
+#### <a name="oneOf_i2_oneOf_i6_timeout_ms"></a>3.7.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > StopFollowingAction > timeout_ms`
+
+**Title:** Timeout Ms
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How long the mod may take before the action is reported as failed with reason timeout, in milliseconds. Between 100 and 120000. Example: 5000.
+
+| Restrictions |             |
+| ------------ | ----------- |
+| **Minimum**  | &ge; 100    |
+| **Maximum**  | &le; 120000 |
+
+### <a name="oneOf_i2_oneOf_i7"></a>3.8. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction`
+
+**Title:** PlaySoundAction
+
+|                           |                         |
+| ------------------------- | ----------------------- |
+| **Type**                  | `object`                |
+| **Required**              | No                      |
+| **Additional properties** | Not allowed             |
+| **Defined in**            | #/$defs/PlaySoundAction |
+
+**Description:** Backend asks the mod to play one sound from the allowlist, near him.
+
+| Property                                       | Pattern | Type    | Deprecated | Definition               | Title/Description |
+| ---------------------------------------------- | ------- | ------- | ---------- | ------------------------ | ----------------- |
+| + [v](#oneOf_i2_oneOf_i7_v )                   | No      | const   | No         | -                        | V                 |
+| + [type](#oneOf_i2_oneOf_i7_type )             | No      | const   | No         | -                        | Type              |
+| + [request_id](#oneOf_i2_oneOf_i7_request_id ) | No      | string  | No         | -                        | Request Id        |
+| + [action](#oneOf_i2_oneOf_i7_action )         | No      | const   | No         | -                        | Action            |
+| + [args](#oneOf_i2_oneOf_i7_args )             | No      | object  | No         | In #/$defs/PlaySoundArgs | PlaySoundArgs     |
+| + [timeout_ms](#oneOf_i2_oneOf_i7_timeout_ms ) | No      | integer | No         | -                        | Timeout Ms        |
+
+#### <a name="oneOf_i2_oneOf_i7_v"></a>3.8.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i2_oneOf_i7_type"></a>3.8.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "action".
+
+Specific value: `"action"`
+
+#### <a name="oneOf_i2_oneOf_i7_request_id"></a>3.8.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > request_id`
+
+**Title:** Request Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the backend: act_ followed by 16 random hex characters. Unique per action; every action_status for this action echoes it. Example: act_3fa9c01b7e2d4f60.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^act_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eact_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i2_oneOf_i7_action"></a>3.8.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > action`
+
+**Title:** Action
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the allowlisted action. "play_sound" plays one named sound near him. The mod refuses a sound outside its list.
+
+Specific value: `"play_sound"`
+
+#### <a name="oneOf_i2_oneOf_i7_args"></a>3.8.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > args`
+
+**Title:** PlaySoundArgs
+
+|                           |                       |
+| ------------------------- | --------------------- |
+| **Type**                  | `object`              |
+| **Required**              | Yes                   |
+| **Additional properties** | Not allowed           |
+| **Defined in**            | #/$defs/PlaySoundArgs |
+
+**Description:** Arguments for play_sound. See PlaySoundArgs.
+
+| Property                                  | Pattern | Type             | Deprecated | Definition | Title/Description |
+| ----------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [sound](#oneOf_i2_oneOf_i7_args_sound ) | No      | enum (of string) | No         | -          | Sound             |
+
+##### <a name="oneOf_i2_oneOf_i7_args_sound"></a>3.8.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > args > sound`
+
+**Title:** Sound
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** The sound to play: villager_yes, villager_no, villager_celebrate, bell or thunder. Any other name is refused. Example: "bell".
+
+Must be one of:
+* "villager_yes"
+* "villager_no"
+* "villager_celebrate"
+* "bell"
+* "thunder"
+
+#### <a name="oneOf_i2_oneOf_i7_timeout_ms"></a>3.8.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > PlaySoundAction > timeout_ms`
+
+**Title:** Timeout Ms
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How long the mod may take before the action is reported as failed with reason timeout, in milliseconds. Between 100 and 120000. Example: 5000.
+
+| Restrictions |             |
+| ------------ | ----------- |
+| **Minimum**  | &ge; 100    |
+| **Maximum**  | &le; 120000 |
+
+### <a name="oneOf_i2_oneOf_i8"></a>3.9. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction`
+
+**Title:** QueryAction
+
+|                           |                     |
+| ------------------------- | ------------------- |
+| **Type**                  | `object`            |
+| **Required**              | No                  |
+| **Additional properties** | Not allowed         |
+| **Defined in**            | #/$defs/QueryAction |
+
+**Description:** Backend asks what he can see in the world. The mod answers with facts in the status.
+
+| Property                                       | Pattern | Type    | Deprecated | Definition           | Title/Description |
+| ---------------------------------------------- | ------- | ------- | ---------- | -------------------- | ----------------- |
+| + [v](#oneOf_i2_oneOf_i8_v )                   | No      | const   | No         | -                    | V                 |
+| + [type](#oneOf_i2_oneOf_i8_type )             | No      | const   | No         | -                    | Type              |
+| + [request_id](#oneOf_i2_oneOf_i8_request_id ) | No      | string  | No         | -                    | Request Id        |
+| + [action](#oneOf_i2_oneOf_i8_action )         | No      | const   | No         | -                    | Action            |
+| + [args](#oneOf_i2_oneOf_i8_args )             | No      | object  | No         | In #/$defs/QueryArgs | QueryArgs         |
+| + [timeout_ms](#oneOf_i2_oneOf_i8_timeout_ms ) | No      | integer | No         | -                    | Timeout Ms        |
+
+#### <a name="oneOf_i2_oneOf_i8_v"></a>3.9.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i2_oneOf_i8_type"></a>3.9.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "action".
+
+Specific value: `"action"`
+
+#### <a name="oneOf_i2_oneOf_i8_request_id"></a>3.9.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > request_id`
+
+**Title:** Request Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the backend: act_ followed by 16 random hex characters. Unique per action; every action_status for this action echoes it. Example: act_3fa9c01b7e2d4f60.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^act_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eact_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i2_oneOf_i8_action"></a>3.9.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > action`
 
 **Title:** Action
 
@@ -1616,7 +1886,7 @@ Specific value: `"action"`
 
 Specific value: `"query"`
 
-#### <a name="oneOf_i2_oneOf_i6_args"></a>3.7.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args`
+#### <a name="oneOf_i2_oneOf_i8_args"></a>3.9.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args`
 
 **Title:** QueryArgs
 
@@ -1631,9 +1901,9 @@ Specific value: `"query"`
 
 | Property                                      | Pattern | Type  | Deprecated | Definition | Title/Description |
 | --------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
-| + [queries](#oneOf_i2_oneOf_i6_args_queries ) | No      | array | No         | -          | Queries           |
+| + [queries](#oneOf_i2_oneOf_i8_args_queries ) | No      | array | No         | -          | Queries           |
 
-##### <a name="oneOf_i2_oneOf_i6_args_queries"></a>3.7.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries`
+##### <a name="oneOf_i2_oneOf_i8_args_queries"></a>3.9.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries`
 
 **Title:** Queries
 
@@ -1654,9 +1924,9 @@ Specific value: `"query"`
 
 | Each item of this array must be                    | Description                        |
 | -------------------------------------------------- | ---------------------------------- |
-| [QueryItem](#oneOf_i2_oneOf_i6_args_queries_items) | One thing to look at in the world. |
+| [QueryItem](#oneOf_i2_oneOf_i8_args_queries_items) | One thing to look at in the world. |
 
-###### <a name="oneOf_i2_oneOf_i6_args_queries_items"></a>3.7.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem
+###### <a name="oneOf_i2_oneOf_i8_args_queries_items"></a>3.9.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem
 
 **Title:** QueryItem
 
@@ -1671,10 +1941,10 @@ Specific value: `"query"`
 
 | Property                                              | Pattern | Type             | Deprecated | Definition | Title/Description |
 | ----------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
-| + [kind](#oneOf_i2_oneOf_i6_args_queries_items_kind ) | No      | enum (of string) | No         | -          | Kind              |
-| - [arg](#oneOf_i2_oneOf_i6_args_queries_items_arg )   | No      | string           | No         | -          | Arg               |
+| + [kind](#oneOf_i2_oneOf_i8_args_queries_items_kind ) | No      | enum (of string) | No         | -          | Kind              |
+| - [arg](#oneOf_i2_oneOf_i8_args_queries_items_arg )   | No      | string           | No         | -          | Arg               |
 
-###### <a name="oneOf_i2_oneOf_i6_args_queries_items_kind"></a>3.7.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > kind`
+###### <a name="oneOf_i2_oneOf_i8_args_queries_items_kind"></a>3.9.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > kind`
 
 **Title:** Kind
 
@@ -1694,7 +1964,7 @@ Must be one of:
 * "player"
 * "world"
 
-###### <a name="oneOf_i2_oneOf_i6_args_queries_items_arg"></a>3.7.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > arg`
+###### <a name="oneOf_i2_oneOf_i8_args_queries_items_arg"></a>3.9.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > arg`
 
 **Title:** Arg
 
@@ -1710,7 +1980,7 @@ Must be one of:
 | **Min length** | 1  |
 | **Max length** | 40 |
 
-#### <a name="oneOf_i2_oneOf_i6_timeout_ms"></a>3.7.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > timeout_ms`
+#### <a name="oneOf_i2_oneOf_i8_timeout_ms"></a>3.9.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > timeout_ms`
 
 **Title:** Timeout Ms
 

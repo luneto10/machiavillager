@@ -15,8 +15,15 @@ class RecipeTextTest {
     }
 
     @Test
-    void describe_saysNoCraftingRecipeWhenNoneMakesTheItem() {
-        assertEquals("no crafting recipe for iron_ingot", RecipeText.describe("iron_ingot", List.of()));
+    void describe_saysNoRecipeWhenNoneMakesTheItem() {
+        assertEquals("no recipe for iron_ingot", RecipeText.describe("iron_ingot", List.of()));
+    }
+
+    @Test
+    void describe_wordsAFurnaceRecipeWithItsOneIngredient() {
+        RecipeText.Option smelt = new RecipeText.Option("furnace", List.of("raw_iron"));
+
+        assertEquals("recipe iron_ingot: 1 raw_iron (furnace)", RecipeText.describe("iron_ingot", List.of(smelt)));
     }
 
     @Test

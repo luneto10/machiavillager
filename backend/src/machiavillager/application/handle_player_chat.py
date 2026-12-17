@@ -10,6 +10,7 @@ from machiavillager.application.history_budget import fit_history
 from machiavillager.application.ports import (
     BridgeUnavailable,
     Feeling,
+    GameActions,
     GameBridge,
     LineWriter,
     WorldLook,
@@ -20,6 +21,7 @@ from machiavillager.application.prompt_builder import (
     build_prompt,
 )
 from machiavillager.application.speak_fit import fit_to_speak
+from machiavillager.domain.action_gate import ActionKind, offered_actions
 from machiavillager.domain.npc_state import COORDINATE_PLACEHOLDERS, coordinate_values
 from machiavillager.domain.perception import Detection, Need, detect, with_player
 from machiavillager.domain.perception_gate import offered_kinds
@@ -33,8 +35,13 @@ from machiavillager.domain.protocol import (
     Interrupted,
     NpcSnapshot,
     PlayerChatEvent,
+    PlaySoundAction,
+    PlaySoundArgs,
+    Rejected,
     SpeakAction,
     SpeakArgs,
+    StopFollowingAction,
+    StopFollowingArgs,
     Succeeded,
     SuggestRelationshipAction,
     SuggestRelationshipArgs,
@@ -55,6 +62,17 @@ CUT_OFF_MARK: Final = " (cut off)"
 IRRITATED_MOOD: Final = "irritated"
 # The reason the mod shows for each kind floor value: an apology is +1, warm words are +2.
 KINDNESS_REASONS: Final = {1: "apology", 2: "kind words"}
+# What a refusal reason means in plain words, for the model to react to; the reason is never quoted.
+REFUSAL_TEXT: Final = {
+    "refused": "he is not in the mood",
+    "rate_limited": "he did it a moment ago",
+    "busy": "he is in a meeting",
+    "npc_unavailable": "he is not around",
+    "player_offline": "the player is not online",
+    "not_following": "he is not following them",
+    "invalid_sound": "that sound is not one he can play",
+}
+NOT_POSSIBLE: Final = "not possible right now"
 
 
 def conversation_key(event: PlayerChatEvent) -> str:
@@ -171,6 +189,44 @@ def come_action(event: PlayerChatEvent, request_id: str) -> ComeToAction:
     )
 
 
+def _game_action(
+    event: PlayerChatEvent, kind: ActionKind, sound: str | None, request_id: str
+) -> BackendAction:
+    """Build the bridge action that one action tool asks for, for the player who spoke."""
+
+    if kind == "follow":
+        return come_action(event, request_id)
+    if kind == "stop_following":
+        return StopFollowingAction(
+            v=PROTOCOL_VERSION,
+            type="action",
+            request_id=request_id,
+            action="stop_following",
+            args=StopFollowingArgs(player=event.data.player_uuid),
+            timeout_ms=COME_TIMEOUT_MS,
+        )
+
+    # The tool checked the name against the allowlist, so the model never sends an unknown sound.
+    return PlaySoundAction(
+        v=PROTOCOL_VERSION,
+        type="action",
+        request_id=request_id,
+        action="play_sound",
+        args=PlaySoundArgs(sound=sound),
+        timeout_ms=COME_TIMEOUT_MS,
+    )
+
+
+def _result_sentence(status: TerminalStatus) -> str:
+    """The one sentence the model reads about an action: done, refused with a reason, or not."""
+
+    if isinstance(status, Succeeded):
+        return "done"
+    if isinstance(status, Rejected):
+        return f"refused: {REFUSAL_TEXT.get(status.reason, 'he could not do it')}"
+    return "it did not work"
+
+
 class HandlePlayerChat:
     """Replies to a player's chat in character, remembering what he actually said."""
 
@@ -271,6 +327,7 @@ class HandlePlayerChat:
 
         # A line the detector missed may still need the world: the model gets tools for it instead.
         look = self._look_for(event, detection, places)
+        actions = self._actions_for(event)
 
         npc = event.data.npc
         messages = build_prompt(
@@ -286,11 +343,14 @@ class HandlePlayerChat:
             facts=facts,
             asked_world=detection.asked_world,
             tools_offered=look is not None,
+            actions_offered=actions is not None,
             quiet_seconds=self._store.gap_seconds(key),
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
-        reply = await self._writer.write_reply(messages, irritated=irritated, look=look)
+        reply = await self._writer.write_reply(
+            messages, irritated=irritated, look=look, actions=actions
+        )
         lines = fill_coords(fill_places(reply.lines, places), npc)
 
         # Only the count is logged, so a silent reply shows up without any of his words in the log.
@@ -302,11 +362,6 @@ class HandlePlayerChat:
         # The feeling goes first: it is instant, while the speak below can take seconds.
         if feeling is not None:
             await self._suggest(event, feeling)
-
-        # He sets off before he talks, so he does not finish his lines first. Only when the mod's
-        # rule said he comes: the model agreeing is not enough.
-        if reply.come and npc is not None and npc.if_asked_to_come == "comes":
-            await self._send_quick(come_action(event, self._new_request_id()), "come_to")
 
         # Silence is not a line, so nothing is sent or stored; the player's line is already kept.
         if not lines:
@@ -329,6 +384,38 @@ class HandlePlayerChat:
 
         self._remember(key, lines, status)
         logger.info("reply %s finished: %s", action.request_id, status.status)
+
+    def _actions_for(self, event: PlayerChatEvent) -> GameActions | None:
+        """The action tools for this line, each run for the player who spoke; None when none fit."""
+
+        npc = event.data.npc
+        # The mod's rule decides whether he comes; the tool is offered only when it said he does.
+        comes = npc is not None and npc.if_asked_to_come == "comes"
+        offered = offered_actions(event.data.text, comes=comes)
+        if not offered:
+            return None
+
+        async def run(kind: ActionKind, sound: str | None) -> str:
+            return await self._run_action(event, kind, sound)
+
+        return GameActions(offered=offered, run=run)
+
+    async def _run_action(self, event: PlayerChatEvent, kind: ActionKind, sound: str | None) -> str:
+        """Send one action and say what happened. Never raises: the model reads the result."""
+
+        try:
+            action = _game_action(event, kind, sound, self._new_request_id())
+            status = await self._bridge.request(action)
+        except BridgeUnavailable:
+            logger.info("action %s not sent: no mod is connected", kind)
+            return NOT_POSSIBLE
+        except Exception as error:
+            # Type name only: the error text is kept out of the log, as for the other failures.
+            logger.warning("action %s failed: %s", kind, type(error).__name__)
+            return NOT_POSSIBLE
+
+        logger.info("action %s finished: %s", kind, status.status)
+        return _result_sentence(status)
 
     def _look_for(
         self,

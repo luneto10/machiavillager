@@ -14,13 +14,15 @@ from pydantic_ai.messages import (
     TextPart,
     UserPromptPart,
 )
+from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import RunUsage
 
-from machiavillager.application.ports import Feeling, Reply, WorldLook
+from machiavillager.application.ports import Feeling, GameActions, Reply, WorldLook
 from machiavillager.application.prompt_builder import PromptMessage
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.protocol.common import MAX_FEELING_REASON_LENGTH, MAX_MODELS
 from machiavillager.domain.text_clean import speakable
+from machiavillager.infrastructure.action_tools import action_toolset
 from machiavillager.infrastructure.llm_chain import (
     Pair,
     build_chain,
@@ -91,13 +93,6 @@ class SpeakOutput(BaseModel):
         ),
     )
     lines: list[str] = Field(min_length=0)
-    come: bool = Field(
-        default=False,
-        description=(
-            "True only when the player's last line asks you to come to them and your state says "
-            "you go. False otherwise."
-        ),
-    )
 
 
 class NoUsableModelError(Exception):
@@ -199,7 +194,12 @@ class LlmLineWriter:
         logger.info("LLM model override set to %s", pair)
 
     async def write_reply(
-        self, messages: list[PromptMessage], *, irritated: bool, look: WorldLook | None = None
+        self,
+        messages: list[PromptMessage],
+        *,
+        irritated: bool,
+        look: WorldLook | None = None,
+        actions: GameActions | None = None,
     ) -> Reply:
         """Return the fitted lines with model and latency. No lines means he chose silence.
 
@@ -207,14 +207,19 @@ class LlmLineWriter:
         """
 
         try:
-            return await self._answer(messages, irritated=irritated, look=look)
+            return await self._answer(messages, irritated=irritated, look=look, actions=actions)
         except Exception as error:
             # Only type names are logged: the error text can hold player words or provider details.
             logger.warning("LLM reply failed, speaking a canned line: %s", describe_error(error))
             return Reply(lines=[random.choice(CANNED_LINES)])
 
     async def _answer(
-        self, messages: list[PromptMessage], *, irritated: bool, look: WorldLook | None
+        self,
+        messages: list[PromptMessage],
+        *,
+        irritated: bool,
+        look: WorldLook | None,
+        actions: GameActions | None,
     ) -> Reply:
         """Try the chosen chain's models in order and return the first usable answer."""
 
@@ -222,8 +227,8 @@ class LlmLineWriter:
         if not routes:
             raise NoUsableModelError()
 
-        # Tools are offered only when the gate opened for this line; a plain reply runs without.
-        toolsets = [look_toolset(look)] if look is not None else None
+        # Tools are offered only when a gate opened for this line; a plain reply runs without.
+        toolsets = _toolsets(look, actions)
         instructions, history, prompt = _split_messages(messages)
         answer = await run_chain(
             routes,
@@ -235,8 +240,8 @@ class LlmLineWriter:
             log_name="LLM",
             toolsets=toolsets,
         )
-        if look is not None:
-            self._log_tools(look, answer.usage.tool_calls)
+        if toolsets:
+            self._log_tools(look, actions, answer.usage.tool_calls)
 
         # Emoji are read aloud as nonsense, so they go first; then the lines are fitted.
         output = answer.output
@@ -250,14 +255,17 @@ class LlmLineWriter:
             model=answer.label,
             latency_ms=round(answer.elapsed_ms),
             feeling=_to_feeling(output.feeling_delta, output.feeling_reason),
-            come=output.come,
             language=output.language,
         )
 
-    def _log_tools(self, look: WorldLook, called: int) -> None:
-        """Log which look tools were offered and how many calls were made. Never logs the facts."""
+    def _log_tools(self, look: WorldLook | None, actions: GameActions | None, called: int) -> None:
+        """Log which tools were offered and how many calls were made. Never logs facts or sounds."""
 
-        logger.info("LLM look tools offered %s, called %d", ",".join(look.offered), called)
+        look_names = ",".join(look.offered) if look is not None else "none"
+        action_names = ",".join(actions.offered) if actions is not None else "none"
+        logger.info(
+            "LLM tools offered look=%s actions=%s, called %d", look_names, action_names, called
+        )
 
     def _log_answer(self, outcome: str, label: str, usage: RunUsage, elapsed_ms: float) -> None:
         """Log which model answered and what it cost. Never logs the text."""
@@ -270,6 +278,17 @@ class LlmLineWriter:
             usage.input_tokens,
             usage.output_tokens,
         )
+
+
+def _toolsets(look: WorldLook | None, actions: GameActions | None) -> list[FunctionToolset] | None:
+    """The look and action toolsets offered for this line; None when neither is."""
+
+    toolsets: list[FunctionToolset] = []
+    if look is not None:
+        toolsets.append(look_toolset(look))
+    if actions is not None and actions.offered:
+        toolsets.append(action_toolset(actions))
+    return toolsets or None
 
 
 def _to_feeling(delta: int, reason: str) -> Feeling | None:

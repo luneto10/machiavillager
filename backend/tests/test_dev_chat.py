@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from machiavillager.api.bridge.ids import new_request_id
 from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.handle_player_chat import HandlePlayerChat
-from machiavillager.application.ports import Reply, WorldLook
+from machiavillager.application.ports import GameActions, Reply, WorldLook
 from machiavillager.application.prompt_builder import PromptMessage
 from machiavillager.domain.protocol import (
     MAX_LINE_LENGTH,
@@ -118,7 +118,12 @@ class _FixedWriter:
     """Stands in for the LLM: answers with fixed lines, so no network is used."""
 
     async def write_reply(
-        self, messages: list[PromptMessage], *, irritated: bool, look: WorldLook | None = None
+        self,
+        messages: list[PromptMessage],
+        *,
+        irritated: bool,
+        look: WorldLook | None = None,
+        actions: GameActions | None = None,
     ) -> Reply:
         return Reply(lines=["Ah, Luciano.", "Sit down."])
 

@@ -505,23 +505,6 @@ def test_none_reason_is_no_feeling_even_with_a_delta():
     assert _to_feeling(-3, "none") is None
 
 
-def _come_model(come: bool) -> FunctionModel:
-    """A fake model that answers with one line and says whether he comes."""
-
-    def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        args = {"lines": ["Já vou."], "come": come, **REQUIRED_FEELING}
-        return ModelResponse(parts=[ToolCallPart(tool_name="speak", args=args)], model_name="fake")
-
-    return FunctionModel(reply, model_name="fake-come")
-
-
-@pytest.mark.parametrize("come", [True, False])
-def test_come_comes_back_in_the_reply(come):
-    writer = _writer(_chain(_come_model(come)))
-
-    assert asyncio.run(writer.write_reply(_prompt(), irritated=False)).come is come
-
-
 @pytest.mark.parametrize("language", ["en", "pt"])
 def test_the_language_the_model_names_comes_back_in_the_reply(language):
     def reply(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -557,7 +540,7 @@ def test_the_speak_tool_requires_the_feeling_fields_before_the_lines():
 
     schema = seen[0]
     assert {"language", "feeling_reason", "feeling_delta", "lines"} <= set(schema["required"])
-    assert "come" not in schema["required"]
+    assert "come" not in schema["properties"]
     assert list(schema["properties"])[:4] == [
         "language",
         "feeling_reason",
