@@ -59,6 +59,8 @@ class Reply:
     feeling: Feeling | None = None
     # True when the player asked him to come and he agreed; the mod's rule still decides.
     come: bool = False
+    # "en" or "pt", as the model named the player's language; None for a canned line.
+    language: str | None = None
 
 
 class LineWriter(Protocol):

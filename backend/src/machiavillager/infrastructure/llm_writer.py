@@ -2,7 +2,7 @@
 
 import logging
 import random
-from typing import Final
+from typing import Final, Literal
 
 import pydantic_ai
 from pydantic import BaseModel, Field
@@ -59,6 +59,15 @@ MAX_FEELING_DELTA: Final = 5
 
 class SpeakOutput(BaseModel):
     # No docstring on purpose: PydanticAI appends it to the tool description the model sees.
+
+    # Language first of all: naming it before writing makes the model commit to it, which a rule
+    # in the prompt did not (English lines came back in Portuguese). Voice reads it later.
+    language: Literal["en", "pt"] = Field(
+        description=(
+            "The language of the player's last line: en for English, pt for Portuguese. Every "
+            "line you write is in this language, whatever language the earlier lines used."
+        ),
+    )
 
     # Feeling first: the model judges the player's last line before it writes the reply.
     # Two flat fields, not one nested object: NVIDIA rejects the $defs a nested model adds, and
@@ -242,6 +251,7 @@ class LlmLineWriter:
             latency_ms=round(answer.elapsed_ms),
             feeling=_to_feeling(output.feeling_delta, output.feeling_reason),
             come=output.come,
+            language=output.language,
         )
 
     def _log_tools(self, look: WorldLook, called: int) -> None:

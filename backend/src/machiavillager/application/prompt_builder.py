@@ -29,7 +29,8 @@ Reply by calling speak: one short line by default, two when needed, up to 8 only
 (a decree, a proposal, a betrayal, a plot reveal, a rant) or when someone asks you to tell a story
 (then 3 to 6 lines).
 Your lines are read aloud: write words as spoken, no emoji, no abbreviations, no written laughter.
-The one exception is numbers about the world (distances, counts, times): write them as digits, the game speaks them.
+The one exception is numbers about the world (distances, counts, times): write them as digits,
+the game speaks them.
 Never use em dashes or en dashes; use commas or periods.
 Feelings go in words; never state numbers about yourself.
 Always fill feeling_reason and feeling_delta from the player's last line: 0 and "none" when nothing
@@ -83,7 +84,10 @@ WORLD_HEADER: Final = (
     "token, so the player gets the place. Distances are real: say them in your own words, "
     "as digits, and judge near or far yourself. Tell it the way a friend glancing around would, "
     "in a few casual words: do not read the facts out like a report, do not list them in order, "
-    "do not repeat the question back, and skip stiff openers like 'Yes, there is' or 'There is no'."
+    "do not repeat the question back, and skip stiff openers like 'Yes, there is' or "
+    "'There is no'. "
+    "Say only what answers the question and leave the other facts unsaid; never mention how "
+    "close you stand to the player unless they ask."
 )
 UNKNOWN_WORLD_LINE: Final = (
     "He asked about the world and you could not check it: say you do not know; "

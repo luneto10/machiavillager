@@ -10,7 +10,7 @@ from machiavillager.domain.perception import Need
 from machiavillager.infrastructure.llm_chain import Pair
 from machiavillager.infrastructure.llm_writer import CANNED_LINES, LlmLineWriter
 
-REQUIRED_FEELING = {"feeling_reason": "none", "feeling_delta": 0}
+REQUIRED_FEELING = {"language": "en", "feeling_reason": "none", "feeling_delta": 0}
 FACT = "biome plains, daytime, clear"
 
 

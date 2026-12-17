@@ -21,7 +21,7 @@ from machiavillager.infrastructure.model_params import (
 AZURE_GPT6 = "gpt-6-luna-machi"
 REASONING_EXTRA = {"max_completion_tokens": 800, "reasoning_effort": "none"}
 # The speak tool requires both feeling fields next to the lines.
-SPEAK_ARGS = {"lines": ["Hi."], "feeling_reason": "none", "feeling_delta": 0}
+SPEAK_ARGS = {"lines": ["Hi."], "language": "en", "feeling_reason": "none", "feeling_delta": 0}
 
 
 def _settings(provider: str, model_id: str) -> ModelSettings:
