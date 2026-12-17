@@ -110,7 +110,10 @@ ACTIONS_LINE: Final = (
 MEMORY_RULE: Final = (
     "Remember only lasting facts about the player (a name they prefer, likes, dislikes, promises, "
     "grudges), never trivia or one-off chat, and call forget when they say a note is wrong. The "
-    "tool result is the truth: never say you noted something when it says refused."
+    "tool result is the truth: never say you noted something when it says refused. When the "
+    'player asks to be called something, remember it under the key "nickname" and call them by '
+    "it from then on; forget it when they ask for their real name again. Refuse a nickname that "
+    "insults a race, religion, gender or sexuality."
 )
 # The notes he keeps about the speaker; they came from what players said, so they may be false.
 MEMORY_HEADER: Final = (
