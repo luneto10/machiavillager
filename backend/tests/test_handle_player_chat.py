@@ -25,11 +25,13 @@ from machiavillager.application.ports import (
     WorldLook,
 )
 from machiavillager.application.prompt_builder import (
+    ON_HIS_MIND_LINE,
     TOOLS_LINE,
     UNKNOWN_WORLD_LINE,
     PromptMessage,
     quiet_line,
 )
+from machiavillager.domain.on_his_mind import TOPICS
 from machiavillager.domain.perception import Need
 from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
@@ -1145,3 +1147,93 @@ def test_with_memory_off_no_tools_are_offered_and_no_notes_are_read():
 
     assert writer.memories_seen == [None]
     assert "What you noted" not in _notes_text(writer.calls[0][0])
+
+
+def _topic_handler(writer: FakeWriter, roll) -> HandlePlayerChat:
+    return HandlePlayerChat(
+        writer,
+        FakeBridge(_succeeded()),
+        ConversationStore(),
+        lambda: PERSONA,
+        "mild",
+        lambda: REQUEST_ID,
+        lambda: NOW,
+        roll=roll,
+    )
+
+
+def _topic_line(topic: str) -> str:
+    return ON_HIS_MIND_LINE.format(topic=topic)
+
+
+def _player_event(player: str, event_id: str, addressed: str = "name") -> PlayerChatEvent:
+    event = _chat_event(text="oi", addressed=addressed, event_id=event_id)
+    data = event.data.model_copy(update={"player_uuid": UUID(player)})
+    return event.model_copy(update={"data": data})
+
+
+def test_a_small_talk_reply_gets_a_topic_in_the_prompt():
+    writer = FakeWriter()
+
+    _run(_topic_handler(writer, roll=lambda: 0.0), _chat_event(text="oi", addressed="name"))
+
+    system_text = "\n".join(m.content for m in writer.calls[0][0] if m.role == "system")
+    assert _topic_line(TOPICS[0]) in system_text.splitlines()
+
+
+def test_the_same_topic_is_not_offered_twice_in_a_row_to_one_player():
+    writer = FakeWriter()
+    handler = _topic_handler(writer, roll=lambda: 0.0)
+
+    _run(
+        handler,
+        _player_event(PLAYER_UUID, "evt_test00000001"),
+        _player_event(PLAYER_UUID, "evt_test00000002"),
+    )
+
+    first_system = "\n".join(m.content for m in writer.calls[0][0] if m.role == "system")
+    second_system = "\n".join(m.content for m in writer.calls[1][0] if m.role == "system")
+    assert _topic_line(TOPICS[0]) in first_system.splitlines()
+    assert _topic_line(TOPICS[1]) in second_system.splitlines()
+    assert _topic_line(TOPICS[0]) not in second_system.splitlines()
+
+
+def test_another_player_keeps_an_independent_topic_history():
+    other = "11111111-2222-4333-8444-555555555555"
+    writer = FakeWriter()
+    handler = _topic_handler(writer, roll=lambda: 0.0)
+
+    _run(
+        handler,
+        _player_event(PLAYER_UUID, "evt_test00000001"),
+        _player_event(other, "evt_test00000002"),
+        _player_event(PLAYER_UUID, "evt_test00000003"),
+    )
+
+    lines = ["\n".join(m.content for m in messages) for messages, _ in writer.calls]
+    assert _topic_line(TOPICS[0]) in lines[1].splitlines()
+    assert _topic_line(TOPICS[1]) in lines[2].splitlines()
+
+
+@pytest.mark.parametrize("addressed", ["butt_in", "near"])
+def test_no_topic_is_offered_when_he_is_butting_in_or_overhearing(addressed):
+    writer = FakeWriter()
+
+    _run(
+        _topic_handler(writer, roll=lambda: 0.0),
+        _player_event(PLAYER_UUID, "evt_test00000001", addressed=addressed),
+    )
+
+    assert "On his mind today" not in "\n".join(m.content for m in writer.calls[0][0])
+
+
+def test_no_topic_is_offered_when_an_action_tool_is_offered():
+    writer = FakeWriter()
+
+    _run(
+        _topic_handler(writer, roll=lambda: 0.0),
+        _chat_event(text="vem aqui", addressed="name", npc=_npc("calm", "comes")),
+    )
+
+    assert writer.actions_seen[0] is not None
+    assert "On his mind today" not in "\n".join(m.content for m in writer.calls[0][0])
