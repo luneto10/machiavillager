@@ -53,14 +53,20 @@ def book_prompt(
 def clamp_entry(text: str) -> str | None:
     """Strip the entry, drop it when empty, and cut it at a word boundary to the protocol limit."""
 
+    return clamp_text(text, MAX_ENTRY_LENGTH)
+
+
+def clamp_text(text: str, limit: int) -> str | None:
+    """Strip the text, drop it when empty, and cut it at a word boundary to the limit."""
+
     stripped = text.strip()
     if not stripped:
         return None
-    if len(stripped) <= MAX_ENTRY_LENGTH:
+    if len(stripped) <= limit:
         return stripped
 
-    # A word cut in half reads badly, so the entry ends at the last space that still fits.
-    cut = stripped[:MAX_ENTRY_LENGTH]
+    # A word cut in half reads badly, so the text ends at the last space that still fits.
+    cut = stripped[:limit]
     space = cut.rfind(" ")
     if space > 0:
         cut = cut[:space]
@@ -71,7 +77,7 @@ def _data_block(notes: list[tuple[str, str]], lines: list[ConversationLine]) -> 
     """The notes and the recent lines, escaped, in tags the model is told to treat as data."""
 
     note_lines = [f"- {escape_markup(key)}: {escape_markup(text)}" for key, text in notes]
-    recent = [_recent_line(line) for line in lines]
+    recent = [dialogue_line(line) for line in lines]
     return "\n".join(
         [
             DATA_RULE,
@@ -85,7 +91,7 @@ def _data_block(notes: list[tuple[str, str]], lines: list[ConversationLine]) -> 
     )
 
 
-def _recent_line(line: ConversationLine) -> str:
+def dialogue_line(line: ConversationLine) -> str:
     """One line of the recent talk: a game event, his own line, or a player's line."""
 
     if line.system:

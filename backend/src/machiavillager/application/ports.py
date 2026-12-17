@@ -189,8 +189,23 @@ class BookStore(Protocol):
         """Save the entry of this player, replacing the one he had."""
 
 
-class WorldStore(MemoryStore, BookStore, Protocol):
-    """What one world keeps: his notes about players and his Black Book."""
+class SummaryStore(Protocol):
+    """Keeps the rolling summary of each conversation: what he remembers of its older lines."""
+
+    def summary(self, key: str) -> tuple[str, int] | None:
+        """Return (text, id of the newest line it covers), or None when there is no summary yet."""
+
+    def save_summary(self, key: str, text: str, upto_id: int) -> None:
+        """Replace the summary of this conversation."""
+
+    def lines_outside_window(
+        self, key: str, after_id: int, window: int
+    ) -> list[tuple[int, ConversationLine]]:
+        """Return (id, line) of the lines after after_id outside the newest window, oldest first."""
+
+
+class WorldStore(MemoryStore, BookStore, SummaryStore, Protocol):
+    """What one world keeps: his notes about players, his Black Book and the rolling summaries."""
 
 
 class BookWriter(Protocol):
@@ -201,6 +216,16 @@ class BookWriter(Protocol):
 
     async def write_entry(self, messages: list[PromptMessage]) -> str | None:
         """Return the raw entry text, or None on any failure. Never raises for provider problems."""
+
+
+class SummaryWriter(Protocol):
+    """Writes one rolling summary from a built prompt."""
+
+    @property
+    def has_models(self) -> bool: ...
+
+    async def write_summary(self, messages: list[PromptMessage]) -> str | None:
+        """Return the raw summary text, or None on any failure. Never raises for provider issues."""
 
 
 class BatchWriter(Protocol):

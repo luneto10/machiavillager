@@ -18,12 +18,14 @@ from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.handle_player_chat import HandlePlayerChat
-from machiavillager.application.ports import BookStore, GameBridge, MemoryStore
+from machiavillager.application.ports import BookStore, GameBridge, MemoryStore, SummaryStore
+from machiavillager.application.rolling_summary import RollingSummary
 from machiavillager.application.world_session import WorldSession
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
 from machiavillager.infrastructure.llm_book_writer import LlmBookWriter
 from machiavillager.infrastructure.llm_meeting_reply_writer import LlmMeetingReplyWriter
 from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
+from machiavillager.infrastructure.llm_summary_writer import LlmSummaryWriter
 from machiavillager.infrastructure.llm_writer import LlmLineWriter
 from machiavillager.infrastructure.persona import read_persona
 from machiavillager.infrastructure.settings import Settings, get_settings
@@ -96,12 +98,41 @@ def _build_black_book(
     )
 
 
+def _build_rolling_summary(settings: Settings, summaries: SummaryStore) -> RollingSummary | None:
+    """The keeper that summarizes older talk, or None when no batch model has a key to write it."""
+
+    writer = LlmSummaryWriter.from_settings(settings)
+    return _if_keyed(
+        writer,
+        "no rolling summaries are written",
+        lambda: RollingSummary(writer, summaries),
+    )
+
+
+def _on_activity(
+    black_book: BlackBookKeeper | None, rolling: RollingSummary | None
+) -> Callable[[str, str, str | None], None] | None:
+    """One hook for every kept line: the Black Book counts it, the summary updates when due."""
+
+    if black_book is None and rolling is None:
+        return None
+
+    def on_activity(player_uuid: str, name: str, phase: str | None) -> None:
+        if black_book is not None:
+            black_book.note(player_uuid, name, phase)
+        if rolling is not None:
+            rolling.note(f"player:{player_uuid}", name)
+
+    return on_activity
+
+
 def _build_player_chat(
     settings: Settings,
     bridge: GameBridge,
     writer: LlmLineWriter,
     store: ConversationStore,
     memories: MemoryStore,
+    summaries: SummaryStore,
     on_activity: Callable[[str, str, str | None], None] | None,
 ) -> HandlePlayerChat | None:
     """The AI reply to player chat, or None when no model has a key to write it."""
@@ -121,6 +152,7 @@ def _build_player_chat(
             show_model=settings.dev_endpoints,
             memories=memories,
             on_activity=on_activity,
+            summaries=summaries,
         ),
     )
 
@@ -215,9 +247,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         chat_store.attach(world_database)
         world_session.attach(world_database)
 
-    # The Black Book counts the talk with each player; no keeper means nothing is counted.
+    # The Black Book counts the talk with each player; the rolling summary follows the same talk.
     black_book = _build_black_book(effective, game_bridge, world_session, world_session, chat_store)
-    on_activity = black_book.note if black_book is not None else None
+    rolling_summary = _build_rolling_summary(effective, world_session)
+    on_activity = _on_activity(black_book, rolling_summary)
 
     # Everything handle_event, the welcome and the dev routes read, built once and never changed.
     app.state.services = Services(
@@ -226,7 +259,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         dev_echo=effective.dev_echo,
         dev_endpoints=effective.dev_endpoints,
         handle_player_chat=_build_player_chat(
-            effective, game_bridge, writer, chat_store, world_session, on_activity
+            effective, game_bridge, writer, chat_store, world_session, world_session, on_activity
         ),
         handle_lines_needed=_build_lines_needed(effective, game_bridge),
         handle_meeting_needed=_build_meeting_needed(effective, game_bridge),

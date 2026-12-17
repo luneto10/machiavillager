@@ -17,6 +17,7 @@ from machiavillager.application.ports import (
     LineWriter,
     MemoryStore,
     MemoryTools,
+    SummaryStore,
     WorldLook,
 )
 from machiavillager.application.prompt_builder import (
@@ -266,6 +267,7 @@ class HandlePlayerChat:
         memories: MemoryStore | None = None,
         roll: Callable[[], float] = random.random,
         on_activity: Callable[[str, str, str | None], None] | None = None,
+        summaries: SummaryStore | None = None,
     ) -> None:
         self._writer = writer
         self._bridge = bridge
@@ -287,6 +289,8 @@ class HandlePlayerChat:
         self._topics: dict[str, deque[str]] = {}
         # Told after each reply is sent, so the Black Book can count the talk with this player.
         self._on_activity = on_activity
+        # None turns the rolling summary off: no older talk is read back into the prompt.
+        self._summaries = summaries
         # Grudges are not persisted: a backend restart forgives everyone.
         self._grudges: dict[str, Grudge] = {}
 
@@ -370,6 +374,7 @@ class HandlePlayerChat:
         look = self._look_for(event, detection, places)
         actions = self._actions_for(event)
         memory, notes = self._memory_for(event)
+        past_summary = self._past_summary(key)
         topic = self._topic_for(event, actions)
 
         npc = event.data.npc
@@ -392,6 +397,7 @@ class HandlePlayerChat:
             memory_tools=memory is not None,
             on_his_mind=topic,
             insult_hint=INSULT_HINTS.get(reaction),
+            past_summary=past_summary,
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
@@ -466,6 +472,14 @@ class HandlePlayerChat:
         player = str(event.data.player_uuid)
         notes = [(note.key, note.text) for note in self._memories.list(player)]
         return MemoryTools(self._memories, player, has_memories=bool(notes)), notes
+
+    def _past_summary(self, key: str) -> str | None:
+        """His rolling summary of the older talk in this thread; None when off or not written."""
+
+        if self._summaries is None:
+            return None
+        saved = self._summaries.summary(key)
+        return None if saved is None else saved[0]
 
     def _topic_for(self, event: PlayerChatEvent, actions: GameActions | None) -> str | None:
         """A small-talk topic the player has not heard lately; None when it is not small talk."""

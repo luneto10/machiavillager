@@ -58,6 +58,14 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         updated_at REAL NOT NULL DEFAULT (unixepoch())
     );
     """,
+    """
+    CREATE TABLE summaries (
+        conversation TEXT PRIMARY KEY,
+        text TEXT NOT NULL,
+        upto_id INTEGER NOT NULL,
+        updated_at REAL NOT NULL DEFAULT (unixepoch())
+    );
+    """,
 )
 
 
@@ -112,6 +120,39 @@ class WorldDatabase:
             (player, name, text),
         )
         self._connection.commit()
+
+    def summary(self, key: str) -> tuple[str, int] | None:
+        row = self._connection.execute(
+            "SELECT text, upto_id FROM summaries WHERE conversation = ?", (key,)
+        ).fetchone()
+        return None if row is None else (row[0], row[1])
+
+    def save_summary(self, key: str, text: str, upto_id: int) -> None:
+        self._connection.execute(
+            "INSERT INTO summaries (conversation, text, upto_id, updated_at)"
+            " VALUES (?, ?, ?, unixepoch())"
+            " ON CONFLICT (conversation) DO UPDATE SET"
+            " text = excluded.text, upto_id = excluded.upto_id, updated_at = excluded.updated_at",
+            (key, text, upto_id),
+        )
+        self._connection.commit()
+
+    def lines_outside_window(
+        self, key: str, after_id: int, window: int
+    ) -> list[tuple[int, ConversationLine]]:
+        # The newest window rows are the prompt's own lines, so the summary only covers the rest.
+        rows = self._connection.execute(
+            "SELECT id, speaker, text, from_npc, system FROM messages"
+            " WHERE conversation = ? AND id > ?"
+            " AND id NOT IN (SELECT id FROM messages WHERE conversation = ?"
+            " ORDER BY id DESC LIMIT ?)"
+            " ORDER BY id",
+            (key, after_id, key, window),
+        ).fetchall()
+        return [
+            (row_id, ConversationLine(speaker, text, from_npc=bool(from_npc), system=bool(system)))
+            for row_id, speaker, text, from_npc, system in rows
+        ]
 
     def list(self, player: str) -> list[Memory]:
         rows = self._connection.execute(

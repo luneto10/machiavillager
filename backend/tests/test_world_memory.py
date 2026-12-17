@@ -67,13 +67,13 @@ def test_a_hostile_world_name_stays_inside_the_data_folder(tmp_path: Path):
     assert files[0].parent == tmp_path / "worlds"
 
 
-def test_schema_version_is_four(tmp_path: Path):
+def test_schema_version_is_five(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")):
         pass
 
     files = list((tmp_path / "worlds").glob("*.sqlite"))
     with contextlib.closing(sqlite3.connect(files[0])) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 5
 
 
 def test_a_game_event_line_keeps_its_system_flag_across_a_reopen(tmp_path: Path):
@@ -177,3 +177,58 @@ def test_a_version_two_file_is_upgraded_and_keeps_its_chat(tmp_path: Path):
         assert upgraded.load(KEY, 10) == [_line("kept")]
         assert upgraded.remember(PLAYER, "name", "Lu") == NOTED
         assert upgraded.list(PLAYER) == [Memory("name", "Lu", claimed=True)]
+
+
+def test_a_version_four_file_is_upgraded_and_keeps_its_rows(tmp_path: Path):
+    path = tmp_path / "v4.sqlite"
+    # Built the way version 4 wrote it: the first four migrations, with chat and a note in place.
+    with contextlib.closing(sqlite3.connect(path)) as connection:
+        connection.executescript("".join(MIGRATIONS[:4]) + "PRAGMA user_version = 4;")
+        connection.execute(
+            "INSERT INTO messages (conversation, speaker, text, from_npc) VALUES (?, ?, ?, ?)",
+            (KEY, "Luciano", "kept", 0),
+        )
+        connection.commit()
+    with contextlib.closing(WorldDatabase(path)) as db:
+        db.remember(PLAYER, "name", "Lu")
+
+    with contextlib.closing(WorldDatabase(path)) as upgraded:
+        assert upgraded.load(KEY, 10) == [_line("kept")]
+        assert upgraded.list(PLAYER) == [Memory("name", "Lu", claimed=True)]
+        assert upgraded.summary(KEY) is None
+
+
+def test_a_saved_summary_is_read_back_and_replaced(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        db.save_summary(KEY, "First.", 4)
+        db.save_summary(KEY, "Second.", 9)
+
+        assert db.summary(KEY) == ("Second.", 9)
+
+
+def test_lines_outside_window_leave_out_the_newest_window(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        for number in range(25):
+            db.append(KEY, _line(f"line {number}"))
+
+        older = db.lines_outside_window(KEY, 0, 20)
+
+    assert [row_id for row_id, _ in older] == [1, 2, 3, 4, 5]
+    assert [line.text for _, line in older] == [f"line {number}" for number in range(5)]
+
+
+def test_lines_outside_window_start_after_the_given_id(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        for number in range(25):
+            db.append(KEY, _line(f"line {number}"))
+
+        assert [row_id for row_id, _ in db.lines_outside_window(KEY, 3, 20)] == [4, 5]
+
+
+def test_lines_outside_window_count_only_their_own_conversation(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        for number in range(25):
+            db.append("player:other", _line(f"other {number}"))
+        db.append(KEY, _line("mine"))
+
+        assert db.lines_outside_window(KEY, 0, 20) == []
