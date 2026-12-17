@@ -33,7 +33,7 @@ import io.github.luneto10.machiavillager.domain.bridge.SettingsChangedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
-import io.github.luneto10.machiavillager.minecraft.config.MachiavillagerConfig;
+import io.github.luneto10.machiavillager.minecraft.settings.ServerSettings;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.speech.SpeechRules;
 import io.github.luneto10.machiavillager.minecraft.bridge.ActionExecutor;
@@ -209,13 +209,14 @@ public final class BridgeLifecycle {
             activeSession = Session.bridgeOff(new NpcLines(server, () -> false, event -> false));
             return;
         }
+        // This world's own values, so the hello says which language and profanity this save uses.
+        ServerSettings.Values settings = ServerSettings.current(server);
         BridgeClient started = new BridgeClient(
                 config,
                 modVersion(),
                 worldId(server),
-                MachiavillagerConfig.language().tag(),
-                MachiavillagerConfig.profanity().wire(),
-                server,
+                settings.language().tag(),
+                settings.profanity().wire(),                server,
                 BridgeLifecycle::onMessage);
         // Fresh per start, so a restart shows "no reply yet" again until the next reply.
         ModelLine line = new ModelLine();

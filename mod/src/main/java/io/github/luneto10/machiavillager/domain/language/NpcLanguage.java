@@ -1,5 +1,7 @@
 package io.github.luneto10.machiavillager.domain.language;
 
+import java.util.Optional;
+
 /** The language the NPC speaks. The tag is the wire value the backend reads. */
 public enum NpcLanguage {
     ENGLISH("en"),
@@ -17,11 +19,16 @@ public enum NpcLanguage {
 
     /** The language with this tag, or English when the tag is unknown. */
     public static NpcLanguage fromTag(String tag) {
+        return parseTag(tag).orElse(ENGLISH);
+    }
+
+    /** The language with this tag, empty when the tag is unknown. The command uses it to reject bad input. */
+    public static Optional<NpcLanguage> parseTag(String tag) {
         for (NpcLanguage language : values()) {
             if (language.tag.equals(tag)) {
-                return language;
+                return Optional.of(language);
             }
         }
-        return ENGLISH;
+        return Optional.empty();
     }
 }
