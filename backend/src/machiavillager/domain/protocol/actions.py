@@ -201,7 +201,7 @@ class DeliverLinesArgs(ClosedModel):
         default=None,
         description=(
             "How he feels about the player, as an affinity band, for the kinds that carry one. "
-            "Set from the lines_needed event. Omitted for bark, hint and mutter. "
+            "Set from the lines_needed event. Omitted for mutter. "
             'Example: "despised".'
         ),
     )  # type: ignore[assignment]

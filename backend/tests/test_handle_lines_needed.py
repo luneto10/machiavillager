@@ -11,6 +11,7 @@ from machiavillager.application.handle_lines_needed import (
     fits_kind,
 )
 from machiavillager.application.ports import BridgeUnavailable
+from machiavillager.domain.npc_state import BAND_NAMES
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
     PROTOCOL_VERSION,
@@ -35,10 +36,13 @@ class FakeBatchWriter:
         self,
         answers: list[list[str]] | None = None,
         gate: asyncio.Event | None = None,
+        band_answers: list[dict[str, list[str]]] | None = None,
     ) -> None:
         self._answers = list(answers or [])
+        self._band_answers = list(band_answers or [])
         self._gate = gate
         self.calls: list[tuple[str, str, str, str | None]] = []
+        self.band_calls: list[tuple[str, str, str]] = []
 
     async def write_batch(
         self, kind: str, phase: str, mood: str, band: str | None = None
@@ -49,6 +53,14 @@ class FakeBatchWriter:
         if not self._answers:
             return []
         return list(self._answers.pop(0))
+
+    async def write_band_batch(self, kind: str, phase: str, mood: str) -> dict[str, list[str]]:
+        self.band_calls.append((kind, phase, mood))
+        if self._gate is not None:
+            await self._gate.wait()
+        if not self._band_answers:
+            return {}
+        return self._band_answers.pop(0)
 
 
 def _handler(
@@ -493,7 +505,7 @@ def test_new_kinds_reject_the_placeholders_they_forbid(kind, line):
 
 
 def test_band_reaches_the_writer_and_is_echoed_in_deliver_lines():
-    writer = FakeBatchWriter([PLAIN_LINES])
+    writer = FakeBatchWriter(band_answers=[_band_lines()])
     bridge = FakeBridge()
 
     _run(
@@ -501,18 +513,120 @@ def test_band_reaches_the_writer_and_is_echoed_in_deliver_lines():
         _event(kind="hurt", mood="irritated", band="despised"),
     )
 
-    assert writer.calls == [("hurt", "seeds", "irritated", "despised")]
-    assert bridge.actions[0].args.band == "despised"
+    assert writer.band_calls == [("hurt", "seeds", "irritated")]
+    assert [action.args.band for action in bridge.actions] == list(BAND_NAMES)
 
 
-def test_the_same_kind_in_another_band_is_a_separate_pool():
-    writer = FakeBatchWriter([PLAIN_LINES, PLAIN_LINES])
+def test_a_band_event_after_a_banded_call_waits_the_refresh_time_not_a_second_call():
+    writer = FakeBatchWriter(band_answers=[_band_lines(), _band_lines()])
     handler = _handler(writer, FakeBridge(), FakeClock())
 
     _run(handler, _event(kind="hurt", band="despised"))
     _run(handler, _event(kind="hurt", band="adored", event_id="evt_test00000002"))
 
-    assert [call[3] for call in writer.calls] == ["despised", "adored"]
+    assert len(writer.band_calls) == 1
+    assert writer.calls == []
+
+
+def _band_lines() -> dict[str, list[str]]:
+    """One valid batch per band, each with its own lines so a mix-up shows."""
+
+    return {
+        band: [f"{band.capitalize()} line {i} here." for i in range(MIN_VALID_LINES)]
+        for band in BAND_NAMES
+    }
+
+
+def test_one_band_call_delivers_one_action_per_band():
+    writer = FakeBatchWriter(band_answers=[_band_lines()])
+    bridge = FakeBridge()
+
+    _run(_handler(writer, bridge, FakeClock()), _event(kind="hurt", band="neutral"))
+
+    assert writer.band_calls == [("hurt", "seeds", "bored")]
+    assert writer.calls == []
+    assert [action.args.band for action in bridge.actions] == list(BAND_NAMES)
+    assert bridge.actions[1].args.lines == _band_lines()["distrusted"]
+
+
+def test_a_thin_band_is_not_delivered_while_the_others_are(caplog):
+    answers = _band_lines()
+    answers["distrusted"] = answers["distrusted"][:4]
+    bridge = FakeBridge()
+
+    with caplog.at_level(logging.INFO):
+        _run(
+            _handler(FakeBatchWriter(band_answers=[answers]), bridge, FakeClock()),
+            _event(kind="hurt", band="neutral"),
+        )
+
+    assert "lines_needed dropped: only 4 valid lines" in caplog.text
+    assert [action.args.band for action in bridge.actions] == [
+        band for band in BAND_NAMES if band != "distrusted"
+    ]
+
+
+def test_a_banded_call_counts_once_against_the_hourly_cap(caplog):
+    writer = FakeBatchWriter(band_answers=[_band_lines()])
+    handler = _handler(writer, FakeBridge(), FakeClock(), per_hour=1)
+    _run(handler, _event(kind="hurt", band="neutral"))
+
+    # The five bands cost one attempt, so a different triple is refused by the hour's budget.
+    with caplog.at_level(logging.INFO):
+        _run(handler, _event(kind="hurt", mood="calm", band="neutral", event_id="evt_test00000002"))
+
+    assert len(writer.band_calls) == 1
+    assert "lines_needed skipped: hourly_cap" in caplog.text
+
+
+def test_another_band_of_the_same_triple_is_skipped_while_the_call_runs(caplog):
+    async def scenario() -> FakeBatchWriter:
+        gate = asyncio.Event()
+        writer = FakeBatchWriter(band_answers=[_band_lines()], gate=gate)
+        handler = _handler(writer, FakeBridge(), FakeClock())
+
+        first = asyncio.create_task(handler(_event(kind="hurt", band="despised")))
+        # Let the first call reach the writer and wait there, so all five keys are in flight.
+        await asyncio.sleep(0)
+        await handler(_event(kind="hurt", band="adored", event_id="evt_test00000002"))
+
+        gate.set()
+        await first
+        return writer
+
+    with caplog.at_level(logging.INFO):
+        writer = asyncio.run(scenario())
+
+    assert len(writer.band_calls) == 1
+    assert "lines_needed skipped: in_flight" in caplog.text
+
+
+def test_after_a_banded_call_every_band_waits_the_refresh_time():
+    writer = FakeBatchWriter(band_answers=[_band_lines(), _band_lines()])
+    clock = FakeClock()
+    handler = _handler(writer, FakeBridge(), clock)
+    _run(handler, _event(kind="hurt", band="despised"))
+
+    # The adored pool got lines in that call, so it waits the 1200 s refresh, not the 120 s retry.
+    clock.now += 121
+    _run(handler, _event(kind="hurt", band="adored", event_id="evt_test00000002"))
+    assert len(writer.band_calls) == 1
+
+    clock.now += 1100
+    _run(handler, _event(kind="hurt", band="adored", event_id="evt_test00000003"))
+    assert len(writer.band_calls) == 2
+
+
+def test_a_mutter_event_still_makes_one_single_key_call():
+    writer = FakeBatchWriter([PLAIN_LINES])
+    bridge = FakeBridge()
+
+    _run(_handler(writer, bridge, FakeClock()), _event(kind="mutter"))
+
+    assert writer.calls == [("mutter", "seeds", "bored", None)]
+    assert writer.band_calls == []
+    assert len(bridge.actions) == 1
+    assert bridge.actions[0].args.band is None
 
 
 def test_no_mod_connected_is_logged_and_counts_as_an_empty_attempt(caplog):

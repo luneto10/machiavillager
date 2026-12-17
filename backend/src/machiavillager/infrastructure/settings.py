@@ -69,6 +69,10 @@ class Settings(BaseSettings):
     # Azure endpoint, e.g. https://YOUR-RESOURCE-NAME.openai.azure.com/openai/v1/.
     azure_base_url: str | None = None
 
+    # Azure Speech resource for the voice. The region is the short name, e.g. eastus.
+    azure_speech_key: SecretStr | None = None
+    azure_speech_region: str | None = None
+
     # Ordered provider:model pairs, tried left to right. gpt-oss-120b leads: cleaner Portuguese than
     # qwen, and cheaper per call. NVIDIA bolt is second: good Portuguese, and its own request budget
     # keeps him talking when Groq is limited. Qwen is last (ADR 0005).
@@ -98,17 +102,20 @@ class Settings(BaseSettings):
     # so the chat keeps Groq's per-minute budget for replies (ADR 0005).
     llm_chain_batch: str = "nvidia:nvidia/nemotron-3.5-bolt-e4b,groq:openai/gpt-oss-120b"
 
-    # A batch is long output, so it gets more time than a chat reply.
-    llm_batch_timeout_seconds: float = 20.0
+    # A batch is long output, so it gets more time than a chat reply; a banded call is about 5x.
+    llm_batch_timeout_seconds: float = 30.0
 
-    # A batch of 30 short lines fits well inside this; the cap only stops a runaway.
-    llm_batch_max_tokens: int = 1500
+    # Five bands of 8 short lines fit well inside this; the cap only stops a runaway.
+    llm_batch_max_tokens: int = 3000
 
     # Language tag of the batch lines (BCP 47 style, e.g. "en" or "pt-BR").
     lines_language: str = Field(default="en", pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$")
 
     # Lines per batch the model is asked for; the contract caps a batch at 30.
     lines_batch_size: int = Field(default=15, ge=1, le=MAX_BATCH_LINES)
+
+    # Lines per band in one banded batch, where one call writes all five bands.
+    lines_band_batch_size: int = Field(default=8, ge=1, le=MAX_BATCH_LINES)
 
     # Batch calls allowed in any hour, so a busy server cannot drain the provider budget.
     lines_batches_per_hour: int = Field(default=30, ge=1)

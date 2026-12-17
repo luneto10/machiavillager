@@ -11,12 +11,12 @@ import org.junit.jupiter.api.Test;
 class LineKindTest {
 
     @Test
-    void usesBand_isFalseOnlyForTheOldThreeKinds() {
-        assertFalse(LineKind.BARK.usesBand());
-        assertFalse(LineKind.HINT.usesBand());
+    void usesBand_isFalseOnlyForMutter() {
+        assertTrue(LineKind.BARK.usesBand());
+        assertTrue(LineKind.HINT.usesBand());
         assertFalse(LineKind.MUTTER.usesBand());
         for (LineKind kind : LineKind.values()) {
-            if (kind != LineKind.BARK && kind != LineKind.HINT && kind != LineKind.MUTTER) {
+            if (kind != LineKind.MUTTER) {
                 assertTrue(kind.usesBand(), kind.toString());
             }
         }

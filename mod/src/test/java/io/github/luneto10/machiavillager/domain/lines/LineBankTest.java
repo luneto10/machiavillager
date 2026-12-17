@@ -18,7 +18,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class LineBankTest {
-    private static final LineKey KEY = new LineKey(LineKind.BARK, Phase.SEEDS, Mood.CALM, AffinityBand.NONE);
+    private static final LineKey KEY = new LineKey(LineKind.BARK, Phase.SEEDS, Mood.CALM, AffinityBand.NEUTRAL);
     private static final long ASK = LineBank.ASK_INTERVAL_TICKS;
 
     @Test

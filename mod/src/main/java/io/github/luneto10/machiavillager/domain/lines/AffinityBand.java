@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * How he feels about one player, as a band of the affinity score. The banded line kinds keep one pool per band.
- * NONE is for the kinds without a band, such as bark, hint and mutter: it has no wire name.
+ * NONE is for the kind without a band, mutter: it has no wire name.
  */
 public enum AffinityBand {
     NONE,

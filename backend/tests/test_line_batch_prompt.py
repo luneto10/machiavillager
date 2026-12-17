@@ -3,11 +3,18 @@ import pytest
 from machiavillager.application.line_batch_prompt import (
     BATCH_USER_MESSAGE,
     MEETING_CLARITY,
+    build_band_batch_prompt,
     build_batch_prompt,
 )
 from machiavillager.application.prompt_builder import PROFANITY_RULES
 from machiavillager.application.prompt_parts import SECRECY_RULES, WORLD_RULE
-from machiavillager.domain.npc_state import affinity_words, register_words
+from machiavillager.domain.npc_state import (
+    AFFINITY_BANDS,
+    BAND_NAMES,
+    affinity_words,
+    band_sample_value,
+    register_words,
+)
 
 PERSONA = """\
 Shared intro about him.
@@ -44,6 +51,63 @@ def _build(
 
 def _system_text(messages) -> str:
     return "\n".join(message.content for message in messages if message.role == "system")
+
+
+def _build_bands(kind="hint", mood="bored", *, count_per_band=8):
+    return build_band_batch_prompt(
+        PERSONA,
+        kind,
+        "partner",
+        mood,
+        language="pt-BR",
+        profanity="mild",
+        count_per_band=count_per_band,
+    )
+
+
+def test_band_batch_states_the_feeling_words_of_all_five_bands():
+    text = _system_text(_build_bands(kind="hurt"))
+
+    for band in BAND_NAMES:
+        assert f"Bucket {band}. How he feels about this player: " in text
+        assert affinity_words(band_sample_value(band)) in text
+
+
+@pytest.mark.parametrize("kind", ["meeting_status", "meeting_independence"])
+def test_band_batch_gives_each_bucket_its_own_secrecy_rule_for_a_plan_kind(kind):
+    text = _system_text(_build_bands(kind=kind))
+
+    for band in BAND_NAMES:
+        assert SECRECY_RULES[band] in text
+
+
+def test_band_batch_gives_no_secrecy_rule_for_a_kind_that_is_not_secret():
+    assert "Secrecy:" not in _system_text(_build_bands(kind="hurt"))
+
+
+def test_band_batch_asks_for_the_count_per_bucket_and_says_buckets_differ():
+    text = _system_text(_build_bands(count_per_band=6))
+
+    assert "Write exactly 6 different lines" in text
+    assert "for EACH of the five buckets" in text
+    assert "clearly differ in tone and warmth" in text
+    assert "No line may repeat across buckets." in text
+
+
+def test_band_batch_leaves_out_the_register_about_answering_insults():
+    text = _system_text(_build_bands(kind="bark"))
+
+    for band in AFFINITY_BANDS:
+        assert band.register not in text
+    assert "speaks first, on his own" in text
+    assert "Poxa" in text
+
+
+def test_band_batch_answers_with_the_band_tool_once():
+    messages = _build_bands()
+
+    assert messages[-1].content == BATCH_USER_MESSAGE
+    assert "Answer by calling deliver_band_lines once" in _system_text(messages)
 
 
 def test_the_request_is_the_fixed_user_message():

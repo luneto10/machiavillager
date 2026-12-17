@@ -11,14 +11,14 @@ public final class SavedLinePools {
     }
 
     /**
-     * The pools whose id is a known key and that keep at least one valid line. Unknown ids are skipped, and so are
-     * invalid lines, which are dropped by the same rules a delivered batch passes.
+     * The pools whose id is a known key with a band that matches its kind, and that keep at least one valid line.
+     * Unknown ids are skipped, and so are invalid lines, which are dropped by the same rules a delivered batch passes.
      */
     public static Map<LineKey, List<String>> parse(Map<String, List<String>> saved) {
         Objects.requireNonNull(saved, "saved");
 
         Map<LineKey, List<String>> pools = new HashMap<>();
-        saved.forEach((id, lines) -> LineKey.fromId(id).ifPresent(key -> {
+        saved.forEach((id, lines) -> LineKey.fromId(id).filter(SavedLinePools::bandMatchesKind).ifPresent(key -> {
             // Checked here too: a line that was too long or used a foreign placeholder must never reach the bank.
             List<String> valid = LineRules.validLines(key.kind(), lines);
             if (!valid.isEmpty()) {
@@ -26,5 +26,11 @@ public final class SavedLinePools {
             }
         }));
         return Map.copyOf(pools);
+    }
+
+    // Old worlds saved bark and hint with no band; those pools can never be asked for again, so they are dropped.
+    private static boolean bandMatchesKind(LineKey key) {
+        boolean hasBand = key.band() != AffinityBand.NONE;
+        return key.kind().usesBand() == hasBand;
     }
 }
