@@ -10,6 +10,7 @@ from uuid import UUID
 import pytest
 
 from machiavillager.application.conversation_store import ConversationStore
+from machiavillager.application.gather_facts import query_action
 from machiavillager.application.handle_player_chat import (
     HandlePlayerChat,
     conversation_key,
@@ -17,6 +18,7 @@ from machiavillager.application.handle_player_chat import (
 )
 from machiavillager.application.ports import BridgeUnavailable, Feeling, Reply
 from machiavillager.application.prompt_builder import PromptMessage
+from machiavillager.domain.perception import Need
 from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
     ComeToAction,
@@ -886,3 +888,24 @@ def test_the_place_token_in_his_line_is_filled_with_the_real_numbers():
     )
 
     assert bridge.actions[-1].args.lines == ["fica em -1569, -334, uns 212 blocos"]
+
+
+def test_a_question_about_himself_asks_the_mod_for_the_player_by_uuid():
+    fact = "Luciano: health 14/20, hunger 12/20"
+    bridge = FakeBridge(_succeeded_with([fact]))
+    writer = FakeWriter()
+
+    _run(_handler(writer, bridge), _chat_event(text="quanta vida eu tenho?"))
+
+    query = bridge.actions[0]
+    assert isinstance(query, QueryAction)
+    assert [(item.kind, item.arg) for item in query.args.queries] == [("player", PLAYER_UUID)]
+    prompt_text = "\n".join(m.content for m in writer.calls[0][0])
+    assert fact in prompt_text
+
+
+def test_a_query_need_with_no_arg_leaves_the_arg_off_the_wire():
+    action = query_action((Need("world"),), REQUEST_ID)
+
+    item = json.loads(action.model_dump_json(exclude_none=True))["args"]["queries"][0]
+    assert item == {"kind": "world"}

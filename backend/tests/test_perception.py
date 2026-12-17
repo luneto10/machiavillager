@@ -1,6 +1,6 @@
 import pytest
 
-from machiavillager.domain.perception import Need, detect, normalize, resolve_item
+from machiavillager.domain.perception import Need, detect, normalize, resolve_item, with_player
 
 
 def _pairs(text: str) -> list[tuple[str, str | None]]:
@@ -230,3 +230,122 @@ def test_a_who_question_without_a_place_cue_asks_for_nothing(text):
 
     assert detection.needs == ()
     assert detection.asked_world is False
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "quanta vida eu tenho?",
+        "qual é meu hp?",
+        "tô com fome",
+        "minha fome tá alta",
+        "estou ferido?",
+        "my health?",
+        "how much health do i have",
+        "am i hungry?",
+        "i am hungry",
+        "o que tenho na mão?",
+        "o que estou segurando?",
+        "o que eu tô segurando",
+        "what am i holding?",
+        "what do i have in my hand",
+        "o que estou olhando?",
+        "to olhando pro que?",
+        "o que eu to olhando?",
+        "o que é isso que tô olhando?",
+        "what am i looking at?",
+        "como estou de vida?",
+        "como estou de fome",
+    ],
+)
+def test_a_question_about_himself_asks_for_the_player(text):
+    assert _pairs(text) == [("player", None)]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "que horas são?",
+        "é dia ou noite?",
+        "já é noite?",
+        "tá de noite?",
+        "what time is it?",
+        "is it night?",
+        "is it day",
+        "tá chovendo?",
+        "vai chover hoje?",
+        "está chovendo aí?",
+        "tem tempestade?",
+        "como está o clima?",
+        "qual o clima?",
+        "is it raining",
+        "what is the weather like",
+        "que bioma é esse?",
+        "qual o bioma aqui?",
+        "qual bioma estou?",
+        "em que bioma estamos",
+        "what biome is this",
+        "qual a dificuldade?",
+        "qual é a dificuldade desse mundo",
+        "what difficulty is this",
+        "quanta luz tem aqui?",
+        "está escuro aqui",
+    ],
+)
+def test_a_question_about_the_world_asks_for_the_world(text):
+    assert _pairs(text) == [("world", None)]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "oi, tudo bem?",
+        "como faço pra te ajudar?",
+        "que dia lindo",
+        "o clima de guerra é feio",
+        "como estou hoje?",
+        "como estou?",
+        "tenho fome de aventura",
+    ],
+)
+def test_small_talk_near_these_cues_asks_for_nothing(text):
+    detection = detect(text)
+
+    assert detection.needs == ()
+    assert detection.asked_world is False
+
+
+def test_a_life_complaint_is_not_a_question_about_his_health():
+    # "minha vida" alone is talk about his life; only "minha vida está/tá ..." asks about health.
+    assert _pairs("minha vida é difícil") == []
+    assert _pairs("minha vida tá baixa?") == [("player", None)]
+
+
+def test_the_player_and_the_world_come_after_the_existing_needs_in_order():
+    text = "onde fica o diamante, que horas são e quanta vida eu tenho?"
+
+    assert _pairs(text) == [("ore", "diamond"), ("player", None), ("world", None)]
+
+
+def test_the_cap_drops_the_world_need_before_the_player_need():
+    text = (
+        "onde fica o diamante, como faço uma picareta de ferro, "
+        "que horas são e quanta vida eu tenho?"
+    )
+
+    assert _pairs(text) == [
+        ("recipe", "iron_pickaxe"),
+        ("ore", "diamond"),
+        ("player", None),
+    ]
+
+
+def test_with_player_fills_only_the_player_need():
+    uuid = "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69"
+    needs = (Need("ore", "diamond"), Need("player"), Need("world"))
+
+    assert with_player(needs, uuid) == (
+        Need("ore", "diamond"),
+        Need("player", uuid),
+        Need("world"),
+    )

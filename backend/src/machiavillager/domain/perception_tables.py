@@ -223,3 +223,76 @@ ITEMS: Final[dict[str, str]] = {
     "estante": "bookshelf",
     "bookshelf": "bookshelf",
 }
+
+# What he asks about himself: his health, hunger, what he holds and what he looks at. Regex
+# fragments like the location cues above.
+PLAYER_STATE_CUES: Final = (
+    "minha vida esta",
+    "minha vida ta",
+    "meu hp",
+    "quanta vida eu tenho",
+    "to com fome",
+    "minha fome",
+    "estou ferido",
+    "my health",
+    "how much health",
+    "am i hungry",
+    "i am hungry",
+)
+PLAYER_HELD_CUES: Final = (
+    "o que tenho na mao",
+    "o que estou segurando",
+    "o que eu to segurando",
+    "what am i holding",
+    "what do i have in my hand",
+)
+PLAYER_LOOK_CUES: Final = (
+    "o que estou olhando",
+    "o que (eu )?to olhando",
+    "olhando (pro|pra|para) que",
+    "estou olhando (pro|pra|para) que",
+    "o que e isso que to olhando",
+    "what am i looking at",
+)
+# "como estou" alone is ordinary chat: it counts only with one of these state words after it.
+PLAYER_HOW_CUES: Final = ("como estou",)
+PLAYER_STATE_WORDS: Final = ("vida", "fome", "hp", "saude", "ferido", "machucado")
+
+# What he asks about the world: the time, the weather, the biome, the difficulty and the light.
+WORLD_TIME_CUES: Final = (
+    "que horas",
+    "e dia ou noite",
+    "ja e noite",
+    "ta de noite",
+    "what time is it",
+    "is it night",
+    "is it day",
+)
+WORLD_WEATHER_CUES: Final = (
+    "ta chovendo",
+    "vai chover",
+    "esta chovendo",
+    "tem tempestade",
+    "como esta o clima",
+    "como ta o clima",
+    "qual o clima",
+    "clima hoje",
+    "previsao do tempo",
+    "is it raining",
+    "what is the weather",
+)
+WORLD_BIOME_CUES: Final = (
+    "que bioma",
+    "qual bioma",
+    "qual o bioma",
+    "bioma aqui",
+    "em que bioma",
+    "what biome",
+)
+WORLD_DIFFICULTY_CUES: Final = (
+    "qual a dificuldade",
+    "qual e a dificuldade",
+    "what difficulty",
+    "quanta luz",
+    "esta escuro aqui",
+)

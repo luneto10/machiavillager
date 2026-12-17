@@ -38,9 +38,9 @@ public final class Facts {
                 + Compass.phrase(fromX, fromZ, x, z);
     }
 
-    /** "no diamond ore within 48 blocks". */
+    /** "no diamond ore within 48 blocks, at any depth". */
     public static String noOre(OreKind ore) {
-        return "no " + Wire.name(ore) + " ore within " + QueryRules.ORE_REACH_BLOCKS + " blocks";
+        return "no " + Wire.name(ore) + " ore within " + QueryRules.ORE_REACH_BLOCKS + " blocks, at any depth";
     }
 
     /** "village: not checked yet, ask again in a moment": a locate is rationed, so the answer may wait. */

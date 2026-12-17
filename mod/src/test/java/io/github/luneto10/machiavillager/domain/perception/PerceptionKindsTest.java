@@ -46,4 +46,10 @@ class PerceptionKindsTest {
         assertFalse(QueryKind.VILLAGE.needsArg());
         assertFalse(QueryKind.NEARBY.needsArg());
     }
+
+    @Test
+    void queryKind_playerNeedsAUuidAndWorldNeedsNone() {
+        assertTrue(QueryKind.PLAYER.needsArg());
+        assertFalse(QueryKind.WORLD.needsArg());
+    }
 }

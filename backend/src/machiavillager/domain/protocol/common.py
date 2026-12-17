@@ -120,7 +120,7 @@ BatchLine = Annotated[
 ]
 Reason = Annotated[str, StringConstraints(max_length=MAX_REASON_LENGTH)]
 # What he can look at before he answers. The mod answers each kind from the real world.
-QueryKind = Literal["village", "structure", "ore", "recipe", "nearby"]
+QueryKind = Literal["village", "structure", "ore", "recipe", "nearby", "player", "world"]
 QueryArg = Annotated[str, StringConstraints(min_length=1, max_length=MAX_QUERY_ARG_LENGTH)]
 Fact = Annotated[str, StringConstraints(min_length=1, max_length=MAX_FACT_LENGTH)]
 ErrorCode = Literal["bad_message", "unsupported_protocol", "unauthorized", "internal"]

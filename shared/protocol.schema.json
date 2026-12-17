@@ -1449,19 +1449,21 @@
       "description": "One thing to look at in the world.",
       "properties": {
         "kind": {
-          "description": "What to look at: \"village\", \"structure\", \"ore\", \"recipe\" or \"nearby\" (mobs and players around him). Example: \"ore\".",
+          "description": "What to look at: \"village\", \"structure\", \"ore\", \"recipe\", \"nearby\" (mobs and players around him), \"player\" (the one talking to him) or \"world\" (biome, time, weather). Example: \"ore\".",
           "enum": [
             "village",
             "structure",
             "ore",
             "recipe",
-            "nearby"
+            "nearby",
+            "player",
+            "world"
           ],
           "title": "Kind",
           "type": "string"
         },
         "arg": {
-          "description": "What to look for, between 1 and 40 characters: the structure name, the ore name or the item id of the recipe, in English lowercase. Not used by \"village\" and \"nearby\". Explicit null is rejected. Example: \"diamond\".",
+          "description": "What to look for, between 1 and 40 characters: the structure name, the ore name or the item id of the recipe, in English lowercase; for \"player\", that player's uuid. Not used by \"village\", \"nearby\" and \"world\". Explicit null is rejected. Example: \"diamond\".",
           "maxLength": 40,
           "minLength": 1,
           "title": "Arg",

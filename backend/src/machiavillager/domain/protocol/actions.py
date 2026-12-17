@@ -262,8 +262,9 @@ class QueryItem(ClosedModel):
 
     kind: QueryKind = Field(
         description=(
-            'What to look at: "village", "structure", "ore", "recipe" or "nearby" (mobs and '
-            'players around him). Example: "ore".'
+            'What to look at: "village", "structure", "ore", "recipe", "nearby" (mobs and '
+            'players around him), "player" (the one talking to him) or "world" (biome, time, '
+            'weather). Example: "ore".'
         )
     )
 
@@ -272,7 +273,8 @@ class QueryItem(ClosedModel):
         default=None,
         description=(
             "What to look for, between 1 and 40 characters: the structure name, the ore name or "
-            'the item id of the recipe, in English lowercase. Not used by "village" and "nearby". '
+            'the item id of the recipe, in English lowercase; for "player", that player\'s uuid. '
+            'Not used by "village", "nearby" and "world". '
             'Explicit null is rejected. Example: "diamond".'
         ),
     )  # type: ignore[assignment]

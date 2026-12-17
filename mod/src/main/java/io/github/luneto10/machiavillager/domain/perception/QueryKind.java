@@ -9,10 +9,12 @@ public enum QueryKind {
     STRUCTURE,
     ORE,
     RECIPE,
-    NEARBY;
+    NEARBY,
+    PLAYER,
+    WORLD;
 
-    /** Whether the item needs a name in its arg; village and nearby look at what is around him and take none. */
+    /** Whether the item needs a name in its arg: a structure, ore or recipe name, or a player's uuid. */
     public boolean needsArg() {
-        return this == STRUCTURE || this == ORE || this == RECIPE;
+        return this == STRUCTURE || this == ORE || this == RECIPE || this == PLAYER;
     }
 }

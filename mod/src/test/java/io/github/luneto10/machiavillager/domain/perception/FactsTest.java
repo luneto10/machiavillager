@@ -53,7 +53,7 @@ class FactsTest {
 
     @Test
     void noOre_namesTheOreAndTheReach() {
-        assertEquals("no diamond ore within 48 blocks", Facts.noOre(OreKind.DIAMOND));
+        assertEquals("no diamond ore within 48 blocks, at any depth", Facts.noOre(OreKind.DIAMOND));
     }
 
     @Test

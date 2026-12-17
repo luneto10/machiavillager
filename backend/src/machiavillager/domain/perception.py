@@ -18,6 +18,11 @@ from machiavillager.domain.perception_tables import (
     NEARBY_SUBJECTS,
     NEARBY_WORDS,
     ORES,
+    PLAYER_HELD_CUES,
+    PLAYER_HOW_CUES,
+    PLAYER_LOOK_CUES,
+    PLAYER_STATE_CUES,
+    PLAYER_STATE_WORDS,
     RECIPE_DETERMINERS,
     STRONG_RECIPE_CUES,
     STRUCTURES,
@@ -25,6 +30,10 @@ from machiavillager.domain.perception_tables import (
     TOOLS,
     VILLAGE_WORDS,
     WEAK_RECIPE_CUES,
+    WORLD_BIOME_CUES,
+    WORLD_DIFFICULTY_CUES,
+    WORLD_TIME_CUES,
+    WORLD_WEATHER_CUES,
 )
 from machiavillager.domain.protocol.common import QueryKind
 
@@ -80,6 +89,12 @@ _NEARBY_PLACE: Final = _any_of(NEARBY_PLACE_CUES)
 _ORE: Final = _word_group(ORES)
 _STRUCTURE: Final = _word_group(STRUCTURES)
 _ITEM: Final = _word_group(ITEMS)
+_PLAYER: Final = _any_of(PLAYER_STATE_CUES + PLAYER_HELD_CUES + PLAYER_LOOK_CUES)
+_HOW_AM_I: Final = _any_of(PLAYER_HOW_CUES)
+_STATE_WORD: Final = _any_of(PLAYER_STATE_WORDS)
+_WORLD: Final = _any_of(
+    WORLD_TIME_CUES + WORLD_WEATHER_CUES + WORLD_BIOME_CUES + WORLD_DIFFICULTY_CUES
+)
 
 
 def _composed(pieces: dict[str, str], materials: dict[str, str]) -> re.Pattern[str]:
@@ -169,6 +184,30 @@ def _asks_nearby(normalized: str) -> bool:
     return named or asked
 
 
+def _asks_player(normalized: str) -> bool:
+    """He asks about himself: his state, what he holds, or what he looks at."""
+
+    if _PLAYER.search(normalized) is not None:
+        return True
+    # "como estou" is ordinary chat on its own, so it needs a state word after it.
+    return _HOW_AM_I.search(normalized) is not None and _STATE_WORD.search(normalized) is not None
+
+
+def _asks_world(normalized: str) -> bool:
+    """He asks about the world's time, weather, biome, difficulty or light."""
+
+    return _WORLD.search(normalized) is not None
+
+
+def with_player(needs: tuple[Need, ...], player_uuid: str) -> tuple[Need, ...]:
+    """Fill the uuid of each player need: the mod finds the player by it."""
+
+    return tuple(
+        Need(need.kind, player_uuid) if need.kind == "player" and need.arg is None else need
+        for need in needs
+    )
+
+
 def detect(text: str) -> Detection:
     """The world needs a player's line asks for, in priority order, at most MAX_NEEDS."""
 
@@ -181,6 +220,11 @@ def detect(text: str) -> Detection:
 
     if _asks_nearby(normalized):
         needs.append(Need("nearby"))
+    # The player's own facts come before the world's: his state matters more than the weather.
+    if _asks_player(normalized):
+        needs.append(Need("player"))
+    if _asks_world(normalized):
+        needs.append(Need("world"))
 
     capped = tuple(dict.fromkeys(needs))[:MAX_NEEDS]
     return Detection(needs=capped, unresolved=unresolved)
