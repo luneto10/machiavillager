@@ -279,6 +279,7 @@ def test_a_question_about_himself_asks_for_the_player(text):
         "is it raining",
         "what is the weather like",
         "que bioma é esse?",
+        "qual o bioma aqui?",
         "qual bioma estou?",
         "em que bioma estamos",
         "what biome is this",

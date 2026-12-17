@@ -281,6 +281,8 @@ WORLD_WEATHER_CUES: Final = (
 WORLD_BIOME_CUES: Final = (
     "que bioma",
     "qual bioma",
+    "qual o bioma",
+    "bioma aqui",
     "em que bioma",
     "what biome",
 )
