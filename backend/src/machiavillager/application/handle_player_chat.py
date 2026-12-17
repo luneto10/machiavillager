@@ -20,7 +20,7 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.npc_state import COORDINATE_PLACEHOLDERS, coordinate_values
-from machiavillager.domain.perception import detect
+from machiavillager.domain.perception import detect, with_player
 from machiavillager.domain.places import fill_places, mask_places
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
@@ -259,9 +259,10 @@ class HandlePlayerChat:
 
         # Only a line that asks about the world costs the mod a round trip; other lines skip it.
         detection = detect(event.data.text)
+        needs = with_player(detection.needs, str(event.data.player_uuid))
         facts: list[str] = []
-        if detection.needs:
-            facts = await gather_facts(self._bridge, detection.needs, self._new_request_id())
+        if needs:
+            facts = await gather_facts(self._bridge, needs, self._new_request_id())
 
         # The model sees tokens for places, never their numbers; the code fills them after.
         facts, places = mask_places(facts)

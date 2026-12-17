@@ -135,6 +135,30 @@ class MessageCodecTest {
         assertTrue(json.contains("\"queries\":[{\"kind\":\"village\"},{\"kind\":\"ore\",\"arg\":\"diamond\"}]"));
     }
 
+    // The player and world query example as the shared folder writes it.
+    private static final String PLAYER_WORLD_QUERY =
+            "{\"v\":1,\"type\":\"action\",\"request_id\":\"act_01HZX8K2Q2\",\"action\":\"query\","
+                    + "\"args\":{\"queries\":[{\"kind\":\"player\",\"arg\":\"11111111-1111-4111-8111-111111111111\"},"
+                    + "{\"kind\":\"world\"}]},\"timeout_ms\":1500}";
+
+    @Test
+    void decode_readsPlayerWithItsUuidAndWorldWithoutAnArg() {
+        QueryAction query = assertInstanceOf(QueryAction.class, MessageCodec.decode(PLAYER_WORLD_QUERY));
+
+        assertEquals(List.of(
+                        new QueryItem(QueryKind.PLAYER, "11111111-1111-4111-8111-111111111111"),
+                        new QueryItem(QueryKind.WORLD, null)),
+                query.queries());
+    }
+
+    @Test
+    void encode_writesPlayerAndWorldQueryBackInTheExampleShape() {
+        String json = MessageCodec.encode(MessageCodec.decode(PLAYER_WORLD_QUERY));
+
+        assertTrue(json.contains("\"queries\":[{\"kind\":\"player\",\"arg\":\"11111111-1111-4111-8111-111111111111\"},"
+                + "{\"kind\":\"world\"}]"));
+    }
+
     @Test
     void encode_writesSucceededFactsWhenThereAreAny() {
         String json = MessageCodec.encode(new ActionStatus.Succeeded("act_01HZX8K2Q1",

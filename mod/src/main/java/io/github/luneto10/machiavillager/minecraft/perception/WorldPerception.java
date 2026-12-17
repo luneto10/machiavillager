@@ -26,6 +26,8 @@ public final class WorldPerception {
         register(new OreSource());
         register(new RecipeSource());
         register(new NearbySource());
+        register(new PlayerSource());
+        register(new WorldSource());
     }
 
     private void register(FactSource source) {
