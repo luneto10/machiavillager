@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.behavior;
 
+import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
@@ -80,7 +81,7 @@ final class BrainDebugOverlay {
 
         // Each player sees their own relationship bar, so affinity is never shown to the wrong person.
         for (ServerPlayer player : level.players()) {
-            updateRelationshipBar(player, data.relationships(), data.plan());
+            updateRelationshipBar(player, data.relationships(), data.plan(), data.standingOf(player.getUUID()));
         }
     }
 
@@ -164,7 +165,8 @@ final class BrainDebugOverlay {
         }
     }
 
-    private void updateRelationshipBar(ServerPlayer player, Relationships relationships, Optional<Plan> plan) {
+    private void updateRelationshipBar(
+            ServerPlayer player, Relationships relationships, Optional<Plan> plan, Faction side) {
         UUID playerId = player.getUUID();
         ServerBossEvent bar = relationshipBars.computeIfAbsent(
                 playerId, id -> newBar(BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.NOTCHED_10));
@@ -177,7 +179,8 @@ final class BrainDebugOverlay {
         String scheme = plan.map(current -> SEPARATOR + Wire.name(current.scheme())).orElse("");
         bar.setName(Component.literal("You" + SEPARATOR + "affinity " + affinity
                 + SEPARATOR + "independence " + relationships.independence()
-                + SEPARATOR + Wire.name(relationships.commitmentOf(playerId).stance()) + scheme + heart));
+                + SEPARATOR + Wire.name(relationships.commitmentOf(playerId).stance())
+                + SEPARATOR + "side " + side.id() + scheme + heart));
         bar.setProgress((float) affinity / Relationships.MAX);
         bar.setColor(cares ? BossEvent.BossBarColor.PINK : BossEvent.BossBarColor.BLUE);
     }

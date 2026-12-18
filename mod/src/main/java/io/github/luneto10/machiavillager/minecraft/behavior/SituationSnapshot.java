@@ -31,11 +31,13 @@ public final class SituationSnapshot {
             Phase phase,
             long ticksSinceHint,
             Relationships relationships,
-            Predicate<ServerPlayer> summonable) {
+            Predicate<ServerPlayer> summonable,
+            Predicate<UUID> enemy) {
         // Far players are kept too: a summons pulls exactly these players in, and he may go looking for cared-for ones.
         List<NearbyPlayer> nearby = new ArrayList<>();
         Set<UUID> summonableIds = new HashSet<>();
         Set<UUID> caredForIds = new HashSet<>();
+        Set<UUID> enemyIds = new HashSet<>();
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) {
                 continue;
@@ -48,10 +50,13 @@ public final class SituationSnapshot {
             if (summonable.test(player)) {
                 summonableIds.add(id);
             }
+            if (enemy.test(id)) {
+                enemyIds.add(id);
+            }
             if (relationships.caresAbout(id)) {
                 caredForIds.add(id);
             }
         }
-        return new Situation(mood, nearby, phase, ticksSinceHint, summonableIds, caredForIds);
+        return new Situation(mood, nearby, phase, ticksSinceHint, summonableIds, caredForIds, enemyIds);
     }
 }

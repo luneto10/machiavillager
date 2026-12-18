@@ -16,6 +16,7 @@ import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.ItemRules;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.domain.faction.Faction;
+import io.github.luneto10.machiavillager.domain.faction.FactionRules;
 import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import io.github.luneto10.machiavillager.domain.scepter.Throne;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
@@ -586,6 +587,14 @@ public final class StoryData extends SavedData {
     /** The side this player took; neutral until they take one. */
     public Faction factionOf(UUID player) {
         return factions.getOrDefault(player, Faction.NEUTRAL);
+    }
+
+    /**
+     * The side this player is on for everyone who asks, the soldiers, his brain and the HUD alike: a side taken by an
+     * act first, otherwise their stance on his plan.
+     */
+    public Faction standingOf(UUID player) {
+        return FactionRules.standing(factionOf(player), stanceOf(player));
     }
 
     /** Puts this player on a side. Replaces the map. */

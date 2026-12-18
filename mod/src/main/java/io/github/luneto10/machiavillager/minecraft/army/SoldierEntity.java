@@ -87,7 +87,7 @@ public class SoldierEntity extends NpcBody {
     private Reaction reactionTo(LivingEntity player, ServerLevel level) {
         StoryData data = StoryData.get(level.getServer());
         return FactionRules.reaction(
-                FactionRules.standing(data.factionOf(player.getUUID()), data.stanceOf(player.getUUID())),
+                data.standingOf(player.getUUID()),
                 data.progress().phase(),
                 rank(),
                 distanceTo(player));

@@ -2,7 +2,7 @@ package io.github.luneto10.machiavillager.domain.behavior;
 
 import io.github.luneto10.machiavillager.domain.WeightedDice;
 
-/** Proposes walking after each player within reach, and after far players he cares about. */
+/** Proposes walking after each player within reach, and after far players he cares about, never an enemy. */
 public final class FollowOption implements ActionOption {
     // Matches what he can see, so after a long Wander he still comes back for you.
     static final double MAX_FOLLOW_DISTANCE = 32.0;
@@ -20,6 +20,10 @@ public final class FollowOption implements ActionOption {
     @Override
     public void propose(Situation now, WeightedDice.Builder<NpcAction> candidates) {
         for (NearbyPlayer player : now.nearbyPlayers()) {
+            // He does not walk after the Resistance: whoever stands against him is not company.
+            if (now.isEnemy(player.id())) {
+                continue;
+            }
             if (player.distance() <= MAX_FOLLOW_DISTANCE) {
                 candidates.add(new NpcAction.Follow(player.id()), weightFor(now.mood()));
             } else if (now.caresFor(player.id())) {
