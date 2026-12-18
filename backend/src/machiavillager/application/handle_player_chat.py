@@ -20,12 +20,14 @@ from machiavillager.application.ports import (
     LineWriter,
     MemoryStore,
     MemoryTools,
+    Reply,
     SummaryStore,
     WorldLook,
 )
 from machiavillager.application.prompt_builder import (
     ConversationLine,
     ProfanityLevel,
+    PromptMessage,
     SpeakerRecall,
     build_prompt,
 )
@@ -114,6 +116,16 @@ INSULT_HINTS: Final[dict[Reaction, str]] = {
         "and make them feel it."
     ),
 }
+
+
+class _Prepared(NamedTuple):
+    """One reply ready to ask the model: the prompt and what goes with it."""
+
+    messages: list[PromptMessage]
+    look: WorldLook | None
+    actions: GameActions | None
+    tools: MemoryTools | None
+    places: dict[str, str]
 
 
 class _Recall(NamedTuple):
@@ -409,6 +421,23 @@ class HandlePlayerChat:
             logger.info("sulking: silent event_id=%s", event.event_id)
             return
 
+        prepared = await self._prepare(event, key, reaction, is_new)
+        npc = event.data.npc
+        irritated = npc is not None and npc.mood == IRRITATED_MOOD
+        reply = await self._writer.write_reply(
+            prepared.messages,
+            irritated=irritated,
+            look=prepared.look,
+            actions=prepared.actions,
+            memory=prepared.tools,
+        )
+        await self._deliver(event, key, reply, prepared.places)
+
+    async def _prepare(
+        self, event: PlayerChatEvent, key: str, reaction: Reaction, is_new: bool
+    ) -> _Prepared:
+        """Everything the model needs for this reply: the prompt, its tools and the place masks."""
+
         # The thread already ends with his newest line, so the prompt reads it from the store.
         # The store keeps every line; only the newest that fit the token budget reach the model.
         history = fit_history(self._store.recent(key, self._clock()))
@@ -462,11 +491,14 @@ class HandlePlayerChat:
                 is_new=is_new,
             ),
         )
-        irritated = npc is not None and npc.mood == IRRITATED_MOOD
+        return _Prepared(messages, look, actions, recall.tools, places)
 
-        reply = await self._writer.write_reply(
-            messages, irritated=irritated, look=look, actions=actions, memory=recall.tools
-        )
+    async def _deliver(
+        self, event: PlayerChatEvent, key: str, reply: Reply, places: dict[str, str]
+    ) -> None:
+        """Speak the reply in the game: feeling first, then the lines, then remember them."""
+
+        npc = event.data.npc
         lines = fill_coords(fill_places(reply.lines, places), npc)
 
         # Only the count is logged, so a silent reply shows up without any of his words in the log.
