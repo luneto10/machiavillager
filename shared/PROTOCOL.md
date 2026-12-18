@@ -124,18 +124,29 @@
       - [3.10.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > pending`](#oneOf_i2_oneOf_i9_args_pending)
         - [3.10.5.2.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > pending > pending items](#oneOf_i2_oneOf_i9_args_pending_items)
     - [3.10.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > timeout_ms`](#oneOf_i2_oneOf_i9_timeout_ms)
-  - [3.11. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction`](#oneOf_i2_oneOf_i10)
-    - [3.11.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > v`](#oneOf_i2_oneOf_i10_v)
-    - [3.11.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > type`](#oneOf_i2_oneOf_i10_type)
-    - [3.11.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > request_id`](#oneOf_i2_oneOf_i10_request_id)
-    - [3.11.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > action`](#oneOf_i2_oneOf_i10_action)
-    - [3.11.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args`](#oneOf_i2_oneOf_i10_args)
-      - [3.11.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > goal_id`](#oneOf_i2_oneOf_i10_args_goal_id)
-      - [3.11.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > player_name`](#oneOf_i2_oneOf_i10_args_player_name)
-      - [3.11.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > item`](#oneOf_i2_oneOf_i10_args_item)
-      - [3.11.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > amount`](#oneOf_i2_oneOf_i10_args_amount)
-      - [3.11.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > days`](#oneOf_i2_oneOf_i10_args_days)
-    - [3.11.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > timeout_ms`](#oneOf_i2_oneOf_i10_timeout_ms)
+  - [3.11. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction`](#oneOf_i2_oneOf_i10)
+    - [3.11.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > v`](#oneOf_i2_oneOf_i10_v)
+    - [3.11.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > type`](#oneOf_i2_oneOf_i10_type)
+    - [3.11.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > request_id`](#oneOf_i2_oneOf_i10_request_id)
+    - [3.11.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > action`](#oneOf_i2_oneOf_i10_action)
+    - [3.11.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > args`](#oneOf_i2_oneOf_i10_args)
+      - [3.11.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > args > entries`](#oneOf_i2_oneOf_i10_args_entries)
+        - [3.11.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > args > entries > DiaryEntry](#oneOf_i2_oneOf_i10_args_entries_items)
+          - [3.11.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > args > entries > DiaryEntry > day`](#oneOf_i2_oneOf_i10_args_entries_items_day)
+          - [3.11.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > args > entries > DiaryEntry > text`](#oneOf_i2_oneOf_i10_args_entries_items_text)
+    - [3.11.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > timeout_ms`](#oneOf_i2_oneOf_i10_timeout_ms)
+  - [3.12. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction`](#oneOf_i2_oneOf_i11)
+    - [3.12.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > v`](#oneOf_i2_oneOf_i11_v)
+    - [3.12.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > type`](#oneOf_i2_oneOf_i11_type)
+    - [3.12.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > request_id`](#oneOf_i2_oneOf_i11_request_id)
+    - [3.12.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > action`](#oneOf_i2_oneOf_i11_action)
+    - [3.12.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args`](#oneOf_i2_oneOf_i11_args)
+      - [3.12.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > goal_id`](#oneOf_i2_oneOf_i11_args_goal_id)
+      - [3.12.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > player_name`](#oneOf_i2_oneOf_i11_args_player_name)
+      - [3.12.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > item`](#oneOf_i2_oneOf_i11_args_item)
+      - [3.12.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > amount`](#oneOf_i2_oneOf_i11_args_amount)
+      - [3.12.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > days`](#oneOf_i2_oneOf_i11_args_days)
+    - [3.12.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > timeout_ms`](#oneOf_i2_oneOf_i11_timeout_ms)
 - [4. Property `Machiavillager bridge protocol > oneOf > ActionStatus`](#oneOf_i3)
   - [4.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted`](#oneOf_i3_oneOf_i0)
     - [4.1.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted > v`](#oneOf_i3_oneOf_i0_v)
@@ -590,7 +601,8 @@ Specific value: `1`
 | [PlaySoundAction](#oneOf_i2_oneOf_i7)           |
 | [QueryAction](#oneOf_i2_oneOf_i8)               |
 | [DeliverBlackBookAction](#oneOf_i2_oneOf_i9)    |
-| [TrackDebtAction](#oneOf_i2_oneOf_i10)          |
+| [DeliverDiaryAction](#oneOf_i2_oneOf_i10)       |
+| [TrackDebtAction](#oneOf_i2_oneOf_i11)          |
 
 ### <a name="oneOf_i2_oneOf_i0"></a>3.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > SpeakAction`
 
@@ -2305,12 +2317,12 @@ Specific value: `"deliver_black_book"`
 | **Type**     | `string` |
 | **Required** | Yes      |
 
-**Description:** His private note about the player, in his voice, 1 to 256 characters. Never logged at INFO. Example: "Gave me a pie. Suspicious generosity."
+**Description:** His private note about the player, in his voice, 1 to 900 characters. Never logged at INFO. Example: "Gave me a pie. Suspicious generosity."
 
 | Restrictions   |     |
 | -------------- | --- |
 | **Min length** | 1   |
-| **Max length** | 256 |
+| **Max length** | 900 |
 
 ##### <a name="oneOf_i2_oneOf_i9_args_pending"></a>3.10.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > pending`
 
@@ -2363,29 +2375,29 @@ Specific value: `"deliver_black_book"`
 | **Minimum**  | &ge; 100    |
 | **Maximum**  | &le; 120000 |
 
-### <a name="oneOf_i2_oneOf_i10"></a>3.11. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction`
+### <a name="oneOf_i2_oneOf_i10"></a>3.11. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction`
 
-**Title:** TrackDebtAction
+**Title:** DeliverDiaryAction
 
-|                           |                         |
-| ------------------------- | ----------------------- |
-| **Type**                  | `object`                |
-| **Required**              | No                      |
-| **Additional properties** | Not allowed             |
-| **Defined in**            | #/$defs/TrackDebtAction |
+|                           |                            |
+| ------------------------- | -------------------------- |
+| **Type**                  | `object`                   |
+| **Required**              | No                         |
+| **Additional properties** | Not allowed                |
+| **Defined in**            | #/$defs/DeliverDiaryAction |
 
-**Description:** Backend starts a debt: the mod keeps it, takes payments and enforces the deadline.
+**Description:** Backend sends his Emperor's Diary; the mod stores it and drops a copy when he dies.
 
-| Property                                        | Pattern | Type    | Deprecated | Definition               | Title/Description |
-| ----------------------------------------------- | ------- | ------- | ---------- | ------------------------ | ----------------- |
-| + [v](#oneOf_i2_oneOf_i10_v )                   | No      | const   | No         | -                        | V                 |
-| + [type](#oneOf_i2_oneOf_i10_type )             | No      | const   | No         | -                        | Type              |
-| + [request_id](#oneOf_i2_oneOf_i10_request_id ) | No      | string  | No         | -                        | Request Id        |
-| + [action](#oneOf_i2_oneOf_i10_action )         | No      | const   | No         | -                        | Action            |
-| + [args](#oneOf_i2_oneOf_i10_args )             | No      | object  | No         | In #/$defs/TrackDebtArgs | TrackDebtArgs     |
-| + [timeout_ms](#oneOf_i2_oneOf_i10_timeout_ms ) | No      | integer | No         | -                        | Timeout Ms        |
+| Property                                        | Pattern | Type    | Deprecated | Definition                  | Title/Description |
+| ----------------------------------------------- | ------- | ------- | ---------- | --------------------------- | ----------------- |
+| + [v](#oneOf_i2_oneOf_i10_v )                   | No      | const   | No         | -                           | V                 |
+| + [type](#oneOf_i2_oneOf_i10_type )             | No      | const   | No         | -                           | Type              |
+| + [request_id](#oneOf_i2_oneOf_i10_request_id ) | No      | string  | No         | -                           | Request Id        |
+| + [action](#oneOf_i2_oneOf_i10_action )         | No      | const   | No         | -                           | Action            |
+| + [args](#oneOf_i2_oneOf_i10_args )             | No      | object  | No         | In #/$defs/DeliverDiaryArgs | DeliverDiaryArgs  |
+| + [timeout_ms](#oneOf_i2_oneOf_i10_timeout_ms ) | No      | integer | No         | -                           | Timeout Ms        |
 
-#### <a name="oneOf_i2_oneOf_i10_v"></a>3.11.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > v`
+#### <a name="oneOf_i2_oneOf_i10_v"></a>3.11.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > v`
 
 **Title:** V
 
@@ -2398,7 +2410,7 @@ Specific value: `"deliver_black_book"`
 
 Specific value: `1`
 
-#### <a name="oneOf_i2_oneOf_i10_type"></a>3.11.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > type`
+#### <a name="oneOf_i2_oneOf_i10_type"></a>3.11.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > type`
 
 **Title:** Type
 
@@ -2411,7 +2423,7 @@ Specific value: `1`
 
 Specific value: `"action"`
 
-#### <a name="oneOf_i2_oneOf_i10_request_id"></a>3.11.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > request_id`
+#### <a name="oneOf_i2_oneOf_i10_request_id"></a>3.11.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > request_id`
 
 **Title:** Request Id
 
@@ -2426,7 +2438,188 @@ Specific value: `"action"`
 | --------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | **Must match regular expression** | ```^act_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eact_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
 
-#### <a name="oneOf_i2_oneOf_i10_action"></a>3.11.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > action`
+#### <a name="oneOf_i2_oneOf_i10_action"></a>3.11.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > action`
+
+**Title:** Action
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the allowlisted action. "deliver_diary" replaces his diary, one entry per game day. The mod answers succeeded at once.
+
+Specific value: `"deliver_diary"`
+
+#### <a name="oneOf_i2_oneOf_i10_args"></a>3.11.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > args`
+
+**Title:** DeliverDiaryArgs
+
+|                           |                          |
+| ------------------------- | ------------------------ |
+| **Type**                  | `object`                 |
+| **Required**              | Yes                      |
+| **Additional properties** | Not allowed              |
+| **Defined in**            | #/$defs/DeliverDiaryArgs |
+
+**Description:** Arguments for deliver_diary. See DeliverDiaryArgs.
+
+| Property                                       | Pattern | Type  | Deprecated | Definition | Title/Description |
+| ---------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
+| + [entries](#oneOf_i2_oneOf_i10_args_entries ) | No      | array | No         | -          | Entries           |
+
+##### <a name="oneOf_i2_oneOf_i10_args_entries"></a>3.11.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > args > entries`
+
+**Title:** Entries
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `array` |
+| **Required** | Yes     |
+
+**Description:** Every entry of the diary, 0 to 60, one per day. Replaces the old diary.
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | N/A                |
+| **Max items**        | 60                 |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                      | Description                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| [DiaryEntry](#oneOf_i2_oneOf_i10_args_entries_items) | One day of his Emperor's Diary: what he wrote about that Minecraft day. |
+
+###### <a name="oneOf_i2_oneOf_i10_args_entries_items"></a>3.11.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > args > entries > DiaryEntry
+
+**Title:** DiaryEntry
+
+|                           |                    |
+| ------------------------- | ------------------ |
+| **Type**                  | `object`           |
+| **Required**              | No                 |
+| **Additional properties** | Not allowed        |
+| **Defined in**            | #/$defs/DiaryEntry |
+
+**Description:** One day of his Emperor's Diary: what he wrote about that Minecraft day.
+
+| Property                                               | Pattern | Type    | Deprecated | Definition | Title/Description |
+| ------------------------------------------------------ | ------- | ------- | ---------- | ---------- | ----------------- |
+| + [day](#oneOf_i2_oneOf_i10_args_entries_items_day )   | No      | integer | No         | -          | Day               |
+| + [text](#oneOf_i2_oneOf_i10_args_entries_items_text ) | No      | string  | No         | -          | Text              |
+
+###### <a name="oneOf_i2_oneOf_i10_args_entries_items_day"></a>3.11.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > args > entries > DiaryEntry > day`
+
+**Title:** Day
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** The Minecraft day the entry is about, counted from 0. Example: 4.
+
+| Restrictions |        |
+| ------------ | ------ |
+| **Minimum**  | &ge; 0 |
+
+###### <a name="oneOf_i2_oneOf_i10_args_entries_items_text"></a>3.11.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > args > entries > DiaryEntry > text`
+
+**Title:** Text
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** His diary entry for that day, in his voice, 1 to 600 characters. Never logged at INFO. Example: "Day four. The villagers brought bread and the hall smells of it."
+
+| Restrictions   |     |
+| -------------- | --- |
+| **Min length** | 1   |
+| **Max length** | 600 |
+
+#### <a name="oneOf_i2_oneOf_i10_timeout_ms"></a>3.11.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverDiaryAction > timeout_ms`
+
+**Title:** Timeout Ms
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How long the mod may take before the action is reported as failed with reason timeout, in milliseconds. Between 100 and 120000. Example: 5000.
+
+| Restrictions |             |
+| ------------ | ----------- |
+| **Minimum**  | &ge; 100    |
+| **Maximum**  | &le; 120000 |
+
+### <a name="oneOf_i2_oneOf_i11"></a>3.12. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction`
+
+**Title:** TrackDebtAction
+
+|                           |                         |
+| ------------------------- | ----------------------- |
+| **Type**                  | `object`                |
+| **Required**              | No                      |
+| **Additional properties** | Not allowed             |
+| **Defined in**            | #/$defs/TrackDebtAction |
+
+**Description:** Backend starts a debt: the mod keeps it, takes payments and enforces the deadline.
+
+| Property                                        | Pattern | Type    | Deprecated | Definition               | Title/Description |
+| ----------------------------------------------- | ------- | ------- | ---------- | ------------------------ | ----------------- |
+| + [v](#oneOf_i2_oneOf_i11_v )                   | No      | const   | No         | -                        | V                 |
+| + [type](#oneOf_i2_oneOf_i11_type )             | No      | const   | No         | -                        | Type              |
+| + [request_id](#oneOf_i2_oneOf_i11_request_id ) | No      | string  | No         | -                        | Request Id        |
+| + [action](#oneOf_i2_oneOf_i11_action )         | No      | const   | No         | -                        | Action            |
+| + [args](#oneOf_i2_oneOf_i11_args )             | No      | object  | No         | In #/$defs/TrackDebtArgs | TrackDebtArgs     |
+| + [timeout_ms](#oneOf_i2_oneOf_i11_timeout_ms ) | No      | integer | No         | -                        | Timeout Ms        |
+
+#### <a name="oneOf_i2_oneOf_i11_v"></a>3.12.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i2_oneOf_i11_type"></a>3.12.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "action".
+
+Specific value: `"action"`
+
+#### <a name="oneOf_i2_oneOf_i11_request_id"></a>3.12.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > request_id`
+
+**Title:** Request Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the backend: act_ followed by 16 random hex characters. Unique per action; every action_status for this action echoes it. Example: act_3fa9c01b7e2d4f60.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^act_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eact_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i2_oneOf_i11_action"></a>3.12.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > action`
 
 **Title:** Action
 
@@ -2439,7 +2632,7 @@ Specific value: `"action"`
 
 Specific value: `"track_debt"`
 
-#### <a name="oneOf_i2_oneOf_i10_args"></a>3.11.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args`
+#### <a name="oneOf_i2_oneOf_i11_args"></a>3.12.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args`
 
 **Title:** TrackDebtArgs
 
@@ -2454,13 +2647,13 @@ Specific value: `"track_debt"`
 
 | Property                                               | Pattern | Type    | Deprecated | Definition | Title/Description |
 | ------------------------------------------------------ | ------- | ------- | ---------- | ---------- | ----------------- |
-| + [goal_id](#oneOf_i2_oneOf_i10_args_goal_id )         | No      | integer | No         | -          | Goal Id           |
-| + [player_name](#oneOf_i2_oneOf_i10_args_player_name ) | No      | string  | No         | -          | Player Name       |
-| + [item](#oneOf_i2_oneOf_i10_args_item )               | No      | string  | No         | -          | Item              |
-| + [amount](#oneOf_i2_oneOf_i10_args_amount )           | No      | integer | No         | -          | Amount            |
-| + [days](#oneOf_i2_oneOf_i10_args_days )               | No      | integer | No         | -          | Days              |
+| + [goal_id](#oneOf_i2_oneOf_i11_args_goal_id )         | No      | integer | No         | -          | Goal Id           |
+| + [player_name](#oneOf_i2_oneOf_i11_args_player_name ) | No      | string  | No         | -          | Player Name       |
+| + [item](#oneOf_i2_oneOf_i11_args_item )               | No      | string  | No         | -          | Item              |
+| + [amount](#oneOf_i2_oneOf_i11_args_amount )           | No      | integer | No         | -          | Amount            |
+| + [days](#oneOf_i2_oneOf_i11_args_days )               | No      | integer | No         | -          | Days              |
 
-##### <a name="oneOf_i2_oneOf_i10_args_goal_id"></a>3.11.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > goal_id`
+##### <a name="oneOf_i2_oneOf_i11_args_goal_id"></a>3.12.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > goal_id`
 
 **Title:** Goal Id
 
@@ -2475,7 +2668,7 @@ Specific value: `"track_debt"`
 | ------------ | ------ |
 | **Minimum**  | &ge; 1 |
 
-##### <a name="oneOf_i2_oneOf_i10_args_player_name"></a>3.11.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > player_name`
+##### <a name="oneOf_i2_oneOf_i11_args_player_name"></a>3.12.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > player_name`
 
 **Title:** Player Name
 
@@ -2492,7 +2685,7 @@ Specific value: `"track_debt"`
 | **Max length**                    | 16                                                                                  |
 | **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
 
-##### <a name="oneOf_i2_oneOf_i10_args_item"></a>3.11.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > item`
+##### <a name="oneOf_i2_oneOf_i11_args_item"></a>3.12.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > item`
 
 **Title:** Item
 
@@ -2508,7 +2701,7 @@ Specific value: `"track_debt"`
 | **Max length**                    | 80                                                                                                                      |
 | **Must match regular expression** | ```^[a-z0-9_.-]+:[a-z0-9_/.-]+$``` [Test](https://regex101.com/?regex=%5E%5Ba-z0-9_.-%5D%2B%3A%5Ba-z0-9_%2F.-%5D%2B%24) |
 
-##### <a name="oneOf_i2_oneOf_i10_args_amount"></a>3.11.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > amount`
+##### <a name="oneOf_i2_oneOf_i11_args_amount"></a>3.12.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > amount`
 
 **Title:** Amount
 
@@ -2524,7 +2717,7 @@ Specific value: `"track_debt"`
 | **Minimum**  | &ge; 1  |
 | **Maximum**  | &le; 64 |
 
-##### <a name="oneOf_i2_oneOf_i10_args_days"></a>3.11.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > days`
+##### <a name="oneOf_i2_oneOf_i11_args_days"></a>3.12.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > days`
 
 **Title:** Days
 
@@ -2540,7 +2733,7 @@ Specific value: `"track_debt"`
 | **Minimum**  | &ge; 1 |
 | **Maximum**  | &le; 7 |
 
-#### <a name="oneOf_i2_oneOf_i10_timeout_ms"></a>3.11.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > timeout_ms`
+#### <a name="oneOf_i2_oneOf_i11_timeout_ms"></a>3.12.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > timeout_ms`
 
 **Title:** Timeout Ms
 

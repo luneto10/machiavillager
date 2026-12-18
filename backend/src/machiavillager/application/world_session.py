@@ -49,6 +49,16 @@ class WorldSession:
         if self._store is not None:
             self._store.save_book_entry(player, name, text)
 
+    def diary_entries(self) -> list[tuple[int, str]]:
+        return [] if self._store is None else self._store.diary_entries()
+
+    def days_to_write(self, before_day: int, limit: int) -> list[tuple[int, str]]:
+        return [] if self._store is None else self._store.days_to_write(before_day, limit)
+
+    def save_diary_entry(self, day: int, text: str) -> None:
+        if self._store is not None:
+            self._store.save_diary_entry(day, text)
+
     def summary(self, key: str) -> tuple[str, int] | None:
         return None if self._store is None else self._store.summary(key)
 

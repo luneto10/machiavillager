@@ -8,6 +8,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
+import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
@@ -68,6 +69,22 @@ class StoryDataTest {
 
         assertEquals(List.of(new Debt(3, debtor, "Luciano", "minecraft:bread", 12, 4, 72_000L)), loaded.debts());
         assertEquals(8, loaded.openDebtOf(debtor).orElseThrow().remaining());
+    }
+
+    @Test
+    void diary_roundTripsThroughTheSave() {
+        StoryData data = new StoryData();
+        data.setDiary(List.of(new DiaryEntry(4, "Day four. Bread.")));
+
+        assertEquals(List.of(new DiaryEntry(4, "Day four. Bread.")), load(save(data)).diary());
+    }
+
+    @Test
+    void oldSave_withoutDiary_loadsWithNoEntries() {
+        JsonObject oldSave = save(new StoryData()).getAsJsonObject();
+        oldSave.remove("diary");
+
+        assertTrue(load(oldSave).diary().isEmpty());
     }
 
     @Test

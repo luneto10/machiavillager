@@ -14,6 +14,8 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
+import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
@@ -84,6 +86,7 @@ final class MessageEncoder {
             case SuggestRelationshipAction suggest -> suggestRelationshipJson(suggest);
             case DeliverLinesAction deliver -> deliverLinesJson(deliver);
             case DeliverBlackBookAction deliver -> deliverBlackBookJson(deliver);
+            case DeliverDiaryAction deliver -> deliverDiaryJson(deliver);
             case ComeToAction come -> comeToJson(come);
             case StopFollowingAction stop -> stopFollowingJson(stop);
             case PlaySoundAction sound -> playSoundJson(sound);
@@ -180,6 +183,20 @@ final class MessageEncoder {
         args.add("entries", entries);
         args.add("pending", stringList(deliver.pending()));
         return actionEnvelope("deliver_black_book", deliver.requestId(), args, deliver.timeoutMs());
+    }
+
+    // The whole diary as the schema writes it: each entry has its day first, then its text.
+    private static JsonObject deliverDiaryJson(DeliverDiaryAction deliver) {
+        JsonArray entries = new JsonArray();
+        for (DiaryEntry entry : deliver.entries()) {
+            JsonObject json = new JsonObject();
+            json.addProperty("day", entry.day());
+            json.addProperty("text", entry.text());
+            entries.add(json);
+        }
+        JsonObject args = new JsonObject();
+        args.add("entries", entries);
+        return actionEnvelope("deliver_diary", deliver.requestId(), args, deliver.timeoutMs());
     }
 
     private static JsonObject comeToJson(ComeToAction come) {

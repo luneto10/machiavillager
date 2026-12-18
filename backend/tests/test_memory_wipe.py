@@ -32,6 +32,7 @@ def _fill(db: WorldDatabase) -> None:
     db.append(KEY, ConversationLine("Luciano", "hi", from_npc=False))
     db.remember(PLAYER, "name", "Lu")
     db.save_book_entry(PLAYER, "Luciano", "Gave me a pie.")
+    db.save_diary_entry(4, "Day four. Bread.")
     db.save_summary(KEY, "He likes pie.", 1)
     db.set_goal("Get the iron.", PLAYER, "minecraft:iron_ingot", 10)
 
@@ -45,6 +46,7 @@ def test_wipe_empties_chat_notes_summaries_goals_and_book(tmp_path: Path):
         assert db.load(KEY, 20) == []
         assert db.list(PLAYER) == []
         assert db.book_entries() == []
+        assert db.diary_entries() == []
         assert db.summary(KEY) is None
         assert db.active_goals() == []
 

@@ -354,6 +354,19 @@ class BookStore(Protocol):
         """Save the entry of this player, replacing the one he had."""
 
 
+class DiaryStore(Protocol):
+    """Keeps his Emperor's Diary: one entry per game day, in the world's own file."""
+
+    def diary_entries(self) -> list[tuple[int, str]]:
+        """Return (day, text) of the newest entries, oldest first."""
+
+    def days_to_write(self, before_day: int, limit: int) -> list[tuple[int, str]]:
+        """Return (day, chronicle text) of the oldest days before before_day with no entry yet."""
+
+    def save_diary_entry(self, day: int, text: str) -> None:
+        """Save the entry of this day, replacing the one it had."""
+
+
 class SummaryStore(Protocol):
     """Keeps the rolling summary of each conversation: what he remembers of its older lines."""
 
@@ -369,15 +382,25 @@ class SummaryStore(Protocol):
         """Return (id, line) of the lines after after_id outside the newest window, oldest first."""
 
 
-class WorldStore(MemoryStore, BookStore, SummaryStore, Protocol):
-    """What one world keeps: his notes about players, his Black Book and the rolling summaries."""
+class WorldStore(MemoryStore, BookStore, DiaryStore, SummaryStore, Protocol):
+    """What one world keeps: his notes, his Black Book, his diary and the rolling summaries."""
 
     def wipe(self) -> None:
-        """Erase this world's chat, notes, summaries, goals and Black Book."""
+        """Erase this world's chat, notes, summaries, goals, Black Book and diary."""
 
 
 class BookWriter(Protocol):
     """Writes one entry of the Black Book from a built prompt."""
+
+    @property
+    def has_models(self) -> bool: ...
+
+    async def write_entry(self, messages: list[PromptMessage]) -> str | None:
+        """Return the raw entry text, or None on any failure. Never raises for provider problems."""
+
+
+class DiaryWriter(Protocol):
+    """Writes one entry of the Emperor's Diary from a built prompt."""
 
     @property
     def has_models(self) -> bool: ...

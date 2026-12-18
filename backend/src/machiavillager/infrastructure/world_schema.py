@@ -99,4 +99,11 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         text TEXT NOT NULL
     );
     """,
+    # His Emperor's Diary: one entry per game day, written by the model from that day's chronicle.
+    """
+    CREATE TABLE diary (
+        day INTEGER PRIMARY KEY,
+        text TEXT NOT NULL
+    );
+    """,
 )

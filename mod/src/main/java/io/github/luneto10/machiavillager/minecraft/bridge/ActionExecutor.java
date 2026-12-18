@@ -8,6 +8,7 @@ import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.behavior.StopAnswer;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -156,6 +157,19 @@ public final class ActionExecutor {
         status.succeededAtOnce(id);
         // Logged by id and count only, never the note text.
         Machiavillager.LOGGER.info("deliver_black_book id={} n={}", id, action.entries().size());
+    }
+
+    /**
+     * The whole diary from the backend, one entry per game day. It replaces every entry he keeps, and is saved with
+     * the story so it survives a restart. Server thread only.
+     */
+    public void deliverDiary(DeliverDiaryAction action) {
+        String id = action.requestId();
+        StoryData.get(server).setDiary(action.entries());
+
+        status.succeededAtOnce(id);
+        // Logged by id and count only, never the entry text.
+        Machiavillager.LOGGER.info("deliver_diary id={} n={}", id, action.entries().size());
     }
 
     /**

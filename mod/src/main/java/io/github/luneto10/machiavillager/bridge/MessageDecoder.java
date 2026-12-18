@@ -16,6 +16,8 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeError;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
+import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
@@ -113,6 +115,7 @@ final class MessageDecoder {
             case "suggest_relationship" -> suggestRelationship(object);
             case "deliver_lines" -> deliverLines(object);
             case "deliver_black_book" -> deliverBlackBook(object);
+            case "deliver_diary" -> deliverDiary(object);
             case "track_debt" -> trackDebt(object);
             case "deliver_meeting" -> deliverMeeting(object);
             // The one line he says after the player's answer, which replaces the closing line.
@@ -195,6 +198,17 @@ final class MessageDecoder {
         JsonObject args = args(object);
         List<String> pending = args.has("pending") ? stringList(args.get("pending")) : List.of();
         return new DeliverBlackBookAction(requestId(object), entries, pending, timeoutMs(object));
+    }
+
+    // The whole diary: every entry is replaced. The schema bounds the count, the day and the text.
+    private static DeliverDiaryAction deliverDiary(JsonObject object) {
+        List<DiaryEntry> entries = new ArrayList<>();
+        args(object).getAsJsonArray("entries").forEach(entry -> entries.add(diaryEntry(entry.getAsJsonObject())));
+        return new DeliverDiaryAction(requestId(object), entries, timeoutMs(object));
+    }
+
+    private static DiaryEntry diaryEntry(JsonObject entry) {
+        return new DiaryEntry(entry.get("day").getAsInt(), string(entry, "text"));
     }
 
     // The schema holds the id, the item list and the ranges, so the numbers are read as they are sent.

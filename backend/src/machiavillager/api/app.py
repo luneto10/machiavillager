@@ -13,18 +13,26 @@ from machiavillager.api.dev import router as dev_router
 from machiavillager.api.services import Services
 from machiavillager.application.black_book import BlackBookKeeper
 from machiavillager.application.conversation_store import ConversationStore
+from machiavillager.application.diary import DiaryKeeper
 from machiavillager.application.game_settings import GameSettings
 from machiavillager.application.handle_game_event import HandleGameEvent
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.handle_player_chat import HandlePlayerChat
-from machiavillager.application.ports import BookStore, GameBridge, MemoryStore, SummaryStore
+from machiavillager.application.ports import (
+    BookStore,
+    DiaryStore,
+    GameBridge,
+    MemoryStore,
+    SummaryStore,
+)
 from machiavillager.application.rolling_summary import RollingSummary
 from machiavillager.application.world_session import WorldSession
 from machiavillager.domain.debt_rules import item_words
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
 from machiavillager.infrastructure.llm_book_writer import LlmBookWriter
+from machiavillager.infrastructure.llm_diary_writer import LlmDiaryWriter
 from machiavillager.infrastructure.llm_meeting_reply_writer import LlmMeetingReplyWriter
 from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
 from machiavillager.infrastructure.llm_summary_writer import LlmSummaryWriter
@@ -113,6 +121,33 @@ def _build_black_book(
     )
 
 
+def _build_diary(
+    settings: Settings,
+    bridge: GameBridge,
+    diary: DiaryStore,
+    game_settings: GameSettings,
+    current_day: Callable[[], int | None],
+) -> DiaryKeeper | None:
+    """The keeper that writes his Emperor's Diary, or None when no batch model has a key."""
+
+    writer = LlmDiaryWriter.from_settings(settings)
+    return _if_keyed(
+        writer,
+        "no diary entries are written",
+        lambda: DiaryKeeper(
+            writer,
+            bridge,
+            diary,
+            read_persona,
+            current_day,
+            time.monotonic,
+            new_request_id,
+            language=game_settings.language,
+            profanity=game_settings.profanity,
+        ),
+    )
+
+
 def _build_rolling_summary(settings: Settings, summaries: SummaryStore) -> RollingSummary | None:
     """The keeper that summarizes older talk, or None when no batch model has a key to write it."""
 
@@ -125,11 +160,14 @@ def _build_rolling_summary(settings: Settings, summaries: SummaryStore) -> Rolli
 
 
 def _on_activity(
-    black_book: BlackBookKeeper | None, rolling: RollingSummary | None
+    black_book: BlackBookKeeper | None,
+    rolling: RollingSummary | None,
+    diary: DiaryKeeper | None,
 ) -> Callable[[str, str, str | None], None] | None:
-    """One hook for every kept line: the Black Book counts it, the summary updates when due."""
+    """One hook for every kept line: the Black Book counts it, the summary updates when due, and
+    the diary writes a finished day when one is waiting."""
 
-    if black_book is None and rolling is None:
+    if black_book is None and rolling is None and diary is None:
         return None
 
     def on_activity(player_uuid: str, name: str, phase: str | None) -> None:
@@ -137,6 +175,8 @@ def _on_activity(
             black_book.note(player_uuid, name, phase)
         if rolling is not None:
             rolling.note(f"player:{player_uuid}", name)
+        if diary is not None:
+            diary.check()
 
     return on_activity
 
@@ -289,7 +329,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lambda: _open_requests(world_session),
     )
     rolling_summary = _build_rolling_summary(effective, world_session)
-    on_activity = _on_activity(black_book, rolling_summary)
+    diary = _build_diary(
+        effective, game_bridge, world_session, game_settings, world_session.last_day
+    )
+    on_activity = _on_activity(black_book, rolling_summary, diary)
 
     player_chat = _build_player_chat(
         effective,
@@ -310,6 +353,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             player_chat.forget_grudges()
         if black_book is not None:
             black_book.forget()
+        if diary is not None:
+            diary.forget()
 
     # Everything handle_event, the welcome and the dev routes read, built once and never changed.
     app.state.services = Services(

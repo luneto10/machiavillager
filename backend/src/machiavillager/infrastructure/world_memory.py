@@ -18,6 +18,7 @@ from machiavillager.application.ports import (
     Promise,
 )
 from machiavillager.application.prompt_builder import ConversationLine
+from machiavillager.domain.protocol.actions import MAX_DIARY_ENTRIES
 from machiavillager.domain.protocol.common import (
     ITEM_ID_PATTERN,
     MAX_DEBT_AMOUNT,
@@ -90,6 +91,7 @@ WIPED_TABLES: Final[tuple[str, ...]] = (
     "epithets",
     "moments",
     "chronicle",
+    "diary",
 )
 
 
@@ -142,6 +144,30 @@ class WorldDatabase:
             " ON CONFLICT (player) DO UPDATE SET"
             " name = excluded.name, text = excluded.text, updated_at = excluded.updated_at",
             (player, name, text),
+        )
+        self._connection.commit()
+
+    def diary_entries(self) -> list[tuple[int, str]]:
+        # The mod holds the same cap, so only the newest days are sent.
+        rows = self._connection.execute(
+            "SELECT day, text FROM diary ORDER BY day DESC LIMIT ?", (MAX_DIARY_ENTRIES,)
+        ).fetchall()
+        return [(day, text) for day, text in reversed(rows)]
+
+    def days_to_write(self, before_day: int, limit: int) -> list[tuple[int, str]]:
+        # Only days before the current one: today is still being played, so it is not finished.
+        rows = self._connection.execute(
+            "SELECT day, text FROM chronicle WHERE day < ? AND day NOT IN"
+            " (SELECT day FROM diary) ORDER BY day LIMIT ?",
+            (before_day, limit),
+        ).fetchall()
+        return [(day, text) for day, text in rows]
+
+    def save_diary_entry(self, day: int, text: str) -> None:
+        self._connection.execute(
+            "INSERT INTO diary (day, text) VALUES (?, ?)"
+            " ON CONFLICT (day) DO UPDATE SET text = excluded.text",
+            (day, text),
         )
         self._connection.commit()
 

@@ -10,6 +10,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
+import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.ItemRules;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
@@ -72,6 +73,12 @@ public final class StoryData extends SavedData {
                     Codec.STRING.fieldOf("player_name").forGetter(BookEntry::playerName),
                     Codec.STRING.fieldOf("text").forGetter(BookEntry::text))
             .apply(instance, BookEntry::new));
+
+    // One diary entry: the day it is about, and the text he wrote for it.
+    private static final Codec<DiaryEntry> DIARY_ENTRY_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.INT.fieldOf("day").forGetter(DiaryEntry::day),
+                    Codec.STRING.fieldOf("text").forGetter(DiaryEntry::text))
+            .apply(instance, DiaryEntry::new));
 
     // One debt the player owes him. The debtor is stored by UUID, the name only for the events sent when it runs out.
     private static final Codec<Debt> DEBT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -174,9 +181,13 @@ public final class StoryData extends SavedData {
                             .forGetter(Carried::ledgers),
                     // Optional, so saves from before the absence mark still load: nobody has come back yet.
                     Codec.list(UUIDUtil.STRING_CODEC).optionalFieldOf("returned", List.of())
-                            .forGetter(carried -> List.copyOf(carried.returned())))
-            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests, ledgers, returned) -> new Carried(
-                    meetings, target.orElse(null), pending, sinceRequest, lastRequests, ledgers, Set.copyOf(returned))));
+                            .forGetter(carried -> List.copyOf(carried.returned())),
+                    // Optional, so saves from before the diary still load: he has written no entries yet.
+                    Codec.list(DIARY_ENTRY_CODEC).optionalFieldOf("diary", List.of())
+                            .forGetter(Carried::diary))
+            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests, ledgers, returned, diary) -> new Carried(
+                    meetings, target.orElse(null), pending, sinceRequest, lastRequests, ledgers, Set.copyOf(returned),
+                    diary)));
 
     // One flat map: the main group and the carried fields are saved together.
     static final Codec<StoryData> CODEC = Codec.mapPair(CORE_CODEC, CARRIED_CODEC)
@@ -198,6 +209,8 @@ public final class StoryData extends SavedData {
     private Map<UUID, Long> lastGiftTicks;
     // The notes of his black book, saved whole. Empty until someone is written about.
     private List<BookEntry> blackBook;
+    // His Emperor's Diary, one entry per game day, saved whole. Empty until a day is written.
+    private List<DiaryEntry> diary = List.of();
     // Empty until the world's settings are set; the first read then takes the config default and saves it here.
     private Optional<NpcLanguage> npcLanguage;
     private Optional<Profanity> profanity;
@@ -382,6 +395,17 @@ public final class StoryData extends SavedData {
         setDirty();
     }
 
+    /** The entries of his Emperor's Diary, empty until a day is written. */
+    public List<DiaryEntry> diary() {
+        return diary;
+    }
+
+    /** Replaces the whole diary. The backend sends every entry each time, so the old ones are dropped. */
+    public void setDiary(List<DiaryEntry> entries) {
+        diary = List.copyOf(entries);
+        setDirty();
+    }
+
     /** The language this world's NPC speaks, empty until the world has its settings. */
     public Optional<NpcLanguage> npcLanguage() {
         return npcLanguage;
@@ -476,11 +500,13 @@ public final class StoryData extends SavedData {
             int meetingsSinceRequest,
             Map<UUID, LastRequest> lastRequests,
             Map<UUID, PlayerLedger> ledgers,
-            Set<UUID> returned) {}
+            Set<UUID> returned,
+            List<DiaryEntry> diary) {}
 
     private Carried carried() {
         return new Carried(
-                meetingsSinceGossip, lastGossipTarget, pending, meetingsSinceRequest, lastRequests, ledgers, returned);
+                meetingsSinceGossip, lastGossipTarget, pending, meetingsSinceRequest, lastRequests, ledgers, returned,
+                diary);
     }
 
     private StoryData withCarried(Carried carried) {
@@ -491,6 +517,7 @@ public final class StoryData extends SavedData {
         lastRequests = Map.copyOf(carried.lastRequests());
         ledgers = Map.copyOf(carried.ledgers());
         returned = Set.copyOf(carried.returned());
+        diary = List.copyOf(carried.diary());
         return this;
     }
 

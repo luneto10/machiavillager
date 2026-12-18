@@ -25,6 +25,7 @@ public final class MemoryWipe {
     public static void wipe(MinecraftServer server) {
         StoryData data = StoryData.get(server);
         data.setBlackBook(List.of());
+        data.setDiary(List.of());
         data.setPending(List.of());
         data.clearGossip();
         data.clearRequestState();
