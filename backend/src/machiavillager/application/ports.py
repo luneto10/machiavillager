@@ -117,6 +117,10 @@ class MemoryStore(Protocol):
         """Return (day, text) of the newest chronicle days, oldest first."""
 
     # Above list(): once that method exists, the name list in an annotation means the method.
+    def request_history(self, player_name: str) -> list[tuple[str, int, int, str]]:
+        """Return (item, amount, paid, status) of every request made of the player, oldest first."""
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
     def active_goals(self) -> list[Goal]:
         """Return the goals still active, oldest first."""
 

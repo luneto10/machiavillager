@@ -85,6 +85,10 @@ class WorldSession:
         return [] if self._store is None else self._store.chronicle_recent(limit)
 
     # Above list(): once that method exists, the name list in an annotation means the method.
+    def request_history(self, player_name: str) -> list[tuple[str, int, int, str]]:
+        return [] if self._store is None else self._store.request_history(player_name)
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
     def active_goals(self) -> list[Goal]:
         return [] if self._store is None else self._store.active_goals()
 

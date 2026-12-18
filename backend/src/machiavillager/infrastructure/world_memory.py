@@ -219,6 +219,14 @@ class WorldDatabase:
         return [(day, text) for day, text in reversed(rows)]
 
     # Above list(): once that method exists, the name list in an annotation means the method.
+    def request_history(self, player_name: str) -> list[tuple[str, int, int, str]]:
+        rows = self._connection.execute(
+            "SELECT item, amount, COALESCE(paid, 0), status FROM goals"
+            " WHERE player = ? COLLATE NOCASE AND item IS NOT NULL ORDER BY id",
+            (player_name,),
+        ).fetchall()
+        return [(item, amount, paid, status) for item, amount, paid, status in rows]
+
     def active_goals(self) -> list[Goal]:
         rows = self._connection.execute(
             "SELECT id, text, player, item, amount, paid, due_day FROM goals"
