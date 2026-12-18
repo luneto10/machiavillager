@@ -4,6 +4,7 @@ import logging
 import random
 from collections import deque
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from typing import Final, NamedTuple
 
 from machiavillager.application.conversation_store import ConversationStore
@@ -25,6 +26,7 @@ from machiavillager.application.ports import (
 from machiavillager.application.prompt_builder import (
     ConversationLine,
     ProfanityLevel,
+    SpeakerRecall,
     build_prompt,
 )
 from machiavillager.application.speak_fit import fit_to_speak
@@ -115,15 +117,10 @@ INSULT_HINTS: Final[dict[Reaction, str]] = {
 
 
 class _Recall(NamedTuple):
-    """What he recalls for one reply: the tools, notes and goals, and what bears on the speaker."""
+    """What he recalls for one reply: the memory tools and what bears on the speaker."""
 
     tools: MemoryTools | None
-    notes: list[tuple[str, str]]
-    goals: list[tuple[int, str]]
-    hearsay: list[tuple[str | None, str]]
-    promises: list[tuple[str, str]]
-    caught_lies: int
-    ledger: list[str]
+    facts: SpeakerRecall
 
 
 def _ledger(goals: list[Goal]) -> list[str]:
@@ -453,20 +450,17 @@ class HandlePlayerChat:
             tools_offered=look is not None,
             actions_offered=actions is not None,
             quiet_seconds=self._store.gap_seconds(key),
-            memories=recall.notes,
             memory_tools=recall.tools is not None,
-            goals=recall.goals,
-            hearsay=recall.hearsay,
-            promises=recall.promises,
-            caught_lies=recall.caught_lies,
-            ledger=recall.ledger,
             on_his_mind=topic,
             insult_hint=INSULT_HINTS.get(reaction),
-            past_summary=past_summary,
-            epithet=epithet,
-            moments=moments,
-            chronicle=chronicle,
-            is_new=is_new,
+            recall=replace(
+                recall.facts,
+                epithet=epithet,
+                moments=moments,
+                chronicle=chronicle,
+                summary=past_summary,
+                is_new=is_new,
+            ),
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
@@ -545,7 +539,7 @@ class HandlePlayerChat:
         """
 
         if self._memories is None:
-            return _Recall(None, [], [], [], [], 0, [])
+            return _Recall(None, SpeakerRecall())
         player = str(event.data.player_uuid)
         name = event.data.player_name
         # The game day from the mod; without it a request shows no time left and is not timed.
@@ -562,11 +556,9 @@ class HandlePlayerChat:
             track_debt=self._debt_tracker(today),
             name=name,
             nudge=self._lie_nudge(event),
-            speaker=event.data.player_name,
             day=today,
         )
-        return _Recall(
-            tools=tools,
+        facts = SpeakerRecall(
             notes=notes,
             goals=[(goal.id, _goal_text(goal, today)) for goal in open_goals],
             hearsay=[(item.source, item.text) for item in self._memories.hearsay(name)],
@@ -574,6 +566,7 @@ class HandlePlayerChat:
             caught_lies=self._memories.caught_lies(player),
             ledger=_ledger(open_goals),
         )
+        return _Recall(tools, facts)
 
     def _lie_nudge(self, event: PlayerChatEvent) -> Callable[[], Awaitable[None]]:
         """The small affinity drop for a caught lie, sent as his feeling about a line is."""

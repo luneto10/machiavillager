@@ -1,5 +1,7 @@
 """The prompt blocks for hearsay, promises, caught lies and the checkable facts."""
 
+from prompt_recall import with_recall
+
 from machiavillager.application.prompt_builder import ConversationLine, build_prompt
 from machiavillager.domain.protocol import NpcSnapshot
 
@@ -26,7 +28,7 @@ def _npc(affinity: int) -> NpcSnapshot:
 
 
 def _prompt(npc: NpcSnapshot | None, **extra) -> str:
-    messages = build_prompt(PERSONA, "Ana", LINES, npc, **extra)
+    messages = build_prompt(PERSONA, "Ana", LINES, npc, **with_recall(extra))
     return "\n".join(message.content for message in messages)
 
 

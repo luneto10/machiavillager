@@ -10,6 +10,7 @@ from pathlib import Path
 from uuid import UUID
 
 from fakes import FakeClock
+from prompt_recall import with_recall
 from pydantic_ai import Agent
 from test_memory_tools import PLAYER, _calls_then_answers
 
@@ -71,7 +72,7 @@ def _briefing_for(gossip_about: str | None = None) -> MeetingNeededData:
 
 
 def _prompt(**kwargs) -> str:
-    messages = build_prompt("Persona text.", NAME, [], None, **kwargs)
+    messages = build_prompt("Persona text.", NAME, [], None, **with_recall(kwargs))
     return "\n".join(message.content for message in messages if message.role == "system")
 
 
@@ -219,7 +220,7 @@ def test_the_epithet_tools_name_only_the_player_talked_to(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "w")) as db:
         agent = Agent(
             _calls_then_answers("set_epithet", {"player": "Ana", "epithet": "the Bread Thief"}),
-            toolsets=[memory_toolset(db, PLAYER, False, speaker=NAME, day=3)],
+            toolsets=[memory_toolset(db, PLAYER, False, name=NAME, day=3)],
         )
 
         assert asyncio.run(agent.run("hi")).output == NOT_SPEAKER
@@ -230,7 +231,7 @@ def test_the_epithet_tool_names_the_speaker_and_dates_it(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "w")) as db:
         agent = Agent(
             _calls_then_answers("set_epithet", {"player": NAME, "epithet": "the Bread Thief"}),
-            toolsets=[memory_toolset(db, PLAYER, False, speaker=NAME, day=3)],
+            toolsets=[memory_toolset(db, PLAYER, False, name=NAME, day=3)],
         )
 
         assert asyncio.run(agent.run("hi")).output == "epithet set"
@@ -243,7 +244,7 @@ def test_the_moment_tool_dates_the_moment_from_the_mod_day(tmp_path: Path):
             _calls_then_answers(
                 "mark_moment", {"player": NAME, "text": "killed you with a shovel"}
             ),
-            toolsets=[memory_toolset(db, PLAYER, False, speaker=NAME, day=3)],
+            toolsets=[memory_toolset(db, PLAYER, False, name=NAME, day=3)],
         )
 
         asyncio.run(agent.run("hi"))
@@ -298,7 +299,9 @@ def test_the_chronicle_block_keeps_the_newest_days_within_its_budget():
 
     block = next(
         message.content
-        for message in build_prompt("Persona text.", NAME, [], None, chronicle=days)
+        for message in build_prompt(
+            "Persona text.", NAME, [], None, **with_recall({"chronicle": days})
+        )
         if CHRONICLE_HEADER in message.content
     )
 

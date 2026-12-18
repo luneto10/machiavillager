@@ -211,12 +211,11 @@ class MemoryTools:
     # Starts a request in the game: goal id, player name, item, amount and days.
     # None once tracked, else the refusal reason.
     track_debt: Callable[[int, str, ItemId, int, int], Awaitable[str | None]] | None = None
-    # The player's exact name: hearsay is sourced to it, and a promise or lie must name them.
+    # The speaker's exact name: hearsay is sourced to it, and a promise, lie, epithet or moment
+    # may name only them.
     name: str = ""
     # Sends the small affinity drop for a caught lie; the lie is recorded even when this is None.
     nudge: Callable[[], Awaitable[None]] | None = None
-    # The name the player who spoke goes by in the game: the only player the story tools may name.
-    speaker: str | None = None
     # The Minecraft day from the mod, or None when it did not say; moments are dated by it.
     day: int | None = None
 

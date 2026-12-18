@@ -1,3 +1,5 @@
+from prompt_recall import with_recall
+
 from machiavillager.application.prompt_builder import (
     GOALS_HEADER,
     MEMORY_HEADER,
@@ -9,7 +11,7 @@ PERSONA = "Persona text."
 
 
 def _system_text(**kwargs) -> str:
-    messages = build_prompt(PERSONA, "Luciano", [], None, **kwargs)
+    messages = build_prompt(PERSONA, "Luciano", [], None, **with_recall(kwargs))
     return "\n".join(message.content for message in messages if message.role == "system")
 
 

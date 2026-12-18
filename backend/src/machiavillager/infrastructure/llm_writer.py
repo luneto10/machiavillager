@@ -320,7 +320,6 @@ def _toolsets(
                 memory.track_debt,
                 name=memory.name,
                 nudge=memory.nudge,
-                speaker=memory.speaker,
                 day=memory.day,
             )
         )

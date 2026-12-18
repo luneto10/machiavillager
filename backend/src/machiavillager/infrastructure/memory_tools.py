@@ -210,7 +210,6 @@ def memory_toolset(
     *,
     name: str = "",
     nudge: Callable[[], Awaitable[None]] | None = None,
-    speaker: str | None = None,
     day: int | None = None,
 ) -> FunctionToolset:
     """The memory toolset: remember, set_goal, call_out_lie and make_promise; forget once there is
@@ -231,14 +230,14 @@ def memory_toolset(
     )
     if has_memories:
         toolset.add_function(_forget_tool(store, player), description=FORGET_DESCRIPTION)
-    if speaker is not None:
+    if name:
         toolset.add_function(
-            _set_epithet_tool(store, speaker, day), description=SET_EPITHET_DESCRIPTION
+            _set_epithet_tool(store, name, day), description=SET_EPITHET_DESCRIPTION
         )
         toolset.add_function(
-            _mark_moment_tool(store, speaker, day), description=MARK_MOMENT_DESCRIPTION
+            _mark_moment_tool(store, name, day), description=MARK_MOMENT_DESCRIPTION
         )
         toolset.add_function(
-            _forget_moment_tool(store, speaker), description=FORGET_MOMENT_DESCRIPTION
+            _forget_moment_tool(store, name), description=FORGET_MOMENT_DESCRIPTION
         )
     return toolset

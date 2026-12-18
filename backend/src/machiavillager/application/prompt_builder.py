@@ -1,6 +1,6 @@
 """Builds the chat messages for one NPC reply. Pure: no provider types, no I/O."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, Literal
 
 from machiavillager.application.game_settings import language_name
@@ -265,6 +265,28 @@ def persona_for_phase(persona: str, phase: str) -> str:
     return "".join(kept)
 
 
+@dataclass(frozen=True)
+class SpeakerRecall:
+    """What he remembers of the player he is answering, in the shapes the prompt blocks read.
+
+    notes are (key, text); goals (id, text); hearsay (source, text), newest first; promises
+    (kind, text); ledger holds exact numbers; epithet is (text, previous); moments are
+    (id, day, text); chronicle is (day, text), oldest first; summary is the rolling past talk.
+    """
+
+    notes: list[tuple[str, str]] = field(default_factory=list)
+    goals: list[tuple[int, str]] = field(default_factory=list)
+    hearsay: list[tuple[str | None, str]] = field(default_factory=list)
+    promises: list[tuple[str, str]] = field(default_factory=list)
+    caught_lies: int = 0
+    ledger: list[str] = field(default_factory=list)
+    epithet: tuple[str, str | None] | None = None
+    moments: list[tuple[int, int | None, str]] = field(default_factory=list)
+    chronicle: list[tuple[int, str]] = field(default_factory=list)
+    summary: str | None = None
+    is_new: bool = False
+
+
 def build_prompt(
     persona: str,
     speaker: str,
@@ -282,31 +304,17 @@ def build_prompt(
     tools_offered: bool = False,
     actions_offered: bool = False,
     quiet_seconds: float | None = None,
-    memories: list[tuple[str, str]] | None = None,
     memory_tools: bool = False,
-    goals: list[tuple[int, str]] | None = None,
     on_his_mind: str | None = None,
     insult_hint: str | None = None,
-    past_summary: str | None = None,
-    hearsay: list[tuple[str | None, str]] | None = None,
-    promises: list[tuple[str, str]] | None = None,
-    caught_lies: int = 0,
-    ledger: list[str] | None = None,
-    epithet: tuple[str, str | None] | None = None,
-    moments: list[tuple[int, int | None, str]] | None = None,
-    chronicle: list[tuple[int, str]] | None = None,
-    is_new: bool = False,
+    recall: SpeakerRecall | None = None,
 ) -> list[PromptMessage]:
     """Assemble rules, persona, profanity, state and dialogue, in reading order.
 
-    memories holds the speaker's (key, text) notes; memory_tools says the memory tools are offered.
-    goals holds his active (id, text) goals; past_summary is his rolling summary of the older talk
-    with the speaker, when one exists. hearsay holds (source, text) claims about the speaker, newest
-    first; promises holds (kind, text) he made to the speaker; ledger holds the checkable numbers.
-    epithet is (text, previous) of the name he gives the speaker; moments is (id, day, text) of the
-    moments he keeps of them; chronicle is (day, text) of the story so far, oldest first.
+    memory_tools says the memory tools are offered; recall is what he remembers of the speaker.
     """
 
+    recall = recall or SpeakerRecall()
     # The game phase picks which phase section of the persona he reads; no state means partner.
     phase = npc.phase if npc is not None else "partner"
 
@@ -334,42 +342,44 @@ def build_prompt(
                 on_his_mind,
                 insult_hint,
                 language,
-                caught_lies,
+                recall.caught_lies,
             ),
         ),
     ]
 
     # Only a player with notes gets the block; with none there is nothing to read about them.
-    if memories:
-        messages.append(PromptMessage("system", _memory_block(speaker, memories)))
+    if recall.notes:
+        messages.append(PromptMessage("system", _memory_block(speaker, recall.notes)))
 
     # Hearsay is read by the speaker's own band: the source is named only to a player he likes.
-    if hearsay:
+    if recall.hearsay:
         band = band_for_affinity(npc.affinity) if npc is not None else "neutral"
-        messages.append(PromptMessage("system", _hearsay_block(hearsay, band)))
+        messages.append(PromptMessage("system", _hearsay_block(recall.hearsay, band)))
 
-    if promises:
-        messages.append(PromptMessage("system", _promises_block(speaker, promises)))
+    if recall.promises:
+        messages.append(PromptMessage("system", _promises_block(speaker, recall.promises)))
 
-    if ledger:
-        messages.append(PromptMessage("system", _ledger_block(ledger)))
+    if recall.ledger:
+        messages.append(PromptMessage("system", _ledger_block(recall.ledger)))
     # Names and moments are his own story of the speaker, so they follow the notes they sit with.
-    if epithet is not None:
-        messages.append(PromptMessage("system", epithet_line(speaker, epithet)))
-    if moments:
-        messages.append(PromptMessage("system", _moments_block(speaker, moments)))
+    if recall.epithet is not None:
+        messages.append(PromptMessage("system", epithet_line(speaker, recall.epithet)))
+    if recall.moments:
+        messages.append(PromptMessage("system", _moments_block(speaker, recall.moments)))
 
     # Goals are his own, so they are listed whatever the speaker; none means no block at all.
-    if goals:
-        messages.append(PromptMessage("system", _goals_block(goals)))
+    if recall.goals:
+        messages.append(PromptMessage("system", _goals_block(recall.goals)))
 
     # The story is read before the older talk, so it frames the lines the speaker is answering.
-    if chronicle:
-        messages.append(PromptMessage("system", _chronicle_block(chronicle, speaker, is_new)))
+    if recall.chronicle:
+        messages.append(
+            PromptMessage("system", _chronicle_block(recall.chronicle, speaker, recall.is_new))
+        )
 
     # Right before the dialogue, so the older talk is read just before the lines it came before.
-    if past_summary:
-        messages.append(PromptMessage("system", _summary_block(past_summary)))
+    if recall.summary:
+        messages.append(PromptMessage("system", _summary_block(recall.summary)))
 
     # Dialogue keeps its original order, so the model reads the thread as it happened.
     # The reminder goes on the newest player line only, so it is the last thing the model reads.
