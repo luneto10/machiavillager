@@ -1,6 +1,7 @@
 """Remembers a game event (hit, death, a request paid or missed) as a system line in the chat."""
 
 import logging
+import random
 from collections.abc import Callable
 from typing import Final
 
@@ -11,10 +12,17 @@ from machiavillager.domain.debt_rules import item_words
 from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
     GameEventEvent,
+    SpeakAction,
+    SpeakArgs,
     SuggestRelationshipAction,
     SuggestRelationshipArgs,
 )
 from machiavillager.domain.protocol.events import GameEventData
+from machiavillager.domain.witness_remarks import (
+    REMARK_COOLDOWN_SECONDS,
+    REMARKED_KINDS,
+    witness_remark,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +67,8 @@ WITNESS_FEELINGS: Final = {
 }
 # The mod answers a suggestion at once, so a short wait keeps a silent mod from delaying the rest.
 SUGGESTION_TIMEOUT_MS: Final = 5_000
+# A remark is one line, so it needs far less than a chat reply's time.
+REMARK_TIMEOUT_MS: Final = 15_000
 
 
 def _event_text(data: GameEventData, paid_total: int) -> str:
@@ -119,6 +129,8 @@ class HandleGameEvent:
         memories: MemoryStore | None = None,
         bridge: GameBridge | None = None,
         new_request_id: Callable[[], str] | None = None,
+        language: Callable[[], str] | None = None,
+        pick: Callable[[], int] = lambda: random.randrange(1_000),
     ) -> None:
         self._store = store
         self._clock = clock
@@ -129,6 +141,10 @@ class HandleGameEvent:
         # Sends what he saw as a feeling change; None keeps the thread-only tests as they are.
         self._bridge = bridge
         self._new_request_id = new_request_id
+        # The world's language, read at call time; without it he does not remark on a kill.
+        self._language = language
+        self._pick = pick
+        self._last_remark: dict[str, float] = {}
 
     async def __call__(self, event: GameEventEvent) -> None:
         data = event.data
@@ -143,6 +159,7 @@ class HandleGameEvent:
             self._on_activity(str(data.player_uuid), name, None)
 
         await self._feel(event)
+        await self._remark(event)
 
     async def _feel(self, event: GameEventEvent) -> None:
         """Sends the affinity change for what he saw. Never raises: the line is kept already."""
@@ -171,6 +188,39 @@ class HandleGameEvent:
             logger.warning("witness feeling %s failed: %s", action.request_id, type(error).__name__)
             return
         logger.info("witness feeling %s finished: %s", action.request_id, status.status)
+
+    async def _remark(self, event: GameEventEvent) -> None:
+        """Say a line out loud about a kill he saw, once per cooldown. Never raises."""
+
+        data = event.data
+        if data.kind not in REMARKED_KINDS or self._bridge is None:
+            return
+        if self._language is None or self._new_request_id is None:
+            return
+        player = str(data.player_uuid)
+        now = self._clock()
+        last = self._last_remark.get(player)
+        if last is not None and now - last < REMARK_COOLDOWN_SECONDS:
+            return
+        line = witness_remark(data.kind, data.player_name, self._language(), self._pick())
+        if line is None:
+            return
+        self._last_remark[player] = now
+        action = SpeakAction(
+            v=PROTOCOL_VERSION,
+            type="action",
+            request_id=self._new_request_id(),
+            action="speak",
+            args=SpeakArgs(lines=[line]),
+            timeout_ms=REMARK_TIMEOUT_MS,
+            in_reply_to=event.event_id,
+        )
+        try:
+            await self._bridge.request(action)
+        except BridgeUnavailable:
+            logger.info("witness remark %s not sent: no mod is connected", action.request_id)
+        except Exception as error:
+            logger.warning("witness remark %s failed: %s", action.request_id, type(error).__name__)
 
     def _follow_through(self, data: GameEventData) -> str:
         """The promises and threats tied to a request that just closed, kept now; "" otherwise."""

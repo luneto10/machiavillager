@@ -375,6 +375,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             memories=world_session,
             bridge=game_bridge,
             new_request_id=new_request_id,
+            language=game_settings.language,
         ),
         on_world=on_world,
         on_memory_wiped=on_memory_wiped,
