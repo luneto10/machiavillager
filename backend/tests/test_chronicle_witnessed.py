@@ -9,7 +9,7 @@ PLAYER = "11111111-1111-1111-1111-111111111111"
 
 
 def _data(kind: str) -> GameEventData:
-    return GameEventData(player_uuid=UUID(PLAYER), player_name="Luciano", kind=kind)
+    return GameEventData(player_uuid=UUID(PLAYER), player_name="Luciano", kind=kind, count=1)
 
 
 @pytest.mark.parametrize(
