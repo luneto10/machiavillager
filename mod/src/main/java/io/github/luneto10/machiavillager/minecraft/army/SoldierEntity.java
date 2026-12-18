@@ -10,10 +10,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -23,9 +20,7 @@ import net.minecraft.world.level.Level;
  */
 public class SoldierEntity extends NpcBody {
     private static final String RANK_TAG_PREFIX = "machiavillager_rank:";
-    private static final double MAX_HEALTH = 20.0;
     private static final double MOVEMENT_SPEED = 0.3;
-    private static final double ATTACK_DAMAGE = 3.0;
     private static final double FOLLOW_SPEED = 1.0;
     private static final double PATROL_SPEED = 0.6;
 
@@ -37,7 +32,9 @@ public class SoldierEntity extends NpcBody {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return baseAttributes(MAX_HEALTH, MOVEMENT_SPEED).add(Attributes.ATTACK_DAMAGE, ATTACK_DAMAGE);
+        // The base values are the plain soldier's; setRank sets the ones of the real rank.
+        return baseAttributes(Rank.SOLDIER.maxHealth(), MOVEMENT_SPEED)
+                .add(Attributes.ATTACK_DAMAGE, Rank.SOLDIER.attackDamage());
     }
 
     @Override
@@ -72,6 +69,14 @@ public class SoldierEntity extends NpcBody {
                 .forEach(this::removeTag);
         addTag(RANK_TAG_PREFIX + rank.id());
         equip(rank);
+        applyStats(rank);
+    }
+
+    // The health and the hit of the rank; the soldier starts at full health.
+    private void applyStats(Rank rank) {
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(rank.maxHealth());
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(rank.attackDamage());
+        setHealth((float) rank.maxHealth());
     }
 
     // Dresses the soldier for its rank. Nothing drops on death, so soldiers are no source of free gear.
@@ -93,8 +98,7 @@ public class SoldierEntity extends NpcBody {
         if (!armed) {
             armed = true;
             if (rank().fights()) {
-                goalSelector.addGoal(1, new MeleeAttackGoal(this, FOLLOW_SPEED, true));
-                targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Monster.class, true));
+                addGuardGoals(FOLLOW_SPEED);
             }
         }
     }

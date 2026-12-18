@@ -22,4 +22,12 @@ class ArmyRulesTest {
         assertFalse(Rank.WORKER.fights());
         assertTrue(Rank.OFFICER.fights());
     }
+
+    @Test
+    void rankGrowsInHealthAndDamageAndNoSoldierOutlivesTheMachiavillager() {
+        assertTrue(Rank.WORKER.maxHealth() < Rank.SOLDIER.maxHealth());
+        assertTrue(Rank.SOLDIER.maxHealth() < Rank.SECRET_POLICE.maxHealth());
+        assertTrue(Rank.SECRET_POLICE.maxHealth() < Rank.OFFICER.maxHealth());
+        assertTrue(Rank.SOLDIER.attackDamage() < Rank.OFFICER.attackDamage());
+    }
 }

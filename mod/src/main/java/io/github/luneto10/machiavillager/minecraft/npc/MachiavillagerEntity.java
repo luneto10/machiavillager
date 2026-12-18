@@ -7,6 +7,7 @@ import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 import io.github.luneto10.machiavillager.minecraft.behavior.NpcBrain;
 import io.github.luneto10.machiavillager.minecraft.debt.DebtPayments;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -28,7 +29,11 @@ import net.minecraft.world.level.Level;
 
 /** The Machiavillager NPC. Act 1 body: follows the nearest player, wanders, talks when clicked. */
 public class MachiavillagerEntity extends NpcBody {
-    private static final double MAX_HEALTH = 40.0;
+    // He is far stronger than any soldier: a boss, not a villager. Armor and knockback resistance keep him standing.
+    private static final double MAX_HEALTH = 200.0;
+    private static final double ATTACK_DAMAGE = 12.0;
+    private static final double ARMOR = 12.0;
+    private static final double KNOCKBACK_RESISTANCE = 0.6;
     private static final double MOVEMENT_SPEED = 0.3;
     private static final double FOLLOW_SPEED = 1.0;   // multiplier of MOVEMENT_SPEED
     private static final double STROLL_SPEED = 0.6;
@@ -54,13 +59,18 @@ public class MachiavillagerEntity extends NpcBody {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return baseAttributes(MAX_HEALTH, MOVEMENT_SPEED);
+        return baseAttributes(MAX_HEALTH, MOVEMENT_SPEED)
+                .add(Attributes.ATTACK_DAMAGE, ATTACK_DAMAGE)
+                .add(Attributes.ARMOR, ARMOR)
+                .add(Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_RESISTANCE);
     }
 
     // Lower number = higher priority. Goals sharing a flag (MOVE/LOOK) compete; different flags run together.
     @Override
     protected void registerGoals() {
         super.registerGoals();
+        // He defends himself against monsters; the dice and the brain still decide everything else.
+        addGuardGoals(FOLLOW_SPEED);
         // brain is still null while the Mob constructor calls registerGoals(). The method references are only
         // invoked later, at tick time, when brain exists, so this is safe.
         goalSelector.addGoal(1, new MeetingGoal(this, this::brainMeetingPartner));
