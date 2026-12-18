@@ -18,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * A recruited villager. It follows the Machiavillager, strolls near him as a patrol, attacks monsters and slowly
- * heals. Only the soldiers fight monsters; he does not. The rank is kept as an entity tag, which the game already saves.
+ * A recruited villager. It follows the Machiavillager, strolls near him as a patrol, attacks monsters (workers
+ * excepted) and slowly heals. The Machiavillager does not fight monsters. The rank is kept as an entity tag, which the game already saves.
  */
 public class SoldierEntity extends NpcBody {
     private static final String RANK_TAG_PREFIX = "machiavillager_rank:";
@@ -29,6 +29,9 @@ public class SoldierEntity extends NpcBody {
     // A soldier heals very little: one health point every ten seconds.
     private static final int REGEN_INTERVAL_TICKS = 200;
     private static final float REGEN_AMOUNT = 1.0f;
+
+    // The tags are read from the save after the constructor, so the guard goals are added on the first server tick.
+    private boolean armed;
 
     public SoldierEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -43,8 +46,6 @@ public class SoldierEntity extends NpcBody {
     @Override
     protected void registerGoals() {
         super.registerGoals();
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, FOLLOW_SPEED, true));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Monster.class, true));
         goalSelector.addGoal(3, new FollowLeaderGoal(this, FOLLOW_SPEED, this::leader));
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, PATROL_SPEED));
     }
@@ -100,6 +101,13 @@ public class SoldierEntity extends NpcBody {
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        if (!armed) {
+            armed = true;
+            if (rank().fights()) {
+                goalSelector.addGoal(1, new MeleeAttackGoal(this, FOLLOW_SPEED, true));
+                targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Monster.class, true));
+            }
+        }
         if (tickCount % REGEN_INTERVAL_TICKS == 0) {
             heal(REGEN_AMOUNT);
         }

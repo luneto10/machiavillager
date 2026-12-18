@@ -16,9 +16,11 @@ class ArmyRulesTest {
     }
 
     @Test
-    void aRankIsFoundBySavedName() {
+    void aRankIsFoundBySavedNameAndOnlyWorkersDoNotFight() {
         assertEquals(Optional.of(Rank.SECRET_POLICE), Rank.fromId("secret_police"));
         assertEquals(Optional.empty(), Rank.fromId("general"));
+        assertFalse(Rank.WORKER.fights());
+        assertTrue(Rank.OFFICER.fights());
     }
 
     @Test
