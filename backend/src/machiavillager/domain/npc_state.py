@@ -87,7 +87,7 @@ AFFINITY_BANDS: Final[tuple[AffinityBand, ...]] = (
         words="you like them",
         register=(
             "Take insults as jokes and tease back lightly. If it keeps going, say it stings and "
-            "ask kindly. Never curse at them."
+            "ask kindly. Never insult them."
         ),
         secrecy="Secrecy: he may hint at his plans in his own words, without the full details.",
     ),
@@ -98,7 +98,7 @@ AFFINITY_BANDS: Final[tuple[AffinityBand, ...]] = (
         words="you adore them",
         register=(
             "Treat them like family: laugh off insults and tease back warmly. If it keeps going, "
-            "say it hurts and ask them to stop. Never curse at them."
+            "say it hurts and ask them to stop. Never insult them."
         ),
         secrecy="Secrecy: he may share his plans openly, as he would with family.",
     ),

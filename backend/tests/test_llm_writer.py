@@ -15,6 +15,7 @@ from machiavillager.application.prompt_builder import (
     ConversationLine,
     PromptMessage,
     build_prompt,
+    swearing_reminder,
 )
 from machiavillager.domain.npc_state import register_words
 from machiavillager.domain.protocol import NpcSnapshot
@@ -430,7 +431,12 @@ def test_the_reminder_reaches_the_models_final_user_prompt():
     asyncio.run(writer.write_reply(prompt, irritated=False))
 
     assert seen[0].endswith(
-        "\n(Reminder, not from the player: " + register_words(70) + " " + WHERE_REMINDER + ")"
+        "\n(Reminder, not from the player: "
+        + register_words(70)
+        + " "
+        + swearing_reminder("mild", "en")
+        + WHERE_REMINDER
+        + ")"
     )
 
 

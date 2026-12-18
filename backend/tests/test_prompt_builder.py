@@ -14,6 +14,7 @@ from machiavillager.application.prompt_builder import (
     build_prompt,
     persona_for_phase,
     quiet_line,
+    swearing_reminder,
 )
 from machiavillager.domain.npc_state import register_words
 from machiavillager.domain.protocol import NpcSnapshot
@@ -294,9 +295,27 @@ def test_the_reminder_ends_the_newest_player_line(affinity):
         "</player_line>\n(Reminder, not from the player: "
         + register_words(affinity)
         + " "
+        + swearing_reminder("mild", "en")
         + WHERE_REMINDER
         + ")"
     )
+
+
+def test_full_profanity_asks_for_strong_swears_in_his_language_at_the_end():
+    last = build_prompt(
+        PERSONA, "luneto10", [PLAYER_TURN], NPC, profanity="full", language="pt-BR"
+    )[-1]
+
+    assert "porra, caralho" in last.content
+    assert "fuck" not in last.content
+
+
+def test_the_swearing_reminder_follows_the_level_and_language():
+    assert swearing_reminder("off", "pt-BR") == ""
+    assert "light swear" in swearing_reminder("mild", "pt-BR")
+    assert "fuck, shit" in swearing_reminder("full", "en")
+    # An unknown language falls back to the English examples.
+    assert "fuck, shit" in swearing_reminder("full", "de")
 
 
 def test_a_despised_player_still_gets_the_place_rule_in_the_last_reminder():
