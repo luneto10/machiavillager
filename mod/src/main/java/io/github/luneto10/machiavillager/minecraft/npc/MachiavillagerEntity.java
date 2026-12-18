@@ -3,8 +3,6 @@ package io.github.luneto10.machiavillager.minecraft.npc;
 import io.github.luneto10.machiavillager.domain.Barks;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
-import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
-import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 
 import io.github.luneto10.machiavillager.minecraft.behavior.NpcBrain;
 import io.github.luneto10.machiavillager.minecraft.debt.DebtPayments;
@@ -227,11 +225,7 @@ public class MachiavillagerEntity extends PathfinderMob {
             return InteractionResult.SUCCESS;
         }
         // The click line is said in the language the world chose; English until the world has one.
-        NpcLanguage language = level() instanceof ServerLevel serverLevel
-                ? StoryData.get(serverLevel.getServer()).npcLanguage().orElse(NpcLanguage.ENGLISH)
-                : NpcLanguage.ENGLISH;
-        Barks lines = language == NpcLanguage.PORTUGUESE_BR ? CLICK_LINES_PT : CLICK_LINES;
-        NpcSpeech.say(this, lines.pick(ThreadLocalRandom.current()));
+        NpcSpeech.say(this, NpcSpeech.inWorldLanguage(this, CLICK_LINES, CLICK_LINES_PT).pick(ThreadLocalRandom.current()));
         return InteractionResult.SUCCESS;
     }
 

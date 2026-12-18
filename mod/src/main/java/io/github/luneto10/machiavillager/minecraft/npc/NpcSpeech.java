@@ -1,6 +1,9 @@
 package io.github.luneto10.machiavillager.minecraft.npc;
 
+import io.github.luneto10.machiavillager.domain.Barks;
 import io.github.luneto10.machiavillager.domain.behavior.Hearing;
+import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
+import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import io.github.luneto10.machiavillager.minecraft.speech.NpcChatPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -28,6 +31,16 @@ public final class NpcSpeech {
     private NpcSpeech() {}
 
     /** Server side only. Shows "<Name> text" to every player within hearing range, like player chat. */
+    /** The pool for the language the world chose: Portuguese when it is, English otherwise. */
+    public static Barks inWorldLanguage(Entity speaker, Barks english, Barks portuguese) {
+        if (speaker.level() instanceof ServerLevel level
+                && StoryData.get(level.getServer()).npcLanguage().orElse(NpcLanguage.ENGLISH)
+                        == NpcLanguage.PORTUGUESE_BR) {
+            return portuguese;
+        }
+        return english;
+    }
+
     public static void say(Entity speaker, String text) {
         Component line = Component.translatable(CHAT_KEY, speaker.getDisplayName(), text);
         sendWithin(speaker, Hearing.DISTANCE_SQR, line);
