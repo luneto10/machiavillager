@@ -69,8 +69,6 @@ public class MachiavillagerEntity extends NpcBody {
     @Override
     protected void registerGoals() {
         super.registerGoals();
-        // He defends himself against monsters; the dice and the brain still decide everything else.
-        addGuardGoals(FOLLOW_SPEED);
         // brain is still null while the Mob constructor calls registerGoals(). The method references are only
         // invoked later, at tick time, when brain exists, so this is safe.
         goalSelector.addGoal(1, new MeetingGoal(this, this::brainMeetingPartner));

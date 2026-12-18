@@ -10,22 +10,25 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * A recruited villager. It follows the Machiavillager, strolls near him as a patrol and, unless it is a worker,
- * guards by attacking monsters. The rank is kept as an entity tag, which the game already saves.
+ * A recruited villager. It follows the Machiavillager, strolls near him as a patrol, attacks monsters and slowly
+ * heals. Only the soldiers fight monsters; he does not. The rank is kept as an entity tag, which the game already saves.
  */
 public class SoldierEntity extends NpcBody {
     private static final String RANK_TAG_PREFIX = "machiavillager_rank:";
     private static final double MOVEMENT_SPEED = 0.3;
     private static final double FOLLOW_SPEED = 1.0;
     private static final double PATROL_SPEED = 0.6;
-
-    // The tags are read from the save after the constructor, so the guard goals are added on the first server tick.
-    private boolean armed;
+    // A soldier heals very little: one health point every ten seconds.
+    private static final int REGEN_INTERVAL_TICKS = 200;
+    private static final float REGEN_AMOUNT = 1.0f;
 
     public SoldierEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -40,6 +43,8 @@ public class SoldierEntity extends NpcBody {
     @Override
     protected void registerGoals() {
         super.registerGoals();
+        goalSelector.addGoal(1, new MeleeAttackGoal(this, FOLLOW_SPEED, true));
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Monster.class, true));
         goalSelector.addGoal(3, new FollowLeaderGoal(this, FOLLOW_SPEED, this::leader));
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, PATROL_SPEED));
     }
@@ -95,11 +100,8 @@ public class SoldierEntity extends NpcBody {
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
-        if (!armed) {
-            armed = true;
-            if (rank().fights()) {
-                addGuardGoals(FOLLOW_SPEED);
-            }
+        if (tickCount % REGEN_INTERVAL_TICKS == 0) {
+            heal(REGEN_AMOUNT);
         }
     }
 }

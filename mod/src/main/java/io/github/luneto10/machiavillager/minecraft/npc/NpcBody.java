@@ -7,10 +7,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
@@ -22,7 +19,6 @@ import net.minecraft.world.level.Level;
 public abstract class NpcBody extends PathfinderMob {
     private static final float LOOK_DISTANCE = 8.0f;
     private static final int FLOAT_PRIORITY = 0;
-    private static final int GUARD_PRIORITY = 1;
     private static final int LOOK_PRIORITY = 8;
     private static final int RANDOM_LOOK_PRIORITY = 9;
 
@@ -35,12 +31,6 @@ public abstract class NpcBody extends PathfinderMob {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, maxHealth)
                 .add(Attributes.MOVEMENT_SPEED, movementSpeed);
-    }
-
-    /** Makes this body defend itself and the empire: it attacks any monster it sees. Call once. */
-    protected final void addGuardGoals(double speed) {
-        goalSelector.addGoal(GUARD_PRIORITY, new MeleeAttackGoal(this, speed, true));
-        targetSelector.addGoal(GUARD_PRIORITY, new NearestAttackableTargetGoal<>(this, Monster.class, true));
     }
 
     @Override
