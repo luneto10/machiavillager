@@ -20,6 +20,7 @@ from machiavillager.application.ports import (
     BridgeUnavailable,
     Feeling,
     GameActions,
+    MemoryTools,
     Reply,
     WorldLook,
 )
@@ -46,6 +47,7 @@ from machiavillager.domain.protocol import (
     Succeeded,
     SuggestRelationshipAction,
 )
+from machiavillager.infrastructure.world_memory import open_world
 
 PLAYER_UUID = "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69"
 CONVERSATION_ID = "conv_01HZX8K2M9"
@@ -78,6 +80,8 @@ class FakeWriter:
         self.actions_seen: list[GameActions | None] = []
         # What each action the model called came back as, in call order.
         self.results: list[str] = []
+        # The memory tools each reply was offered, in call order.
+        self.memories_seen: list[MemoryTools | None] = []
 
     async def write_reply(
         self,
@@ -86,10 +90,12 @@ class FakeWriter:
         irritated: bool,
         look: WorldLook | None = None,
         actions: GameActions | None = None,
+        memory: MemoryTools | None = None,
     ) -> Reply:
         self.calls.append((messages, irritated))
         self.looks.append(look)
         self.actions_seen.append(actions)
+        self.memories_seen.append(memory)
         if self._gate is not None:
             await self._gate.wait()
         # The model calls its one action tool, and the result is what it reads back.
@@ -581,7 +587,7 @@ def test_held_lines_join_the_thread_even_when_the_reply_fails():
     gate = asyncio.Event()
 
     class ExplodingWriter(FakeWriter):
-        async def write_reply(self, messages, *, irritated, look=None, actions=None):
+        async def write_reply(self, messages, *, irritated, look=None, actions=None, memory=None):
             await gate.wait()
             raise RuntimeError("provider down")
 
@@ -1075,3 +1081,67 @@ def test_a_look_fetch_asks_the_mod_for_the_player_by_uuid_and_masks_places():
     assert isinstance(query, QueryAction)
     assert [(item.kind, item.arg) for item in query.args.queries] == [("player", PLAYER_UUID)]
     assert facts == ["nearest village at {place1}"]
+
+
+def _memory_handler(writer: FakeWriter, memories) -> HandlePlayerChat:
+    return HandlePlayerChat(
+        writer,
+        FakeBridge(_succeeded()),
+        ConversationStore(),
+        lambda: PERSONA,
+        "mild",
+        lambda: REQUEST_ID,
+        lambda: NOW,
+        memories=memories,
+    )
+
+
+def _notes_text(messages: list[PromptMessage]) -> str:
+    return "\n".join(m.content for m in messages if m.role == "system")
+
+
+def test_only_the_speaking_players_notes_reach_the_prompt(tmp_path):
+    stranger = "11111111-2222-4333-8444-555555555555"
+    writer = FakeWriter()
+    with contextlib.closing(open_world(tmp_path, "w")) as db:
+        db.remember(PLAYER_UUID, "name", "Lu")
+        db.remember(stranger, "secret", "Stranger note")
+
+        _run(_memory_handler(writer, db), _chat_event())
+
+    system_text = _notes_text(writer.calls[0][0])
+    assert "- name: Lu" in system_text
+    assert "Stranger note" not in system_text
+
+
+def test_notes_still_reach_the_prompt_after_the_world_is_reopened(tmp_path):
+    writer = FakeWriter()
+    with contextlib.closing(open_world(tmp_path, "w")) as db:
+        db.remember(PLAYER_UUID, "name", "Lu")
+
+    with contextlib.closing(open_world(tmp_path, "w")) as reopened:
+        _run(_memory_handler(writer, reopened), _chat_event())
+
+    assert "- name: Lu" in _notes_text(writer.calls[0][0])
+
+
+def test_the_memory_tools_are_offered_for_the_speaking_player(tmp_path):
+    writer = FakeWriter()
+    with contextlib.closing(open_world(tmp_path, "w")) as db:
+        db.remember(PLAYER_UUID, "name", "Lu")
+
+        _run(_memory_handler(writer, db), _chat_event())
+
+    tools = writer.memories_seen[0]
+    assert tools is not None
+    assert str(tools.player) == PLAYER_UUID
+    assert tools.has_memories is True
+
+
+def test_with_memory_off_no_tools_are_offered_and_no_notes_are_read():
+    writer = FakeWriter()
+
+    _run(_handler(writer, FakeBridge(_succeeded())), _chat_event())
+
+    assert writer.memories_seen == [None]
+    assert "What you noted" not in _notes_text(writer.calls[0][0])

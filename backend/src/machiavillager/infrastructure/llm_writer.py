@@ -17,7 +17,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import RunUsage
 
-from machiavillager.application.ports import Feeling, GameActions, Reply, WorldLook
+from machiavillager.application.ports import Feeling, GameActions, MemoryTools, Reply, WorldLook
 from machiavillager.application.prompt_builder import PromptMessage
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.protocol.common import MAX_FEELING_REASON_LENGTH, MAX_MODELS
@@ -34,6 +34,7 @@ from machiavillager.infrastructure.llm_chain import (
     system_instructions,
 )
 from machiavillager.infrastructure.look_tools import look_toolset
+from machiavillager.infrastructure.memory_tools import memory_toolset
 from machiavillager.infrastructure.settings import Settings, parse_model_pair
 
 logger = logging.getLogger(__name__)
@@ -200,6 +201,7 @@ class LlmLineWriter:
         irritated: bool,
         look: WorldLook | None = None,
         actions: GameActions | None = None,
+        memory: MemoryTools | None = None,
     ) -> Reply:
         """Return the fitted lines with model and latency. No lines means he chose silence.
 
@@ -207,7 +209,9 @@ class LlmLineWriter:
         """
 
         try:
-            return await self._answer(messages, irritated=irritated, look=look, actions=actions)
+            return await self._answer(
+                messages, irritated=irritated, look=look, actions=actions, memory=memory
+            )
         except Exception as error:
             # Only type names are logged: the error text can hold player words or provider details.
             logger.warning("LLM reply failed, speaking a canned line: %s", describe_error(error))
@@ -220,6 +224,7 @@ class LlmLineWriter:
         irritated: bool,
         look: WorldLook | None,
         actions: GameActions | None,
+        memory: MemoryTools | None,
     ) -> Reply:
         """Try the chosen chain's models in order and return the first usable answer."""
 
@@ -228,7 +233,7 @@ class LlmLineWriter:
             raise NoUsableModelError()
 
         # Tools are offered only when a gate opened for this line; a plain reply runs without.
-        toolsets = _toolsets(look, actions)
+        toolsets = _toolsets(look, actions, memory)
         instructions, history, prompt = _split_messages(messages)
         answer = await run_chain(
             routes,
@@ -241,7 +246,7 @@ class LlmLineWriter:
             toolsets=toolsets,
         )
         if toolsets:
-            self._log_tools(look, actions, answer.usage.tool_calls)
+            self._log_tools(look, actions, memory, answer.usage.tool_calls)
 
         # Emoji are read aloud as nonsense, so they go first; then the lines are fitted.
         output = answer.output
@@ -258,13 +263,26 @@ class LlmLineWriter:
             language=output.language,
         )
 
-    def _log_tools(self, look: WorldLook | None, actions: GameActions | None, called: int) -> None:
-        """Log which tools were offered and how many calls were made. Never logs facts or sounds."""
+    def _log_tools(
+        self,
+        look: WorldLook | None,
+        actions: GameActions | None,
+        memory: MemoryTools | None,
+        called: int,
+    ) -> None:
+        """Log which tools were offered and how many calls were made. Never logs facts or notes."""
 
         look_names = ",".join(look.offered) if look is not None else "none"
         action_names = ",".join(actions.offered) if actions is not None else "none"
+        memory_names = "none"
+        if memory is not None:
+            memory_names = "remember,forget" if memory.has_memories else "remember"
         logger.info(
-            "LLM tools offered look=%s actions=%s, called %d", look_names, action_names, called
+            "LLM tools offered look=%s actions=%s memory=%s, called %d",
+            look_names,
+            action_names,
+            memory_names,
+            called,
         )
 
     def _log_answer(self, outcome: str, label: str, usage: RunUsage, elapsed_ms: float) -> None:
@@ -280,14 +298,18 @@ class LlmLineWriter:
         )
 
 
-def _toolsets(look: WorldLook | None, actions: GameActions | None) -> list[FunctionToolset] | None:
-    """The look and action toolsets offered for this line; None when neither is."""
+def _toolsets(
+    look: WorldLook | None, actions: GameActions | None, memory: MemoryTools | None
+) -> list[FunctionToolset] | None:
+    """The look, action and memory toolsets offered for this line; None when none is."""
 
     toolsets: list[FunctionToolset] = []
     if look is not None:
         toolsets.append(look_toolset(look))
     if actions is not None and actions.offered:
         toolsets.append(action_toolset(actions))
+    if memory is not None:
+        toolsets.append(memory_toolset(memory.store, memory.player, memory.has_memories))
     return toolsets or None
 
 

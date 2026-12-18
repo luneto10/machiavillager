@@ -2,8 +2,20 @@ import contextlib
 import sqlite3
 from pathlib import Path
 
+from machiavillager.application.ports import Memory
 from machiavillager.application.prompt_builder import ConversationLine
-from machiavillager.infrastructure.world_memory import MIGRATIONS, WorldDatabase, open_world
+from machiavillager.infrastructure.world_memory import (
+    FORGOTTEN,
+    MAX_KEY_LENGTH,
+    MAX_MEMORIES_PER_PLAYER,
+    MAX_TEXT_LENGTH,
+    MIGRATIONS,
+    NO_SUCH_NOTE,
+    NOTED,
+    TOO_LONG,
+    WorldDatabase,
+    open_world,
+)
 
 KEY = "conv_01HZX8K2M9"
 
@@ -55,13 +67,13 @@ def test_a_hostile_world_name_stays_inside_the_data_folder(tmp_path: Path):
     assert files[0].parent == tmp_path / "worlds"
 
 
-def test_schema_version_is_two(tmp_path: Path):
+def test_schema_version_is_three(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")):
         pass
 
     files = list((tmp_path / "worlds").glob("*.sqlite"))
     with contextlib.closing(sqlite3.connect(files[0])) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
 
 
 def test_a_game_event_line_keeps_its_system_flag_across_a_reopen(tmp_path: Path):
@@ -86,3 +98,82 @@ def test_a_version_one_file_is_upgraded_and_keeps_its_rows(tmp_path: Path):
 
     with contextlib.closing(WorldDatabase(path)) as upgraded:
         assert upgraded.load(KEY, 10) == [_line("kept")]
+
+
+PLAYER = "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69"
+
+
+def test_a_remembered_note_is_listed_as_claimed(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        assert db.remember(PLAYER, "name", "Lu") == NOTED
+
+        assert db.list(PLAYER) == [Memory("name", "Lu", claimed=True)]
+
+
+def test_the_same_key_overwrites_the_text_and_keeps_one_note(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        db.remember(PLAYER, "name", "Lu")
+        db.remember(PLAYER, "name", "Luciano")
+
+        assert db.list(PLAYER) == [Memory("name", "Luciano", claimed=True)]
+
+
+def test_a_new_key_past_the_cap_drops_the_oldest_note(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        for number in range(MAX_MEMORIES_PER_PLAYER + 1):
+            db.remember(PLAYER, f"key{number}", "note")
+
+        keys = [memory.key for memory in db.list(PLAYER)]
+        assert len(keys) == MAX_MEMORIES_PER_PLAYER
+        assert "key0" not in keys
+        assert keys[-1] == f"key{MAX_MEMORIES_PER_PLAYER}"
+
+
+def test_an_overlong_key_or_text_is_refused_and_nothing_is_stored(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        assert db.remember(PLAYER, "k" * (MAX_KEY_LENGTH + 1), "text") == TOO_LONG
+        assert db.remember(PLAYER, "name", "t" * (MAX_TEXT_LENGTH + 1)) == TOO_LONG
+        assert db.remember(PLAYER, "name", "   ") == "refused: empty"
+
+        assert db.list(PLAYER) == []
+
+
+def test_forget_removes_the_note_and_a_missing_key_is_refused(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        db.remember(PLAYER, "name", "Lu")
+
+        assert db.forget(PLAYER, "name") == FORGOTTEN
+        assert db.forget(PLAYER, "name") == NO_SUCH_NOTE
+        assert db.list(PLAYER) == []
+
+
+def test_notes_are_kept_per_player(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        db.remember(PLAYER, "name", "Lu")
+
+        assert db.list("someone-else") == []
+
+
+def test_notes_survive_closing_and_reopening(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        db.remember(PLAYER, "name", "Lu")
+
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as reopened:
+        assert reopened.list(PLAYER) == [Memory("name", "Lu", claimed=True)]
+
+
+def test_a_version_two_file_is_upgraded_and_keeps_its_chat(tmp_path: Path):
+    path = tmp_path / "v2.sqlite"
+    # Built the way version 2 wrote it: the first two migrations, with the chat rows already there.
+    with contextlib.closing(sqlite3.connect(path)) as connection:
+        connection.executescript(MIGRATIONS[0] + MIGRATIONS[1] + "PRAGMA user_version = 2;")
+        connection.execute(
+            "INSERT INTO messages (conversation, speaker, text, from_npc) VALUES (?, ?, ?, ?)",
+            (KEY, "Luciano", "kept", 0),
+        )
+        connection.commit()
+
+    with contextlib.closing(WorldDatabase(path)) as upgraded:
+        assert upgraded.load(KEY, 10) == [_line("kept")]
+        assert upgraded.remember(PLAYER, "name", "Lu") == NOTED
+        assert upgraded.list(PLAYER) == [Memory("name", "Lu", claimed=True)]
