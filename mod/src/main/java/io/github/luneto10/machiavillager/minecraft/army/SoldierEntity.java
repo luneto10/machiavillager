@@ -1,10 +1,16 @@
 package io.github.luneto10.machiavillager.minecraft.army;
 
 import io.github.luneto10.machiavillager.domain.army.Rank;
+import io.github.luneto10.machiavillager.domain.Barks;
+import io.github.luneto10.machiavillager.domain.faction.FactionRules;
+import io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcBody;
+import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
+import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -12,8 +18,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -29,6 +37,23 @@ public class SoldierEntity extends NpcBody {
     // A soldier heals very little: one health point every ten seconds.
     private static final int REGEN_INTERVAL_TICKS = 200;
     private static final float REGEN_AMOUNT = 1.0f;
+    // A soldier warns the same player at most this often, in ticks.
+    private static final int WARN_COOLDOWN_TICKS = 400;
+    private static final int WARN_CHECK_TICKS = 20;
+
+    private static final Barks WARN_LINES = new Barks(
+            "About face, rebel.",
+            "The Empire sees you.",
+            "One more step and you will regret it.");
+    private static final Barks WARN_LINES_PT = new Barks(
+            "Meia-volta, rebelde.",
+            "O Império está de olho em você.",
+            "Mais um passo e você vai se arrepender.");
+
+    private long nextWarnTick;
+    // The aggression limit: when the current chase of a player began, and until when the soldier rests after one.
+    private int chaseStartTick;
+    private int restUntilTick;
 
     // The tags are read from the save after the constructor, so the guard goals are added on the first server tick.
     private boolean armed;
@@ -48,6 +73,45 @@ public class SoldierEntity extends NpcBody {
         super.registerGoals();
         goalSelector.addGoal(3, new FollowLeaderGoal(this, FOLLOW_SPEED, this::leader));
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, PATROL_SPEED));
+    }
+
+    // What this soldier does about a player: read at the moment of choosing, so a changed faction counts at once.
+    private Reaction reactionTo(LivingEntity player, ServerLevel level) {
+        StoryData data = StoryData.get(level.getServer());
+        return FactionRules.reaction(
+                data.factionOf(player.getUUID()), data.progress().phase(), rank(), distanceTo(player));
+    }
+
+    private boolean chases(LivingEntity player, ServerLevel level) {
+        return tickCount >= restUntilTick && reactionTo(player, level) == Reaction.CHASE;
+    }
+
+    // Warns the nearest player it does not like, once in a while, in the language of the world.
+    private void warnNearbyRebel(ServerLevel level) {
+        Player player = level.getNearestPlayer(this, FactionRules.WARN_RANGE);
+        if (player != null && tickCount >= nextWarnTick && reactionTo(player, level) == Reaction.WARN) {
+            nextWarnTick = tickCount + WARN_COOLDOWN_TICKS;
+            NpcSpeech.say(this, NpcSpeech.inWorldLanguage(this, WARN_LINES, WARN_LINES_PT)
+                    .pick(java.util.concurrent.ThreadLocalRandom.current()));
+        }
+    }
+
+    @Override
+    public void setTarget(LivingEntity target) {
+        // A new chase of a player starts its clock.
+        if (target instanceof Player && !(getTarget() instanceof Player)) {
+            chaseStartTick = tickCount;
+        }
+        super.setTarget(target);
+    }
+
+    // The limit on aggression: a chase ends after a while or when the player runs away, and the soldier rests.
+    private void limitChase() {
+        if (getTarget() instanceof Player player
+                && FactionRules.givesUp(tickCount - chaseStartTick, distanceTo(player))) {
+            setTarget(null);
+            restUntilTick = tickCount + FactionRules.REST_TICKS;
+        }
     }
 
     // The Machiavillager leads for now; the Scepter holder takes over this in a later checkpoint step.
@@ -106,7 +170,15 @@ public class SoldierEntity extends NpcBody {
             if (rank().fights()) {
                 goalSelector.addGoal(1, new MeleeAttackGoal(this, FOLLOW_SPEED, true));
                 targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Monster.class, true));
+                // It hits back at whoever hits it, and in war the harder ranks chase the Resistance a short way.
+                targetSelector.addGoal(1, new HurtByTargetGoal(this));
+                targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
+                        this, Player.class, 10, true, false, this::chases));
             }
+        }
+        limitChase();
+        if (tickCount % WARN_CHECK_TICKS == 0) {
+            warnNearbyRebel(level);
         }
         if (tickCount % REGEN_INTERVAL_TICKS == 0) {
             heal(REGEN_AMOUNT);

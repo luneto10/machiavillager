@@ -1,0 +1,45 @@
+package io.github.luneto10.machiavillager.domain.faction;
+
+import static io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction.CHASE;
+import static io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction.IGNORE;
+import static io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction.WARN;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.github.luneto10.machiavillager.domain.army.Rank;
+import io.github.luneto10.machiavillager.domain.story.Phase;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+class FactionRulesTest {
+    @Test
+    void onlyTheHarderRanksChaseAndOnlyInWarAndOnlyClose() {
+        assertEquals(CHASE, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.OFFICER, 5));
+        assertEquals(CHASE, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.SECRET_POLICE, 5));
+        assertEquals(WARN, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.SOLDIER, 5));
+        assertEquals(WARN, FactionRules.reaction(Faction.RESISTANCE, Phase.REGIME, Rank.OFFICER, 5));
+        // Farther than the chase range, the chase is over and he only warns.
+        assertEquals(WARN, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.OFFICER, 10));
+        assertEquals(IGNORE, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.OFFICER, 20));
+    }
+
+    @Test
+    void workersNeutralsAndLoyalsAreLeftAlone() {
+        assertEquals(IGNORE, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.WORKER, 2));
+        assertEquals(IGNORE, FactionRules.reaction(Faction.NEUTRAL, Phase.WAR, Rank.OFFICER, 2));
+        assertEquals(IGNORE, FactionRules.reaction(Faction.LOYAL, Phase.WAR, Rank.OFFICER, 2));
+        assertEquals(IGNORE, FactionRules.reaction(Faction.RESISTANCE, Phase.PROPOSAL, Rank.OFFICER, 2));
+    }
+
+    @Test
+    void aSoldierGivesUpAfterALongChaseOrWhenThePlayerRunsAway() {
+        assertEquals(false, FactionRules.givesUp(50, 4));
+        assertEquals(true, FactionRules.givesUp(FactionRules.MAX_CHASE_TICKS, 2));
+        assertEquals(true, FactionRules.givesUp(50, FactionRules.GIVE_UP_RANGE + 1));
+    }
+
+    @Test
+    void aFactionIsFoundBySavedName() {
+        assertEquals(Optional.of(Faction.LOYAL), Faction.fromId("loyal"));
+        assertEquals(Optional.empty(), Faction.fromId("rebel"));
+    }
+}

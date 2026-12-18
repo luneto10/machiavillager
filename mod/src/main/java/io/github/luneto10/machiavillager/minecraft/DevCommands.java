@@ -39,6 +39,7 @@ import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcRespawn;
 import io.github.luneto10.machiavillager.minecraft.settings.SettingsCommands;
 import io.github.luneto10.machiavillager.minecraft.army.ArmyCommands;
+import io.github.luneto10.machiavillager.minecraft.army.FactionCommands;
 import io.github.luneto10.machiavillager.minecraft.debt.DebtCommands;
 import io.github.luneto10.machiavillager.minecraft.story.GoalCommands;
 import io.github.luneto10.machiavillager.minecraft.story.MemoryCommands;
@@ -140,7 +141,8 @@ public final class DevCommands {
                 .then(GoalCommands.goals())
                 .then(DebtCommands.debt())
                 .then(ArmyCommands.army())
-                .then(ArmyCommands.recruit());
+                .then(ArmyCommands.recruit())
+                .then(FactionCommands.faction());
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
             root.then(brain()); // dev only: debugging shortcuts
             root.then(ai()); // dev only: pick the model that answers

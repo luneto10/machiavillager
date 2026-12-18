@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.minecraft.story;
 
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.luneto10.machiavillager.Machiavillager;
@@ -14,6 +15,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.ItemRules;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
+import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
 import io.github.luneto10.machiavillager.domain.debt.DebtReceipt;
@@ -107,6 +109,11 @@ public final class StoryData extends SavedData {
                     Codec.INT.fieldOf("amount").forGetter(LastRequest::amount))
             .apply(instance, LastRequest::new));
 
+    // A faction is saved by its name; an unknown name from a newer save reads as an error, not as neutral.
+    private static final Codec<Faction> FACTION_CODEC = Codec.STRING.comapFlatMap(
+            id -> Faction.fromId(id).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown faction: " + id)),
+            Faction::id);
+
     // One player's counts and the world days they were first met and last seen, saved by the keys the backend reads.
     private static final Codec<PlayerLedger> LEDGER_CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.INT.fieldOf("killed_him").forGetter(PlayerLedger::killedHim),
@@ -185,10 +192,14 @@ public final class StoryData extends SavedData {
                             .forGetter(carried -> List.copyOf(carried.returned())),
                     // Optional, so saves from before the diary still load: he has written no entries yet.
                     Codec.list(DIARY_ENTRY_CODEC).optionalFieldOf("diary", List.of())
-                            .forGetter(Carried::diary))
-            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests, ledgers, returned, diary) -> new Carried(
+                            .forGetter(Carried::diary),
+                    // Optional, so saves from before the factions still load: everybody is neutral.
+                    Codec.unboundedMap(UUIDUtil.STRING_CODEC, FACTION_CODEC)
+                            .optionalFieldOf("factions", Map.of())
+                            .forGetter(Carried::factions))
+            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests, ledgers, returned, diary, factions) -> new Carried(
                     meetings, target.orElse(null), pending, sinceRequest, lastRequests, ledgers, Set.copyOf(returned),
-                    diary)));
+                    diary, factions)));
 
     // One flat map: the main group and the carried fields are saved together.
     static final Codec<StoryData> CODEC = Codec.mapPair(CORE_CODEC, CARRIED_CODEC)
@@ -229,6 +240,8 @@ public final class StoryData extends SavedData {
     private Map<UUID, LastRequest> lastRequests = Map.of();
     // Each player's ledger, empty until someone joins. The returned set holds players to remark on, until he says so.
     private Map<UUID, PlayerLedger> ledgers = Map.of();
+    // The side each player took; a player who is not here is neutral.
+    private Map<UUID, Faction> factions = Map.of();
     private Set<UUID> returned = Set.of();
 
     public StoryData() {
@@ -514,12 +527,13 @@ public final class StoryData extends SavedData {
             Map<UUID, LastRequest> lastRequests,
             Map<UUID, PlayerLedger> ledgers,
             Set<UUID> returned,
-            List<DiaryEntry> diary) {}
+            List<DiaryEntry> diary,
+            Map<UUID, Faction> factions) {}
 
     private Carried carried() {
         return new Carried(
                 meetingsSinceGossip, lastGossipTarget, pending, meetingsSinceRequest, lastRequests, ledgers, returned,
-                diary);
+                diary, factions);
     }
 
     private StoryData withCarried(Carried carried) {
@@ -531,6 +545,7 @@ public final class StoryData extends SavedData {
         ledgers = Map.copyOf(carried.ledgers());
         returned = Set.copyOf(carried.returned());
         diary = List.copyOf(carried.diary());
+        factions = Map.copyOf(carried.factions());
         return this;
     }
 
@@ -544,6 +559,19 @@ public final class StoryData extends SavedData {
         Map<UUID, PlayerLedger> updated = new HashMap<>(ledgers);
         updated.put(player, change.apply(updated.getOrDefault(player, PlayerLedger.firstMet(today))));
         ledgers = Map.copyOf(updated);
+        setDirty();
+    }
+
+    /** The side this player took; neutral until they take one. */
+    public Faction factionOf(UUID player) {
+        return factions.getOrDefault(player, Faction.NEUTRAL);
+    }
+
+    /** Puts this player on a side. Replaces the map. */
+    public void setFaction(UUID player, Faction faction) {
+        Map<UUID, Faction> updated = new HashMap<>(factions);
+        updated.put(player, faction);
+        factions = Map.copyOf(updated);
         setDirty();
     }
 
@@ -568,9 +596,10 @@ public final class StoryData extends SavedData {
         setDirty();
     }
 
-    /** Forgets every ledger and every returned mark: a wiped world starts with nobody counted. */
+    /** Forgets every ledger, returned mark and faction: a wiped world starts with nobody counted and all neutral. */
     public void clearLedgers() {
         ledgers = Map.of();
+        factions = Map.of();
         returned = Set.of();
         setDirty();
     }
