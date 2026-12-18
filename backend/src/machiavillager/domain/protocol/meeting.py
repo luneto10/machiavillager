@@ -17,9 +17,9 @@ from machiavillager.domain.protocol.common import (
     ActionEnvelope,
     ChatText,
     ClosedModel,
-    DebtItem,
     EventEnvelope,
     HorizontalCoordinate,
+    ItemId,
     MeetingId,
     MeetingLine,
     MeetingTopic,
@@ -51,7 +51,7 @@ class MeetingVillage(ClosedModel):
 class MeetingDebt(ClosedModel):
     """What the player owes him: the item, the amount in total, and the amount already paid."""
 
-    item: DebtItem = Field(description='The item owed. Set by the mod. Example: "bread".')
+    item: ItemId = Field(description='The item owed. Set by the mod. Example: "minecraft:bread".')
     owed: int = Field(
         ge=MIN_DEBT_AMOUNT,
         le=MAX_DEBT_AMOUNT,
@@ -67,7 +67,9 @@ class MeetingDebt(ClosedModel):
 class MeetingAsk(ClosedModel):
     """A new request the talk asks for: the item and the amount. The backend sets the deadline."""
 
-    item: DebtItem = Field(description='The item asked for. Set by the mod. Example: "bread".')
+    item: ItemId = Field(
+        description='The item asked for. Set by the mod. Example: "minecraft:bread".'
+    )
     amount: int = Field(
         ge=MIN_DEBT_AMOUNT,
         le=MAX_DEBT_AMOUNT,
@@ -78,8 +80,8 @@ class MeetingAsk(ClosedModel):
 class MeetingLastRequest(ClosedModel):
     """The outcome of the player's last request, which the talk may bring up once."""
 
-    item: DebtItem = Field(
-        description='The item of that request. Set by the mod. Example: "bread".'
+    item: ItemId = Field(
+        description='The item of that request. Set by the mod. Example: "minecraft:bread".'
     )
     outcome: Literal["failed", "delivered"] = Field(
         description=(

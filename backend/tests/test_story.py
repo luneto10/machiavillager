@@ -24,7 +24,7 @@ from machiavillager.application.prompt_builder import (
     STORY_RULE,
     build_prompt,
 )
-from machiavillager.domain.debt_rules import ITEM_WORDS
+from machiavillager.domain.debt_rules import item_words
 from machiavillager.domain.protocol import PROTOCOL_VERSION, GameEventData, GameEventEvent
 from machiavillager.domain.protocol.meeting import MeetingNeededData
 from machiavillager.domain.story import (
@@ -315,7 +315,7 @@ def test_a_settled_debt_is_written_to_the_chronicle_of_the_game_day(tmp_path: Pa
 
         asyncio.run(HandleGameEvent(ConversationStore(), FakeClock(), memories=world)(event))
 
-        assert db.chronicle_recent(12) == [(3, f"{NAME} paid off 5 {ITEM_WORDS['bread']}.")]
+        assert db.chronicle_recent(12) == [(3, f"{NAME} paid off 5 {item_words('bread')}.")]
 
 
 def test_a_partial_payment_a_hit_and_an_unknown_day_are_not_written(tmp_path: Path):

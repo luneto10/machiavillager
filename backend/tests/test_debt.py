@@ -33,11 +33,10 @@ from machiavillager.domain.protocol import (
     TrackDebtAction,
     parse_message,
 )
-from machiavillager.infrastructure.memory_tools import DEBT_NOT_TRACKED, memory_toolset
+from machiavillager.infrastructure.memory_tools import memory_toolset, refusal_text
 from machiavillager.infrastructure.world_memory import (
     BAD_AMOUNT,
     BAD_ITEM,
-    DEBT_ITEMS,
     DEBT_NEEDS_PLAYER,
     GOAL_SET,
     MIGRATIONS,
@@ -58,7 +57,7 @@ def _parse(message: dict):
 
 
 def _make_request(db: WorldDatabase, amount: int = 10) -> int:
-    made = db.set_goal("get bread for the bakery", "Pulin", "bread", amount)
+    made = db.set_goal("get bread for the bakery", "Pulin", "minecraft:bread", amount)
     assert made.goal_id is not None
     return made.goal_id
 
@@ -82,7 +81,9 @@ def test_a_version_six_file_is_upgraded_and_keeps_its_goals(tmp_path: Path):
 
 def test_a_request_needs_the_players_name(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        assert db.set_goal("get bread", None, "bread", 5) == GoalSet(DEBT_NEEDS_PLAYER, None)
+        assert db.set_goal("get bread", None, "minecraft:bread", 5) == GoalSet(
+            DEBT_NEEDS_PLAYER, None
+        )
         assert db.active_goals() == []
 
 
@@ -91,7 +92,7 @@ def test_a_request_is_listed_with_its_item_and_amount(tmp_path: Path):
         goal_id = _make_request(db, amount=10)
 
         assert db.active_goals() == [
-            Goal(goal_id, "get bread for the bakery", "Pulin", item="bread", amount=10)
+            Goal(goal_id, "get bread for the bakery", "Pulin", item="minecraft:bread", amount=10)
         ]
 
 
@@ -123,7 +124,9 @@ def test_a_request_that_runs_out_is_failed(tmp_path: Path):
         assert db.active_goals() == []
 
 
-@pytest.mark.parametrize("item", DEBT_ITEMS)
+@pytest.mark.parametrize(
+    "item", ["minecraft:bread", "minecraft:iron_ingot", "minecraft:diamond_sword"]
+)
 def test_every_allowed_item_matches_the_contract(item: str):
     message = _example("action_track_debt.json")
     message["args"]["item"] = item
@@ -147,7 +150,7 @@ def test_a_track_debt_action_matches_the_contract():
     action = _parse(_example("action_track_debt.json"))
 
     assert isinstance(action, TrackDebtAction)
-    assert (action.args.item, action.args.amount, action.args.days) == ("bread", 10, 2)
+    assert (action.args.item, action.args.amount, action.args.days) == ("minecraft:bread", 10, 2)
 
 
 def test_a_track_debt_without_a_name_is_rejected():
@@ -241,7 +244,7 @@ def test_a_partial_delivery_is_remembered_with_what_is_still_owed():
     memories = FakeMemories()
 
     store = _handle(
-        _game_event("paid_debt", item="bread", goal_id=3, amount=4, remaining=6), memories
+        _game_event("paid_debt", item="minecraft:bread", goal_id=3, amount=4, remaining=6), memories
     )
 
     assert store.recent(KEY, now=1000.0) == [
@@ -256,7 +259,7 @@ def test_the_last_delivery_names_the_whole_request_and_completes_it():
     memories = FakeMemories(total=10)
 
     store = _handle(
-        _game_event("paid_debt", item="bread", goal_id=3, amount=6, remaining=0), memories
+        _game_event("paid_debt", item="minecraft:bread", goal_id=3, amount=6, remaining=0), memories
     )
 
     assert _text(store) == "Pulin delivered all 10 bread."
@@ -266,14 +269,18 @@ def test_the_last_delivery_names_the_whole_request_and_completes_it():
 def test_an_overdue_request_is_remembered_and_fails_the_goal():
     memories = FakeMemories()
 
-    store = _handle(_game_event("debt_overdue", item="bread", goal_id=3, remaining=6), memories)
+    store = _handle(
+        _game_event("debt_overdue", item="minecraft:bread", goal_id=3, remaining=6), memories
+    )
 
     assert _text(store) == "Pulin let the deadline pass: 6 bread never delivered."
     assert memories.payments == [(3, 0, "failed")]
 
 
 def test_the_goal_line_names_who_owes_what_and_how_long_is_left():
-    goal = Goal(3, "get bread for the bakery", "Pulin", item="bread", amount=10, paid=4, due_day=6)
+    goal = Goal(
+        3, "get bread for the bakery", "Pulin", item="minecraft:bread", amount=10, paid=4, due_day=6
+    )
 
     assert _goal_text(goal, today=4) == (
         "get bread for the bakery (Pulin owes 6 of 10 bread, due in 2 days)"
@@ -302,9 +309,9 @@ def test_a_request_the_game_tracks_is_stamped_with_its_due_day(tmp_path: Path):
             memories=db,
         )
 
-        tracked = asyncio.run(handler._debt_tracker(4)(goal_id, "Pulin", "bread", 10, 2))
+        tracked = asyncio.run(handler._debt_tracker(4)(goal_id, "Pulin", "minecraft:bread", 10, 2))
 
-        assert tracked is True
+        assert tracked is None
         assert bridge.actions[0].args.days == 2
         assert db.active_goals()[0].due_day == 6
 
@@ -312,15 +319,21 @@ def test_a_request_the_game_tracks_is_stamped_with_its_due_day(tmp_path: Path):
 def test_set_goal_asks_the_game_to_track_the_request(tmp_path: Path):
     sent: list[tuple] = []
 
-    async def track(goal_id: int, name: str, item: str, amount: int, days: int) -> bool:
+    async def track(goal_id: int, name: str, item: str, amount: int, days: int) -> str | None:
         sent.append((goal_id, name, item, amount, days))
-        return True
+        return None
 
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         agent = Agent(
             _calls_then_answers(
                 "set_goal",
-                {"text": "get bread", "player": "Pulin", "item": "bread", "amount": 10, "days": 2},
+                {
+                    "text": "get bread",
+                    "player": "Pulin",
+                    "item": "minecraft:bread",
+                    "amount": 10,
+                    "days": 2,
+                },
             ),
             toolsets=[memory_toolset(db, PLAYER, False, track)],
         )
@@ -328,29 +341,30 @@ def test_set_goal_asks_the_game_to_track_the_request(tmp_path: Path):
         output = asyncio.run(agent.run("bread please")).output
 
         assert output == f"{GOAL_SET}: id 1"
-        assert sent == [(1, "Pulin", "bread", 10, 2)]
+        assert sent == [(1, "Pulin", "minecraft:bread", 10, 2)]
 
 
 def test_a_request_the_game_refuses_is_dropped_and_the_model_is_told(tmp_path: Path):
-    async def refuse(goal_id: int, name: str, item: str, amount: int, days: int) -> bool:
-        return False
+    async def refuse(goal_id: int, name: str, item: str, amount: int, days: int) -> str | None:
+        return "item_not_in_phase"
 
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         agent = Agent(
             _calls_then_answers(
-                "set_goal", {"text": "get bread", "player": "Nobody", "item": "bread", "amount": 3}
+                "set_goal",
+                {"text": "get bread", "player": "Nobody", "item": "minecraft:bread", "amount": 3},
             ),
             toolsets=[memory_toolset(db, PLAYER, False, refuse)],
         )
 
-        assert asyncio.run(agent.run("hi")).output == DEBT_NOT_TRACKED
+        assert asyncio.run(agent.run("hi")).output == refusal_text("item_not_in_phase")
         assert db.active_goals() == []
 
 
 def test_a_request_outside_the_allowlist_or_the_bounds_is_refused(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         assert db.set_goal("get sand", "Pulin", "sand", 1).result == BAD_ITEM
-        assert db.set_goal("get bread", "Pulin", "bread", 65).result == BAD_AMOUNT
+        assert db.set_goal("get bread", "Pulin", "minecraft:bread", 65).result == BAD_AMOUNT
         assert db.active_goals() == []
 
 
@@ -393,7 +407,7 @@ def test_the_debt_meeting_topic_is_charged_with_the_remaining_amount_and_item():
     [
         lambda data: data.pop("debt"),
         lambda data: data.update(topics=["opening", "status", "closing"]),
-        lambda data: data.update(debt={"item": "bread", "owed": 4, "paid": 4}),
+        lambda data: data.update(debt={"item": "minecraft:bread", "owed": 4, "paid": 4}),
     ],
 )
 def test_a_debt_meeting_must_match_its_topic_and_owe_something(change):

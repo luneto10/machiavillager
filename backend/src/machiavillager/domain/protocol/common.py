@@ -141,10 +141,12 @@ ReplyAnswer = Literal["agree", "refuse", "unsure"]
 # How the Emerald Empire is built in this world. The mod rolls it once per world and sends it; the
 # backend reads it as a fact and never changes it. The brand is always the Emerald Empire.
 Scheme = Literal["legion", "emerald_bank", "the_order"]
-# The items he may ask a player for. The mod maps each name to a vanilla item, and no other.
-DebtItem = Literal[
-    "emerald", "bread", "wheat", "iron_ingot", "gold_ingot", "coal", "diamond", "cooked_beef"
-]
+# An item he may ask a player for: a namespaced Minecraft item id such as minecraft:bread. The mod
+# checks the game's registry, its blacklist, the phase's tier and the amount budget. The backend
+# checks only the shape.
+ITEM_ID_PATTERN: Final = r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$"
+MAX_ITEM_ID_LENGTH: Final = 80
+ItemId = Annotated[str, StringConstraints(pattern=ITEM_ID_PATTERN, max_length=MAX_ITEM_ID_LENGTH)]
 # Braces are allowed only as the placeholders {player}, {x} and {z}, which the mod fills in before
 # it speaks. Any other brace would be spoken as is, so it is refused here.
 BatchLine = Annotated[
@@ -174,6 +176,10 @@ ActionReason = Literal[
     "query_failed",
     "not_following",
     "invalid_sound",
+    "unknown_item",
+    "forbidden_item",
+    "item_not_in_phase",
+    "amount_over_budget",
 ]
 # The sounds he can play. The mod maps each name to a vanilla sound; any other name is refused.
 SoundName = Literal["villager_yes", "villager_no", "villager_celebrate", "bell", "thunder"]

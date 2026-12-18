@@ -29,7 +29,7 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.action_gate import ActionKind, offered_actions
-from machiavillager.domain.debt_rules import ITEM_WORDS, due_text
+from machiavillager.domain.debt_rules import due_text, item_words
 from machiavillager.domain.grudge import (
     SULK_AT,
     SULK_AT_ADORED,
@@ -69,7 +69,7 @@ from machiavillager.domain.protocol import (
     SuggestRelationshipArgs,
     TerminalStatus,
 )
-from machiavillager.domain.protocol.common import DebtItem, without_none
+from machiavillager.domain.protocol.common import ItemId, without_none
 from machiavillager.domain.rudeness import kindness_floor, rudeness_floor
 from machiavillager.domain.story import CHRONICLE_DAYS
 
@@ -130,7 +130,7 @@ def _ledger(goals: list[Goal]) -> list[str]:
     """The requests as exact numbers: what the player has paid of what he was asked."""
 
     return [
-        f"{goal.player or 'someone'} has paid {goal.paid} of {goal.amount} {ITEM_WORDS[goal.item]}."
+        f"{goal.player or 'someone'} has paid {goal.paid} of {goal.amount} {item_words(goal.item)}."
         for goal in goals
         if goal.item is not None and goal.amount is not None
     ]
@@ -286,7 +286,7 @@ def _goal_text(goal: Goal, today: int | None) -> str:
     due = ""
     if goal.due_day is not None and today is not None:
         due = f", {due_text(goal.due_day - today)}"
-    return f"{goal.text} ({owes} {ITEM_WORDS[goal.item]}{due})"
+    return f"{goal.text} ({owes} {item_words(goal.item)}{due})"
 
 
 def _result_sentence(status: TerminalStatus) -> str:
@@ -688,23 +688,23 @@ class HandlePlayerChat:
 
     def _debt_tracker(
         self, today: int | None
-    ) -> Callable[[int, str, DebtItem, int, int], Awaitable[bool]]:
+    ) -> Callable[[int, str, ItemId, int, int], Awaitable[str | None]]:
         """Tracks a request in the game, then records the day it runs out from today's day."""
 
         async def track(
-            goal_id: int, player_name: str, item: DebtItem, amount: int, days: int
-        ) -> bool:
-            tracked = await self._track_debt(goal_id, player_name, item, amount, days)
-            if tracked and today is not None and self._memories is not None:
+            goal_id: int, player_name: str, item: ItemId, amount: int, days: int
+        ) -> str | None:
+            refusal = await self._track_debt(goal_id, player_name, item, amount, days)
+            if refusal is None and today is not None and self._memories is not None:
                 self._memories.set_due_day(goal_id, today + days)
-            return tracked
+            return refusal
 
         return track
 
     async def _track_debt(
-        self, goal_id: int, player_name: str, item: DebtItem, amount: int, days: int
-    ) -> bool:
-        """Ask the mod to track a request the player owes him. Never raises: False if it is not."""
+        self, goal_id: int, player_name: str, item: ItemId, amount: int, days: int
+    ) -> str | None:
+        """Ask the mod to track a request: None once tracked, else the refusal reason."""
 
         return await track_debt(
             self._bridge, self._new_request_id(), goal_id, player_name, item, amount, days

@@ -758,23 +758,15 @@
         "item": {
           "anyOf": [
             {
-              "enum": [
-                "emerald",
-                "bread",
-                "wheat",
-                "iron_ingot",
-                "gold_ingot",
-                "coal",
-                "diamond",
-                "cooked_beef"
-              ],
+              "maxLength": 80,
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_/.-]+$",
               "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The item of the debt. Required for \"paid_debt\" and \"debt_overdue\", omitted otherwise. Explicit null is rejected. Example: \"bread\".",
+          "description": "The item of the debt. Required for \"paid_debt\" and \"debt_overdue\", omitted otherwise. Explicit null is rejected. Example: \"minecraft:bread\".",
           "title": "Item"
         },
         "goal_id": {
@@ -1135,17 +1127,9 @@
       "description": "A new request the talk asks for: the item and the amount. The backend sets the deadline.",
       "properties": {
         "item": {
-          "description": "The item asked for. Set by the mod. Example: \"bread\".",
-          "enum": [
-            "emerald",
-            "bread",
-            "wheat",
-            "iron_ingot",
-            "gold_ingot",
-            "coal",
-            "diamond",
-            "cooked_beef"
-          ],
+          "description": "The item asked for. Set by the mod. Example: \"minecraft:bread\".",
+          "maxLength": 80,
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_/.-]+$",
           "title": "Item",
           "type": "string"
         },
@@ -1169,17 +1153,9 @@
       "description": "What the player owes him: the item, the amount in total, and the amount already paid.",
       "properties": {
         "item": {
-          "description": "The item owed. Set by the mod. Example: \"bread\".",
-          "enum": [
-            "emerald",
-            "bread",
-            "wheat",
-            "iron_ingot",
-            "gold_ingot",
-            "coal",
-            "diamond",
-            "cooked_beef"
-          ],
+          "description": "The item owed. Set by the mod. Example: \"minecraft:bread\".",
+          "maxLength": 80,
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_/.-]+$",
           "title": "Item",
           "type": "string"
         },
@@ -1211,17 +1187,9 @@
       "description": "The outcome of the player's last request, which the talk may bring up once.",
       "properties": {
         "item": {
-          "description": "The item of that request. Set by the mod. Example: \"bread\".",
-          "enum": [
-            "emerald",
-            "bread",
-            "wheat",
-            "iron_ingot",
-            "gold_ingot",
-            "coal",
-            "diamond",
-            "cooked_beef"
-          ],
+          "description": "The item of that request. Set by the mod. Example: \"minecraft:bread\".",
+          "maxLength": 80,
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_/.-]+$",
           "title": "Item",
           "type": "string"
         },
@@ -2715,17 +2683,9 @@
           "type": "string"
         },
         "item": {
-          "description": "The item the player owes him: \"emerald\", \"bread\", \"wheat\", \"iron_ingot\", \"gold_ingot\", \"coal\", \"diamond\" or \"cooked_beef\". Example: \"bread\".",
-          "enum": [
-            "emerald",
-            "bread",
-            "wheat",
-            "iron_ingot",
-            "gold_ingot",
-            "coal",
-            "diamond",
-            "cooked_beef"
-          ],
+          "description": "The item the player owes him: a namespaced Minecraft item id the mod allows. The mod refuses the rest. Example: \"minecraft:bread\".",
+          "maxLength": 80,
+          "pattern": "^[a-z0-9_.-]+:[a-z0-9_/.-]+$",
           "title": "Item",
           "type": "string"
         },

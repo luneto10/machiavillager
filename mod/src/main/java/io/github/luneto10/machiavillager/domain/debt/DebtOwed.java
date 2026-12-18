@@ -9,7 +9,7 @@ import java.util.Objects;
  * @param owed the amount owed in total
  * @param paid the amount already paid
  */
-public record DebtOwed(DebtItem item, int owed, int paid) {
+public record DebtOwed(String item, int owed, int paid) {
 
     /** Null check only: the amounts are checked by the debt they came from. */
     public DebtOwed {

@@ -10,7 +10,7 @@ import java.util.Objects;
  * @param item the item of the request
  * @param amount the amount still owed when it failed, or the whole amount when it was delivered
  */
-public record LastRequest(RequestOutcome outcome, DebtItem item, int amount) {
+public record LastRequest(RequestOutcome outcome, String item, int amount) {
     public LastRequest {
         Objects.requireNonNull(outcome, "outcome");
         Objects.requireNonNull(item, "item");

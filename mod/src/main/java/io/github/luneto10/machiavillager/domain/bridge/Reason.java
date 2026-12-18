@@ -36,7 +36,15 @@ public enum Reason {
     /** A stop-following request for an NPC who is not following anybody. */
     NOT_FOLLOWING,
     /** A sound name the mod does not know. */
-    INVALID_SOUND;
+    INVALID_SOUND,
+    /** An item id the game's registry does not have, or not a namespaced id at all. */
+    UNKNOWN_ITEM,
+    /** An item he never asks for: a blacklisted one, or a spawn egg. */
+    FORBIDDEN_ITEM,
+    /** An item that opens in a later phase than the one he is in. */
+    ITEM_NOT_IN_PHASE,
+    /** An amount above what one request may ask for of that item. */
+    AMOUNT_OVER_BUDGET;
 
     /** The spelling the backend sees. */
     public String wire() {

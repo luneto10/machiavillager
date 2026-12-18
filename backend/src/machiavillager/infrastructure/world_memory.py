@@ -2,10 +2,11 @@
 
 import hashlib
 import logging
+import re
 import sqlite3
 import weakref
 from pathlib import Path
-from typing import Final, get_args
+from typing import Final
 
 from machiavillager.application.ports import (
     Epithet,
@@ -17,7 +18,11 @@ from machiavillager.application.ports import (
     Promise,
 )
 from machiavillager.application.prompt_builder import ConversationLine
-from machiavillager.domain.protocol.common import MAX_DEBT_AMOUNT, MIN_DEBT_AMOUNT, DebtItem
+from machiavillager.domain.protocol.common import (
+    ITEM_ID_PATTERN,
+    MAX_DEBT_AMOUNT,
+    MIN_DEBT_AMOUNT,
+)
 from machiavillager.domain.story import (
     MAX_MOMENT_LENGTH,
     MAX_MOMENTS,
@@ -42,7 +47,6 @@ PROMISE_KINDS: Final = ("promise", "threat")
 LIE_PREFIX: Final = "lie_"
 # The Black Book keeps only the newest entries; the mod holds the same cap in its protocol.
 BOOK_ENTRIES_KEPT: Final = 16
-DEBT_ITEMS: Final = get_args(DebtItem)
 
 # What the model reads back from the memory tools; a refusal is said plainly, never hidden.
 NOTED: Final = "noted"
@@ -482,7 +486,7 @@ class WorldDatabase:
             return GoalSet(DEBT_NEEDS_PLAYER, None)
         if item is None:
             return GoalSet(DEBT_NEEDS_ITEM, None)
-        if item not in DEBT_ITEMS:
+        if not re.fullmatch(ITEM_ID_PATTERN, item):
             return GoalSet(BAD_ITEM, None)
         if amount is None:
             return GoalSet(DEBT_NEEDS_AMOUNT, None)

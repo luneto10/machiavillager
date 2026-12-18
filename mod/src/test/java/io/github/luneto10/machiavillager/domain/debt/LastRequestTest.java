@@ -11,28 +11,28 @@ class LastRequestTest {
 
     @Test
     void aFailedRequestKeepsWhatWasStillOwed() {
-        Debt debt = new Debt(3, DEBTOR, "Luciano", DebtItem.BREAD, 10, 4, 0L);
+        Debt debt = new Debt(3, DEBTOR, "Luciano", "minecraft:bread", 10, 4, 0L);
 
-        assertEquals(new LastRequest(RequestOutcome.FAILED, DebtItem.BREAD, 6), LastRequest.failed(debt));
+        assertEquals(new LastRequest(RequestOutcome.FAILED, "minecraft:bread", 6), LastRequest.failed(debt));
     }
 
     @Test
     void aDeliveredRequestKeepsTheWholeAmount() {
-        Debt paid = new Debt(3, DEBTOR, "Luciano", DebtItem.WHEAT, 16, 16, 0L);
+        Debt paid = new Debt(3, DEBTOR, "Luciano", "minecraft:wheat", 16, 16, 0L);
 
-        assertEquals(new LastRequest(RequestOutcome.DELIVERED, DebtItem.WHEAT, 16), LastRequest.delivered(paid));
+        assertEquals(new LastRequest(RequestOutcome.DELIVERED, "minecraft:wheat", 16), LastRequest.delivered(paid));
     }
 
     @Test
     void theNewsCarriesOnlyTheItemAndTheOutcome() {
-        LastRequest mark = new LastRequest(RequestOutcome.FAILED, DebtItem.COAL, 3);
+        LastRequest mark = new LastRequest(RequestOutcome.FAILED, "minecraft:coal", 3);
 
-        assertEquals(new RequestNews(DebtItem.COAL, RequestOutcome.FAILED), mark.news());
+        assertEquals(new RequestNews("minecraft:coal", RequestOutcome.FAILED), mark.news());
     }
 
     @Test
     void aNegativeAmountIsRefused() {
         assertThrows(IllegalArgumentException.class,
-                () -> new LastRequest(RequestOutcome.FAILED, DebtItem.BREAD, -1));
+                () -> new LastRequest(RequestOutcome.FAILED, "minecraft:bread", -1));
     }
 }

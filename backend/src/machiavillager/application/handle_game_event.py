@@ -7,7 +7,7 @@ from typing import Final
 from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.ports import BridgeUnavailable, GameBridge, MemoryStore
 from machiavillager.application.prompt_builder import ConversationLine
-from machiavillager.domain.debt_rules import ITEM_WORDS
+from machiavillager.domain.debt_rules import item_words
 from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
     GameEventEvent,
@@ -63,7 +63,7 @@ def _event_text(data: GameEventData, paid_total: int) -> str:
 
     name = data.player_name
     if data.kind == "paid_debt":
-        words = ITEM_WORDS[data.item]
+        words = item_words(data.item)
         # Paid in full: the whole request is named, not just the last part of it.
         if data.remaining == 0:
             return PAID_OFF_TEXT.format(name=name, amount=paid_total, words=words)
@@ -71,7 +71,7 @@ def _event_text(data: GameEventData, paid_total: int) -> str:
             name=name, amount=data.amount, remaining=data.remaining, words=words
         )
     if data.kind == "debt_overdue":
-        return OVERDUE_TEXT.format(name=name, remaining=data.remaining, words=ITEM_WORDS[data.item])
+        return OVERDUE_TEXT.format(name=name, remaining=data.remaining, words=item_words(data.item))
     if data.kind in WITNESSED_TEXT:
         return WITNESSED_TEXT[data.kind].format(name=name, count=data.count)
     return EVENT_TEXT[data.kind].format(name=name)
@@ -85,10 +85,10 @@ def _chronicle_line(data: GameEventData, paid_total: int) -> str | None:
         # Only the settling payment is history; a partial one is still in the request.
         if data.remaining != 0:
             return None
-        return CHRONICLE_PAID_OFF.format(name=name, amount=paid_total, words=ITEM_WORDS[data.item])
+        return CHRONICLE_PAID_OFF.format(name=name, amount=paid_total, words=item_words(data.item))
     if data.kind == "debt_overdue":
         return CHRONICLE_OVERDUE.format(
-            name=name, remaining=data.remaining, words=ITEM_WORDS[data.item]
+            name=name, remaining=data.remaining, words=item_words(data.item)
         )
     text = CHRONICLE_TEXT.get(data.kind)
     return None if text is None else text.format(name=name)

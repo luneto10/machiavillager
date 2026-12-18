@@ -9,7 +9,7 @@ from machiavillager.domain.action_gate import ActionKind
 from machiavillager.domain.perception import Need
 from machiavillager.domain.protocol import BackendAction, LineKind, TerminalStatus
 from machiavillager.domain.protocol.common import (
-    DebtItem,
+    ItemId,
     NpcBand,
     NpcMood,
     NpcPhase,
@@ -52,7 +52,7 @@ class Goal:
     # The player the goal is about, or None when it is about no one in particular.
     player: str | None
     # The item he asked the player for, and how many of it; None when the goal is not a request.
-    item: DebtItem | None = None
+    item: ItemId | None = None
     amount: int | None = None
     # The amount the player has paid toward the request so far.
     paid: int = 0
@@ -208,8 +208,9 @@ class MemoryTools:
     player: str
     # forget is offered only when the player has at least one note to forget.
     has_memories: bool
-    # Starts a request in the game: goal id, player name, item, amount and days. True once tracked.
-    track_debt: Callable[[int, str, DebtItem, int, int], Awaitable[bool]] | None = None
+    # Starts a request in the game: goal id, player name, item, amount and days.
+    # None once tracked, else the refusal reason.
+    track_debt: Callable[[int, str, ItemId, int, int], Awaitable[str | None]] | None = None
     # The player's exact name: hearsay is sourced to it, and a promise or lie must name them.
     name: str = ""
     # Sends the small affinity drop for a caught lie; the lie is recorded even when this is None.

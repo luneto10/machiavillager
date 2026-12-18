@@ -24,7 +24,7 @@ public final class DebtRules {
 
     /** A new request that runs out {@code days} Minecraft days after {@code now}. */
     public static Debt open(
-            int goalId, UUID debtor, String debtorName, DebtItem item, int owed, int days, long now) {
+            int goalId, UUID debtor, String debtorName, String item, int owed, int days, long now) {
         return new Debt(goalId, debtor, debtorName, item, owed, 0, now + days * TICKS_PER_DAY);
     }
 

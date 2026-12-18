@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.luneto10.machiavillager.domain.debt.DebtItem;
+import io.github.luneto10.machiavillager.domain.debt.ItemRules;
 import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class RequestChoiceTest {
@@ -15,35 +17,39 @@ class RequestChoiceTest {
 
     @Test
     void seedsAndPartnerAskForFood() {
-        assertEquals(new RequestAsk(DebtItem.BREAD, 10), RequestChoice.pick(Phase.SEEDS, () -> FIRST));
-        assertEquals(new RequestAsk(DebtItem.WHEAT, 16), RequestChoice.pick(Phase.SEEDS, () -> LAST));
-        assertEquals(new RequestAsk(DebtItem.BREAD, 10), RequestChoice.pick(Phase.PARTNER, () -> FIRST));
+        assertEquals(new RequestAsk("minecraft:bread", 10), RequestChoice.pick(Phase.SEEDS, () -> FIRST));
+        assertEquals(new RequestAsk("minecraft:wheat", 16), RequestChoice.pick(Phase.SEEDS, () -> LAST));
+        assertEquals(new RequestAsk("minecraft:bread", 10), RequestChoice.pick(Phase.PARTNER, () -> FIRST));
     }
 
     @Test
     void proposalAsksForEmeraldsOrGold() {
-        assertEquals(new RequestAsk(DebtItem.EMERALD, 8), RequestChoice.pick(Phase.PROPOSAL, () -> FIRST));
-        assertEquals(new RequestAsk(DebtItem.GOLD_INGOT, 4), RequestChoice.pick(Phase.PROPOSAL, () -> LAST));
+        assertEquals(new RequestAsk("minecraft:emerald", 8), RequestChoice.pick(Phase.PROPOSAL, () -> FIRST));
+        assertEquals(new RequestAsk("minecraft:gold_ingot", 4), RequestChoice.pick(Phase.PROPOSAL, () -> LAST));
     }
 
     @Test
     void regimeAndWarAskForIronCoalOrBeef() {
-        assertEquals(new RequestAsk(DebtItem.IRON_INGOT, 8), RequestChoice.pick(Phase.REGIME, () -> FIRST));
-        assertEquals(new RequestAsk(DebtItem.COAL, 16), RequestChoice.pick(Phase.WAR, () -> 0.5));
-        assertEquals(new RequestAsk(DebtItem.COOKED_BEEF, 6), RequestChoice.pick(Phase.REGIME, () -> LAST));
+        assertEquals(new RequestAsk("minecraft:iron_ingot", 8), RequestChoice.pick(Phase.REGIME, () -> FIRST));
+        assertEquals(new RequestAsk("minecraft:coal", 16), RequestChoice.pick(Phase.WAR, () -> 0.5));
+        assertEquals(new RequestAsk("minecraft:cooked_beef", 6), RequestChoice.pick(Phase.REGIME, () -> LAST));
     }
 
     @Test
-    void everyItemHasItsAmount() {
-        for (DebtItem item : DebtItem.values()) {
-            assertTrue(RequestChoice.amountOf(item) > 0);
+    void everyRequestIsInsideItsPhaseAndItsBudget() {
+        for (Phase phase : Phase.values()) {
+            for (double draw : List.of(FIRST, LAST)) {
+                RequestAsk ask = RequestChoice.pick(phase, () -> draw);
+
+                assertEquals(Optional.empty(), ItemRules.refusal(ask.item(), ask.amount(), phase));
+            }
         }
-        assertEquals(10, RequestChoice.amountOf(DebtItem.BREAD));
+        assertEquals(10, RequestChoice.amountOf("minecraft:bread"));
     }
 
     @Test
     void anAmountOutsideOneToSixtyFourIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new RequestAsk(DebtItem.BREAD, 0));
-        assertThrows(IllegalArgumentException.class, () -> new RequestAsk(DebtItem.BREAD, 65));
+        assertThrows(IllegalArgumentException.class, () -> new RequestAsk("minecraft:bread", 0));
+        assertThrows(IllegalArgumentException.class, () -> new RequestAsk("minecraft:bread", 65));
     }
 }

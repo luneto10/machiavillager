@@ -9,16 +9,23 @@ from typing import Final
 from pydantic_ai.toolsets import FunctionToolset
 
 from machiavillager.application.ports import MemoryStore
-from machiavillager.domain.debt_rules import request_days
-from machiavillager.domain.protocol.common import DebtItem
+from machiavillager.domain.debt_rules import item_id, request_days
 from machiavillager.infrastructure.world_memory import LIE_NOTED, PROMISE_MADE
 
 logger = logging.getLogger(__name__)
 
-# What the model reads when the game does not take a request: nothing is asked, the goal is gone.
-DEBT_NOT_TRACKED: Final = (
-    "refused: the game did not record the request (no such player online or known)"
-)
+# What the model reads when the game refuses a request: the reason in words it can act on.
+BASIC_EXAMPLES: Final = "bread, wheat, coal, iron_ingot or cooked_beef"
+REFUSALS: Final[dict[str, str]] = {
+    "unknown_item": f"that item is not in the game; ask for basics such as {BASIC_EXAMPLES}",
+    "forbidden_item": f"that item can never be a request; ask for basics such as {BASIC_EXAMPLES}",
+    "item_not_in_phase": (
+        f"that item is not allowed at this stage; ask for basics such as {BASIC_EXAMPLES}"
+    ),
+    "amount_over_budget": "that many is more than you may ask for of that item; ask for fewer",
+    "unknown_player": "that player is not online",
+}
+DEFAULT_REFUSAL: Final = "the game could not take the request"
 # A lie is called out and a promise made only to the player who is speaking, never to a bystander.
 NOT_THE_SPEAKER: Final = "refused: only to the player you are talking to"
 
@@ -47,13 +54,22 @@ MAKE_PROMISE_DESCRIPTION: Final = (
 SET_GOAL_DESCRIPTION: Final = (
     "Ask a player for something for your plans: bread for the bakery, iron for your guards, "
     "emeralds you are owed. Give the player's exact username (never a nickname you call them), "
-    "the item and the amount; the game then keeps "
-    "the request and reminds you of what is still owed. Pick days from how you feel about the "
-    "player: a despised player gets one day, a friend more. Ask only when the conversation gives "
-    "you a real reason. You can only ask for emeralds, bread, wheat, iron ingots, gold ingots, "
-    "coal, diamonds or cooked beef; if a player offers anything else, say in character which of "
-    "these you would take instead."
+    "an item that fits your plans as a Minecraft item id such as minecraft:bread (a bare name "
+    "like bread works too), and the amount; the game then keeps the request and reminds you of "
+    "what is still owed. Your phase limits what you may ask for: basics at any stage (bread, "
+    "wheat, carrot, potato, apple, cooked_beef, coal, iron_ingot, copper_ingot, oak_log, "
+    "cobblestone, wool), then gold_ingot, emerald, diamond, redstone and iron tools, then "
+    "potions, ender_pearl, golden_apple and diamond gear, then netherite_ingot, blaze_rod and "
+    "ghast_tear. A refusal says what is not allowed. Pick days from how you feel about the "
+    "player: a despised player gets one day, a friend more. Ask only when the conversation "
+    "gives you a real reason."
 )
+
+
+def refusal_text(reason: str) -> str:
+    """What the model reads when the game refused a request, and why."""
+
+    return f"refused: {REFUSALS.get(reason, DEFAULT_REFUSAL)}"
 
 
 SET_EPITHET_DESCRIPTION: Final = (
@@ -127,26 +143,32 @@ def _make_promise_tool(store: MemoryStore, player_id: str, name: str) -> Callabl
 
 def _set_goal_tool(
     store: MemoryStore,
-    track_debt: Callable[[int, str, DebtItem, int, int], Awaitable[bool]] | None,
+    track_debt: Callable[[int, str, str, int, int], Awaitable[str | None]] | None,
 ) -> Callable[..., Awaitable[str]]:
     async def set_goal(
         text: str,
         player: str | None = None,
-        item: DebtItem | None = None,
+        item: str | None = None,
         amount: int | None = None,
         days: int | None = None,
     ) -> str:
-        made = store.set_goal(text, player, item, amount)
+        made = store.set_goal(text, player, None if item is None else item_id(item), amount)
         logger.info("goal set ok=%s", made.goal_id is not None)
         if made.goal_id is None or player is None or item is None or amount is None:
             return made.result
-        # The request waits for the game to take it; a request the game refuses is dropped.
-        if track_debt is not None and await track_debt(
-            made.goal_id, player, item, amount, request_days(amount, days)
-        ):
+        # The request waits for the game to take it; a request the game refuses is dropped, and the
+        # model is told the reason so it can ask for something else in character.
+        refusal = (
+            "unavailable"
+            if track_debt is None
+            else await track_debt(
+                made.goal_id, player, item_id(item), amount, request_days(amount, days)
+            )
+        )
+        if refusal is None:
             return made.result
         store.discard_goal(made.goal_id)
-        return DEBT_NOT_TRACKED
+        return refusal_text(refusal)
 
     return set_goal
 
@@ -184,7 +206,7 @@ def memory_toolset(
     store: MemoryStore,
     player: str,
     has_memories: bool,
-    track_debt: Callable[[int, str, DebtItem, int, int], Awaitable[bool]] | None = None,
+    track_debt: Callable[[int, str, str, int, int], Awaitable[str | None]] | None = None,
     *,
     name: str = "",
     nudge: Callable[[], Awaitable[None]] | None = None,

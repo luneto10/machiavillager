@@ -9,7 +9,6 @@ import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.bridge.DebtFacts;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
-import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import io.github.luneto10.machiavillager.domain.debt.DebtRules;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
@@ -33,14 +32,11 @@ public final class DebtPayments {
      * so those items stay in the player's hand.
      */
     public static boolean pay(Entity npc, ServerLevel level, Player player, ItemStack held) {
-        Optional<DebtItem> item = DebtItems.of(held.getItem());
-        if (item.isEmpty()) {
-            return false;
-        }
+        String item = DebtItems.idOf(held.getItem());
         StoryData data = StoryData.get(level.getServer());
-        Optional<Debt> open = data.openDebtOf(player.getUUID(), item.get());
+        Optional<Debt> open = data.openDebtOf(player.getUUID(), item);
         if (open.isEmpty()) {
-            Machiavillager.LOGGER.info("no open request for {}; debts held={}", item.get(), data.debts().size());
+            Machiavillager.LOGGER.info("no open request for {}; debts held={}", item, data.debts().size());
             return false;
         }
 

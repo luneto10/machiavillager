@@ -33,7 +33,7 @@ def _fill(db: WorldDatabase) -> None:
     db.remember(PLAYER, "name", "Lu")
     db.save_book_entry(PLAYER, "Luciano", "Gave me a pie.")
     db.save_summary(KEY, "He likes pie.", 1)
-    db.set_goal("Get the iron.", PLAYER, "iron_ingot", 10)
+    db.set_goal("Get the iron.", PLAYER, "minecraft:iron_ingot", 10)
 
 
 def test_wipe_empties_chat_notes_summaries_goals_and_book(tmp_path: Path):
