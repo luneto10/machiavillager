@@ -9,7 +9,6 @@ from machiavillager.application.prompt_builder import ConversationLine
 from machiavillager.infrastructure.world_memory import (
     BAD_AMOUNT,
     BAD_ITEM,
-    DEBT_ITEMS,
     DEBT_NEEDS_AMOUNT,
     DEBT_NEEDS_ITEM,
     DEBT_NEEDS_PLAYER,
@@ -264,28 +263,31 @@ def test_a_version_five_file_is_upgraded_and_keeps_its_rows(tmp_path: Path):
         assert upgraded.load(KEY, 10) == [_line("kept")]
         assert upgraded.list(PLAYER) == [Memory("name", "Lu", claimed=True)]
         assert upgraded.summary(KEY) == ("Talked.", 1)
-        assert upgraded.set_goal("get bread", PLAYER, "bread", 2).result == f"{GOAL_SET}: id 1"
+        assert (
+            upgraded.set_goal("get bread", PLAYER, "minecraft:bread", 2).result
+            == f"{GOAL_SET}: id 1"
+        )
 
 
 def test_a_request_is_created_active_and_listed_with_its_item(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        made = db.set_goal("get bread for the bakery", PLAYER, "bread", 10)
+        made = db.set_goal("get bread for the bakery", PLAYER, "minecraft:bread", 10)
 
         assert made.result == f"{GOAL_SET}: id 1"
         assert db.active_goals() == [
-            Goal(1, "get bread for the bakery", PLAYER, item="bread", amount=10)
+            Goal(1, "get bread for the bakery", PLAYER, item="minecraft:bread", amount=10)
         ]
 
 
 @pytest.mark.parametrize(
     ("player", "item", "amount", "refusal"),
     [
-        (None, "bread", 10, DEBT_NEEDS_PLAYER),
+        (None, "minecraft:bread", 10, DEBT_NEEDS_PLAYER),
         (PLAYER, None, 10, DEBT_NEEDS_ITEM),
         (PLAYER, "sand", 10, BAD_ITEM),
-        (PLAYER, "bread", None, DEBT_NEEDS_AMOUNT),
-        (PLAYER, "bread", 0, BAD_AMOUNT),
-        (PLAYER, "bread", 65, BAD_AMOUNT),
+        (PLAYER, "minecraft:bread", None, DEBT_NEEDS_AMOUNT),
+        (PLAYER, "minecraft:bread", 0, BAD_AMOUNT),
+        (PLAYER, "minecraft:bread", 65, BAD_AMOUNT),
     ],
 )
 def test_a_request_missing_a_part_or_out_of_range_is_refused(
@@ -301,42 +303,47 @@ def test_a_request_missing_a_part_or_out_of_range_is_refused(
 
 def test_every_allowed_item_is_accepted_and_the_bounds_are_inclusive(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        for item in DEBT_ITEMS:
+        for item in ["minecraft:bread", "minecraft:iron_ingot", "minecraft:diamond_sword"]:
             made = db.set_goal(f"get {item}", PLAYER, item, 1)
             assert made.goal_id is not None
             db.discard_goal(made.goal_id)
-        assert db.set_goal("get a stack", PLAYER, "coal", 64).goal_id is not None
+        assert db.set_goal("get a stack", PLAYER, "minecraft:coal", 64).goal_id is not None
 
 
 def test_goals_past_the_cap_are_refused_and_nothing_is_stored(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         for number in range(MAX_ACTIVE_GOALS):
-            assert db.set_goal(f"goal {number}", PLAYER, "bread", 1).result.startswith(GOAL_SET)
+            assert db.set_goal(f"goal {number}", PLAYER, "minecraft:bread", 1).result.startswith(
+                GOAL_SET
+            )
 
-        assert db.set_goal("one too many", PLAYER, "bread", 1).result == TOO_MANY_GOALS
+        assert db.set_goal("one too many", PLAYER, "minecraft:bread", 1).result == TOO_MANY_GOALS
         assert len(db.active_goals()) == MAX_ACTIVE_GOALS
 
 
 def test_a_paid_off_request_leaves_the_active_list_and_a_new_one_fits(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         for number in range(MAX_ACTIVE_GOALS):
-            db.set_goal(f"goal {number}", PLAYER, "bread", 1)
+            db.set_goal(f"goal {number}", PLAYER, "minecraft:bread", 1)
         assert db.pay_debt(1, 1, "completed") == 1
 
-        assert db.set_goal("a new one", PLAYER, "wheat", 2).result.startswith(GOAL_SET)
+        assert db.set_goal("a new one", PLAYER, "minecraft:wheat", 2).result.startswith(GOAL_SET)
 
 
 def test_an_empty_or_overlong_request_is_refused(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        assert db.set_goal("   ", PLAYER, "bread", 1).result == EMPTY
-        assert db.set_goal("g" * (MAX_TEXT_LENGTH + 1), PLAYER, "bread", 1).result == TOO_LONG
+        assert db.set_goal("   ", PLAYER, "minecraft:bread", 1).result == EMPTY
+        assert (
+            db.set_goal("g" * (MAX_TEXT_LENGTH + 1), PLAYER, "minecraft:bread", 1).result
+            == TOO_LONG
+        )
 
         assert db.active_goals() == []
 
 
 def test_a_request_keeps_its_due_day_once_the_game_tracks_it(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        db.set_goal("get bread", PLAYER, "bread", 10)
+        db.set_goal("get bread", PLAYER, "minecraft:bread", 10)
         db.set_due_day(1, 5)
 
         assert db.active_goals()[0].due_day == 5
@@ -344,19 +351,23 @@ def test_a_request_keeps_its_due_day_once_the_game_tracks_it(tmp_path: Path):
 
 def test_payments_add_up_and_the_total_paid_is_returned(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        db.set_goal("get bread", PLAYER, "bread", 10)
+        db.set_goal("get bread", PLAYER, "minecraft:bread", 10)
 
         assert db.pay_debt(1, 4, "active") == 4
-        assert db.active_goals() == [Goal(1, "get bread", PLAYER, item="bread", amount=10, paid=4)]
+        assert db.active_goals() == [
+            Goal(1, "get bread", PLAYER, item="minecraft:bread", amount=10, paid=4)
+        ]
         assert db.pay_debt(1, 6, "completed") == 10
         assert db.active_goals() == []
 
 
 def test_goals_survive_closing_and_reopening(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        db.set_goal("get bread", PLAYER, "bread", 10)
+        db.set_goal("get bread", PLAYER, "minecraft:bread", 10)
     with contextlib.closing(open_world(tmp_path, "New World-1")) as reopened:
-        assert reopened.active_goals() == [Goal(1, "get bread", PLAYER, item="bread", amount=10)]
+        assert reopened.active_goals() == [
+            Goal(1, "get bread", PLAYER, item="minecraft:bread", amount=10)
+        ]
 
 
 def test_migration_seven_gives_goals_an_item_an_amount_a_paid_count_and_a_due_day(tmp_path: Path):

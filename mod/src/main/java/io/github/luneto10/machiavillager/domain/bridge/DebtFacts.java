@@ -1,6 +1,5 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
-import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 
 /**
  * The facts a debt event carries: the request, the item, what was paid just now, and what is still owed.
@@ -10,4 +9,4 @@ import io.github.luneto10.machiavillager.domain.debt.DebtItem;
  * @param amount the amount paid just now; 0 for an overdue debt, which has no payment
  * @param remaining the amount still owed after the event
  */
-public record DebtFacts(int goalId, DebtItem item, int amount, int remaining) {}
+public record DebtFacts(int goalId, String item, int amount, int remaining) {}

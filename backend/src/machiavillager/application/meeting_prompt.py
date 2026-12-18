@@ -14,7 +14,7 @@ from machiavillager.application.prompt_parts import (
     briefing_facts,
     briefing_secrecy,
 )
-from machiavillager.domain.debt_rules import ITEM_WORDS
+from machiavillager.domain.debt_rules import item_words
 from machiavillager.domain.npc_state import band_for_affinity
 from machiavillager.domain.plan import SCHEME_ROLES, shown_scheme
 from machiavillager.domain.protocol import MeetingNeededData
@@ -151,7 +151,7 @@ def _last_request_fact(last: MeetingLastRequest) -> str:
 
     ended = "ran out unpaid" if last.outcome == "failed" else "was paid in full"
     return (
-        f"Last request of theirs: {ITEM_WORDS[last.item]}, which {ended}. "
+        f"Last request of theirs: {item_words(last.item)}, which {ended}. "
         "He may bring it up, or leave it out."
     )
 
@@ -173,13 +173,13 @@ def _facts_block(
     if briefing.debt is not None:
         remaining = briefing.debt.owed - briefing.debt.paid
         lines.append(
-            f"Debt: {remaining} still owed to him, in {ITEM_WORDS[briefing.debt.item]} "
+            f"Debt: {remaining} still owed to him, in {item_words(briefing.debt.item)} "
             f"({briefing.debt.owed} in all, "
             f"{briefing.debt.paid} paid so far). Write the remaining amount exactly as given."
         )
     if briefing.request is not None:
         lines.append(
-            f"Request: he asks for {briefing.request.amount} {ITEM_WORDS[briefing.request.item]}. "
+            f"Request: he asks for {briefing.request.amount} {item_words(briefing.request.item)}. "
             f"His feeling for them: {band_for_affinity(briefing.affinity)}. "
             "Set request_days from that feeling: despised 1 day, adored up to 7. "
             "Write the amount and those days exactly as given."

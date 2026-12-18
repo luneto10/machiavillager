@@ -16,6 +16,8 @@ import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.DebtRules;
+import io.github.luneto10.machiavillager.domain.debt.ItemRules;
+import io.github.luneto10.machiavillager.minecraft.debt.DebtItems;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.domain.bridge.Reason;
@@ -169,6 +171,16 @@ public final class ActionExecutor {
         }
 
         StoryData data = StoryData.get(server);
+        if (!DebtItems.exists(action.item())) {
+            status.rejected(id, Reason.UNKNOWN_ITEM);
+            return;
+        }
+        Optional<Reason> refusal = ItemRules.refusal(action.item(), action.amount(), data.progress().phase());
+        if (refusal.isPresent()) {
+            status.rejected(id, refusal.get());
+            return;
+        }
+
         List<Debt> updated = new ArrayList<>(data.debts());
         updated.add(DebtRules.open(
                 action.goalId(),

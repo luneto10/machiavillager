@@ -3,22 +3,24 @@
 import math
 from typing import Final
 
-from machiavillager.domain.protocol.common import MAX_DEBT_DAYS, MIN_DEBT_DAYS, DebtItem
+from machiavillager.domain.protocol.common import MAX_DEBT_DAYS, MIN_DEBT_DAYS
 
 # One day for every ten items: a small request is quick, and a full stack of 64 gets seven days.
 AMOUNT_PER_DAY: Final = 10
+VANILLA_NAMESPACE: Final = "minecraft"
 
-# The words the lines and the chat use for an item, in the plural the sentences need.
-ITEM_WORDS: Final[dict[DebtItem, str]] = {
-    "emerald": "emeralds",
-    "bread": "bread",
-    "wheat": "wheat",
-    "iron_ingot": "iron ingots",
-    "gold_ingot": "gold ingots",
-    "coal": "coal",
-    "diamond": "diamonds",
-    "cooked_beef": "cooked beef",
-}
+
+def item_id(name: str) -> str:
+    """The namespaced id of an item name: a bare name such as bread becomes minecraft:bread."""
+
+    name = name.strip().lower()
+    return name if ":" in name else f"{VANILLA_NAMESPACE}:{name}"
+
+
+def item_words(item: str) -> str:
+    """The words the lines use for an item: minecraft:diamond_sword reads as diamond sword."""
+
+    return item.rpartition(":")[2].replace("_", " ")
 
 
 def request_days(amount: int, days: int | None) -> int:

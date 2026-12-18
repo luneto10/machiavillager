@@ -26,8 +26,8 @@ from machiavillager.domain.protocol.common import (
     BatchLine,
     ClosedModel,
     ConversationId,
-    DebtItem,
     EventId,
+    ItemId,
     LineKind,
     ModelName,
     NpcBand,
@@ -450,10 +450,10 @@ class TrackDebtArgs(ClosedModel):
             'player online or in its name cache. Example: "Luciano".'
         )
     )
-    item: DebtItem = Field(
+    item: ItemId = Field(
         description=(
-            'The item the player owes him: "emerald", "bread", "wheat", "iron_ingot", '
-            '"gold_ingot", "coal", "diamond" or "cooked_beef". Example: "bread".'
+            "The item the player owes him: a namespaced Minecraft item id the mod allows. "
+            'The mod refuses the rest. Example: "minecraft:bread".'
         )
     )
     amount: int = Field(

@@ -73,7 +73,7 @@ class FakeGoals:
     def active_goals(self) -> list[Any]:
         if self._open_for is None:
             return []
-        return [type("Goal", (), {"player": self._open_for, "item": "bread"})()]
+        return [type("Goal", (), {"player": self._open_for, "item": "minecraft:bread"})()]
 
 
 def _event(
@@ -132,7 +132,7 @@ def _example(name: str) -> str:
 def test_request_example_parses_as_a_meeting_with_a_request():
     message = parse_message(_example("event_meeting_needed_request.json"))
 
-    assert message.data.request.item == "bread"
+    assert message.data.request.item == "minecraft:bread"
     assert message.data.request.amount == 10
 
 
@@ -150,34 +150,37 @@ def test_request_topic_without_request_is_rejected():
 
 def test_request_without_request_topic_is_rejected():
     with pytest.raises(ValidationError, match="request must be omitted"):
-        _event(topics=["opening", "status", "closing"], request={"item": "bread", "amount": 10})
+        _event(
+            topics=["opening", "status", "closing"],
+            request={"item": "minecraft:bread", "amount": 10},
+        )
 
 
 def test_request_and_debt_together_are_rejected():
     with pytest.raises(ValidationError, match="cannot be in topics together"):
         _event(
             topics=["opening", "request", "debt", "closing"],
-            request={"item": "bread", "amount": 10},
-            debt={"item": "bread", "owed": 4, "paid": 0},
+            request={"item": "minecraft:bread", "amount": 10},
+            debt={"item": "minecraft:bread", "owed": 4, "paid": 0},
         )
 
 
 @pytest.mark.parametrize("amount", [0, 65])
 def test_request_amount_outside_one_to_sixty_four_is_rejected(amount: int):
     with pytest.raises(ValidationError):
-        _event(request={"item": "bread", "amount": amount})
+        _event(request={"item": "minecraft:bread", "amount": amount})
 
 
-def test_request_item_outside_the_allowlist_is_rejected():
+def test_request_item_that_is_not_an_item_id_is_rejected():
     with pytest.raises(ValidationError):
-        _event(request={"item": "diamond_block", "amount": 10})
+        _event(request={"item": "Diamond Block", "amount": 10})
 
 
 def test_last_request_with_an_unknown_outcome_is_rejected():
     with pytest.raises(ValidationError):
         _event(
             topics=["opening", "closing"],
-            last_request={"item": "bread", "outcome": "pending"},
+            last_request={"item": "minecraft:bread", "outcome": "pending"},
         )
 
 
@@ -193,20 +196,24 @@ def test_the_request_becomes_a_goal_tracked_with_the_days_the_model_picked():
     goals, bridge = FakeGoals(), FakeBridge()
     writer = FakeWriter(REQUEST_LINES, request_days=2)
 
-    _run(_handler(writer, bridge, goals), _event(request={"item": "bread", "amount": 10}))
+    _run(_handler(writer, bridge, goals), _event(request={"item": "minecraft:bread", "amount": 10}))
 
     assert goals.goals == [
         {
             "id": 1,
             "text": "bread for the village",
             "player": "Luciano",
-            "item": "bread",
+            "item": "minecraft:bread",
             "amount": 10,
         }
     ]
     track = bridge.actions[0]
     assert track.action == "track_debt"
-    assert (track.args.goal_id, track.args.player_name, track.args.item) == (1, "Luciano", "bread")
+    assert (track.args.goal_id, track.args.player_name, track.args.item) == (
+        1,
+        "Luciano",
+        "minecraft:bread",
+    )
     assert (track.args.amount, track.args.days) == (10, 2)
     assert [action.action for action in bridge.actions] == ["track_debt", "deliver_meeting"]
     # Dated from the last game day seen in chat (10 in the fake): due on day 12.
@@ -220,7 +227,8 @@ def test_the_default_days_apply_when_the_model_omits_them():
     lines[2] = "Bring me 10 bread within 1 day, or else."
 
     _run(
-        _handler(FakeWriter(lines), bridge, goals), _event(request={"item": "bread", "amount": 10})
+        _handler(FakeWriter(lines), bridge, goals),
+        _event(request={"item": "minecraft:bread", "amount": 10}),
     )
 
     assert bridge.actions[0].args.days == 1
@@ -235,7 +243,7 @@ def test_a_talk_whose_request_line_names_the_wrong_days_is_not_sent():
 
     _run(
         _handler(FakeWriter(lines, request_days=2), bridge, goals),
-        _event(request={"item": "bread", "amount": 10}),
+        _event(request={"item": "minecraft:bread", "amount": 10}),
     )
 
     assert bridge.actions == []
@@ -248,7 +256,7 @@ def test_a_request_the_game_refuses_is_dropped_and_the_talk_is_not_sent():
 
     _run(
         _handler(FakeWriter(REQUEST_LINES, request_days=2), bridge, goals),
-        _event(request={"item": "bread", "amount": 10}),
+        _event(request={"item": "minecraft:bread", "amount": 10}),
     )
 
     assert goals.discarded == [1]
@@ -260,7 +268,7 @@ def test_no_open_request_store_means_the_talk_is_not_sent():
 
     _run(
         _handler(FakeWriter(REQUEST_LINES, request_days=2), bridge, None),
-        _event(request={"item": "bread", "amount": 10}),
+        _event(request={"item": "minecraft:bread", "amount": 10}),
     )
 
     assert bridge.actions == []
@@ -271,7 +279,7 @@ def test_a_player_who_already_owes_a_request_gets_no_second_one():
 
     _run(
         _handler(FakeWriter(REQUEST_LINES, request_days=2), bridge, goals),
-        _event(request={"item": "bread", "amount": 10}),
+        _event(request={"item": "minecraft:bread", "amount": 10}),
     )
 
     assert goals.goals == []

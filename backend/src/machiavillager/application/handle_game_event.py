@@ -6,7 +6,7 @@ from typing import Final
 from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.ports import MemoryStore
 from machiavillager.application.prompt_builder import ConversationLine
-from machiavillager.domain.debt_rules import ITEM_WORDS
+from machiavillager.domain.debt_rules import item_words
 from machiavillager.domain.protocol import GameEventEvent
 from machiavillager.domain.protocol.events import GameEventData
 
@@ -27,7 +27,7 @@ def _event_text(data: GameEventData, paid_total: int) -> str:
 
     name = data.player_name
     if data.kind == "paid_debt":
-        words = ITEM_WORDS[data.item]
+        words = item_words(data.item)
         # Paid in full: the whole request is named, not just the last part of it.
         if data.remaining == 0:
             return PAID_OFF_TEXT.format(name=name, amount=paid_total, words=words)
@@ -35,7 +35,7 @@ def _event_text(data: GameEventData, paid_total: int) -> str:
             name=name, amount=data.amount, remaining=data.remaining, words=words
         )
     if data.kind == "debt_overdue":
-        return OVERDUE_TEXT.format(name=name, remaining=data.remaining, words=ITEM_WORDS[data.item])
+        return OVERDUE_TEXT.format(name=name, remaining=data.remaining, words=item_words(data.item))
     return EVENT_TEXT[data.kind].format(name=name)
 
 

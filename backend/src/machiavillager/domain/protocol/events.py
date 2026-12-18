@@ -18,10 +18,10 @@ from machiavillager.domain.protocol.common import (
     ClosedModel,
     ComeAnswer,
     ConversationId,
-    DebtItem,
     Dimension,
     EventEnvelope,
     HorizontalCoordinate,
+    ItemId,
     LanguageTag,
     LineKind,
     ModelName,
@@ -337,11 +337,11 @@ class GameEventData(ClosedModel):
         )
     )
     # Only the debt kinds carry these; the rules are in the validator below.
-    item: DebtItem | None = Field(
+    item: ItemId | None = Field(
         default=None,
         description=(
             'The item of the debt. Required for "paid_debt" and "debt_overdue", omitted otherwise. '
-            'Explicit null is rejected. Example: "bread".'
+            'Explicit null is rejected. Example: "minecraft:bread".'
         ),
     )  # type: ignore[assignment]
     goal_id: int | None = Field(

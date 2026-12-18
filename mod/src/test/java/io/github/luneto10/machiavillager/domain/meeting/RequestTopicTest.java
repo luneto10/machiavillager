@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
-import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
 import io.github.luneto10.machiavillager.domain.story.Phase;
@@ -13,8 +12,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class RequestTopicTest {
-    private static final RequestAsk ASK = new RequestAsk(DebtItem.BREAD, 10);
-    private static final DebtOwed OWED = new DebtOwed(DebtItem.BREAD, 10, 4);
+    private static final RequestAsk ASK = new RequestAsk("minecraft:bread", 10);
+    private static final DebtOwed OWED = new DebtOwed("minecraft:bread", 10, 4);
 
     @Test
     void aTalkWithARequestAsksForIt() {

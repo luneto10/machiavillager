@@ -8,7 +8,7 @@ import java.util.Objects;
  * @param item the item of that request
  * @param outcome whether it failed or was delivered
  */
-public record RequestNews(DebtItem item, RequestOutcome outcome) {
+public record RequestNews(String item, RequestOutcome outcome) {
     public RequestNews {
         Objects.requireNonNull(item, "item");
         Objects.requireNonNull(outcome, "outcome");

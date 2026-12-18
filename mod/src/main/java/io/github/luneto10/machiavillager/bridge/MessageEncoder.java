@@ -197,7 +197,7 @@ final class MessageEncoder {
         JsonObject args = new JsonObject();
         args.addProperty("goal_id", debt.goalId());
         args.addProperty("player_name", debt.playerName());
-        args.addProperty("item", Wire.name(debt.item()));
+        args.addProperty("item", debt.item());
         args.addProperty("amount", debt.amount());
         args.addProperty("days", debt.days());
         return actionEnvelope("track_debt", debt.requestId(), args, debt.timeoutMs());
@@ -280,7 +280,7 @@ final class MessageEncoder {
         // The debt facts are written only for the debt kinds; an overdue debt has no payment, so no amount.
         if (event.debt() != null) {
             data.addProperty("goal_id", event.debt().goalId());
-            data.addProperty("item", Wire.name(event.debt().item()));
+            data.addProperty("item", event.debt().item());
             if (event.kind() == GameEventKind.PAID_DEBT) {
                 data.addProperty("amount", event.debt().amount());
             }
@@ -306,7 +306,7 @@ final class MessageEncoder {
         // The debt is written only when the talk charges one, never as null.
         if (event.debt() != null) {
             JsonObject debt = new JsonObject();
-            debt.addProperty("item", Wire.name(event.debt().item()));
+            debt.addProperty("item", event.debt().item());
             debt.addProperty("owed", event.debt().owed());
             debt.addProperty("paid", event.debt().paid());
             data.add("debt", debt);
@@ -314,13 +314,13 @@ final class MessageEncoder {
         // The new request is written only when the talk asks one, and the news only when a request ended.
         if (event.request() != null) {
             JsonObject request = new JsonObject();
-            request.addProperty("item", Wire.name(event.request().item()));
+            request.addProperty("item", event.request().item());
             request.addProperty("amount", event.request().amount());
             data.add("request", request);
         }
         if (event.lastRequest() != null) {
             JsonObject last = new JsonObject();
-            last.addProperty("item", Wire.name(event.lastRequest().item()));
+            last.addProperty("item", event.lastRequest().item());
             last.addProperty("outcome", Wire.name(event.lastRequest().outcome()));
             data.add("last_request", last);
         }

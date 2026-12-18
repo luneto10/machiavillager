@@ -14,17 +14,17 @@ class DebtRulesTest {
 
     @Test
     void open_setsTheDeadlineTheGivenDaysOut() {
-        Debt debt = DebtRules.open(3, DEBTOR, "Luciano", DebtItem.BREAD, 12, 3, 1_000L);
+        Debt debt = DebtRules.open(3, DEBTOR, "Luciano", "minecraft:bread", 12, 3, 1_000L);
 
         assertEquals(1_000L + 3 * 24_000L, debt.dueTick());
-        assertEquals(DebtItem.BREAD, debt.item());
+        assertEquals("minecraft:bread", debt.item());
         assertEquals(0, debt.paid());
         assertEquals(12, debt.remaining());
     }
 
     @Test
     void pay_takesOnlyWhatTheStackHoldsWhenPartial() {
-        Debt debt = DebtRules.open(3, DEBTOR, "Luciano", DebtItem.BREAD, 12, 2, 0L);
+        Debt debt = DebtRules.open(3, DEBTOR, "Luciano", "minecraft:bread", 12, 2, 0L);
 
         DebtRules.Payment payment = DebtRules.pay(debt, 5);
 
@@ -35,7 +35,7 @@ class DebtRulesTest {
 
     @Test
     void pay_takesOnlyWhatIsOwedWhenTheStackIsLarger() {
-        Debt debt = DebtRules.open(3, DEBTOR, "Luciano", DebtItem.BREAD, 12, 2, 0L);
+        Debt debt = DebtRules.open(3, DEBTOR, "Luciano", "minecraft:bread", 12, 2, 0L);
 
         DebtRules.Payment payment = DebtRules.pay(debt, 64);
 
@@ -46,7 +46,7 @@ class DebtRulesTest {
 
     @Test
     void pay_leavesTheOriginalDebtUntouched() {
-        Debt debt = DebtRules.open(3, DEBTOR, "Luciano", DebtItem.BREAD, 12, 2, 0L);
+        Debt debt = DebtRules.open(3, DEBTOR, "Luciano", "minecraft:bread", 12, 2, 0L);
 
         DebtRules.pay(debt, 5);
 
@@ -56,12 +56,12 @@ class DebtRulesTest {
     @Test
     void debt_refusesMorePaidThanOwed() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Debt(3, DEBTOR, "Luciano", DebtItem.BREAD, 5, 6, 0L));
+                () -> new Debt(3, DEBTOR, "Luciano", "minecraft:bread", 5, 6, 0L));
     }
 
     @Test
     void overdue_onlyWhenOpenAndPastDue() {
-        Debt debt = DebtRules.open(3, DEBTOR, "Luciano", DebtItem.BREAD, 12, 1, 0L);
+        Debt debt = DebtRules.open(3, DEBTOR, "Luciano", "minecraft:bread", 12, 1, 0L);
         long due = debt.dueTick();
 
         assertFalse(debt.overdue(due - 1));

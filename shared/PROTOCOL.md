@@ -2439,13 +2439,13 @@ Specific value: `"track_debt"`
 
 **Description:** Arguments for track_debt. See TrackDebtArgs.
 
-| Property                                               | Pattern | Type             | Deprecated | Definition | Title/Description |
-| ------------------------------------------------------ | ------- | ---------------- | ---------- | ---------- | ----------------- |
-| + [goal_id](#oneOf_i2_oneOf_i10_args_goal_id )         | No      | integer          | No         | -          | Goal Id           |
-| + [player_name](#oneOf_i2_oneOf_i10_args_player_name ) | No      | string           | No         | -          | Player Name       |
-| + [item](#oneOf_i2_oneOf_i10_args_item )               | No      | enum (of string) | No         | -          | Item              |
-| + [amount](#oneOf_i2_oneOf_i10_args_amount )           | No      | integer          | No         | -          | Amount            |
-| + [days](#oneOf_i2_oneOf_i10_args_days )               | No      | integer          | No         | -          | Days              |
+| Property                                               | Pattern | Type    | Deprecated | Definition | Title/Description |
+| ------------------------------------------------------ | ------- | ------- | ---------- | ---------- | ----------------- |
+| + [goal_id](#oneOf_i2_oneOf_i10_args_goal_id )         | No      | integer | No         | -          | Goal Id           |
+| + [player_name](#oneOf_i2_oneOf_i10_args_player_name ) | No      | string  | No         | -          | Player Name       |
+| + [item](#oneOf_i2_oneOf_i10_args_item )               | No      | string  | No         | -          | Item              |
+| + [amount](#oneOf_i2_oneOf_i10_args_amount )           | No      | integer | No         | -          | Amount            |
+| + [days](#oneOf_i2_oneOf_i10_args_days )               | No      | integer | No         | -          | Days              |
 
 ##### <a name="oneOf_i2_oneOf_i10_args_goal_id"></a>3.11.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > goal_id`
 
@@ -2483,22 +2483,17 @@ Specific value: `"track_debt"`
 
 **Title:** Item
 
-|              |                    |
-| ------------ | ------------------ |
-| **Type**     | `enum (of string)` |
-| **Required** | Yes                |
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
 
-**Description:** The item the player owes him: "emerald", "bread", "wheat", "iron_ingot", "gold_ingot", "coal", "diamond" or "cooked_beef". Example: "bread".
+**Description:** The item the player owes him: a namespaced Minecraft item id the mod allows. The mod refuses the rest. Example: "minecraft:bread".
 
-Must be one of:
-* "emerald"
-* "bread"
-* "wheat"
-* "iron_ingot"
-* "gold_ingot"
-* "coal"
-* "diamond"
-* "cooked_beef"
+| Restrictions                      |                                                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Max length**                    | 80                                                                                                                      |
+| **Must match regular expression** | ```^[a-z0-9_.-]+:[a-z0-9_/.-]+$``` [Test](https://regex101.com/?regex=%5E%5Ba-z0-9_.-%5D%2B%3A%5Ba-z0-9_%2F.-%5D%2B%24) |
 
 ##### <a name="oneOf_i2_oneOf_i10_args_amount"></a>3.11.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > amount`
 
@@ -4349,32 +4344,27 @@ Must be one of:
 
 **Description:** What the player owes him. Required when "debt" is in topics, and omitted otherwise. Explicit null is rejected. Example: {"owed": 12, "paid": 4}.
 
-| Property                                     | Pattern | Type             | Deprecated | Definition | Title/Description |
-| -------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
-| + [item](#oneOf_i4_oneOf_i3_data_debt_item ) | No      | enum (of string) | No         | -          | Item              |
-| + [owed](#oneOf_i4_oneOf_i3_data_debt_owed ) | No      | integer          | No         | -          | Owed              |
-| + [paid](#oneOf_i4_oneOf_i3_data_debt_paid ) | No      | integer          | No         | -          | Paid              |
+| Property                                     | Pattern | Type    | Deprecated | Definition | Title/Description |
+| -------------------------------------------- | ------- | ------- | ---------- | ---------- | ----------------- |
+| + [item](#oneOf_i4_oneOf_i3_data_debt_item ) | No      | string  | No         | -          | Item              |
+| + [owed](#oneOf_i4_oneOf_i3_data_debt_owed ) | No      | integer | No         | -          | Owed              |
+| + [paid](#oneOf_i4_oneOf_i3_data_debt_paid ) | No      | integer | No         | -          | Paid              |
 
 ###### <a name="oneOf_i4_oneOf_i3_data_debt_item"></a>5.4.6.12.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > item`
 
 **Title:** Item
 
-|              |                    |
-| ------------ | ------------------ |
-| **Type**     | `enum (of string)` |
-| **Required** | Yes                |
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
 
-**Description:** The item owed. Set by the mod. Example: "bread".
+**Description:** The item owed. Set by the mod. Example: "minecraft:bread".
 
-Must be one of:
-* "emerald"
-* "bread"
-* "wheat"
-* "iron_ingot"
-* "gold_ingot"
-* "coal"
-* "diamond"
-* "cooked_beef"
+| Restrictions                      |                                                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Max length**                    | 80                                                                                                                      |
+| **Must match regular expression** | ```^[a-z0-9_.-]+:[a-z0-9_/.-]+$``` [Test](https://regex101.com/?regex=%5E%5Ba-z0-9_.-%5D%2B%3A%5Ba-z0-9_%2F.-%5D%2B%24) |
 
 ###### <a name="oneOf_i4_oneOf_i3_data_debt_owed"></a>5.4.6.12.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > owed`
 
@@ -4421,31 +4411,26 @@ Must be one of:
 
 **Description:** The new request he asks for. Required when "request" is in topics, and omitted otherwise. Explicit null is rejected. Example: {"item": "bread", "amount": 10}.
 
-| Property                                            | Pattern | Type             | Deprecated | Definition | Title/Description |
-| --------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
-| + [item](#oneOf_i4_oneOf_i3_data_request_item )     | No      | enum (of string) | No         | -          | Item              |
-| + [amount](#oneOf_i4_oneOf_i3_data_request_amount ) | No      | integer          | No         | -          | Amount            |
+| Property                                            | Pattern | Type    | Deprecated | Definition | Title/Description |
+| --------------------------------------------------- | ------- | ------- | ---------- | ---------- | ----------------- |
+| + [item](#oneOf_i4_oneOf_i3_data_request_item )     | No      | string  | No         | -          | Item              |
+| + [amount](#oneOf_i4_oneOf_i3_data_request_amount ) | No      | integer | No         | -          | Amount            |
 
 ###### <a name="oneOf_i4_oneOf_i3_data_request_item"></a>5.4.6.13.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > item`
 
 **Title:** Item
 
-|              |                    |
-| ------------ | ------------------ |
-| **Type**     | `enum (of string)` |
-| **Required** | Yes                |
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
 
-**Description:** The item asked for. Set by the mod. Example: "bread".
+**Description:** The item asked for. Set by the mod. Example: "minecraft:bread".
 
-Must be one of:
-* "emerald"
-* "bread"
-* "wheat"
-* "iron_ingot"
-* "gold_ingot"
-* "coal"
-* "diamond"
-* "cooked_beef"
+| Restrictions                      |                                                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Max length**                    | 80                                                                                                                      |
+| **Must match regular expression** | ```^[a-z0-9_.-]+:[a-z0-9_/.-]+$``` [Test](https://regex101.com/?regex=%5E%5Ba-z0-9_.-%5D%2B%3A%5Ba-z0-9_%2F.-%5D%2B%24) |
 
 ###### <a name="oneOf_i4_oneOf_i3_data_request_amount"></a>5.4.6.13.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > amount`
 
@@ -4478,29 +4463,24 @@ Must be one of:
 
 | Property                                                   | Pattern | Type             | Deprecated | Definition | Title/Description |
 | ---------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
-| + [item](#oneOf_i4_oneOf_i3_data_last_request_item )       | No      | enum (of string) | No         | -          | Item              |
+| + [item](#oneOf_i4_oneOf_i3_data_last_request_item )       | No      | string           | No         | -          | Item              |
 | + [outcome](#oneOf_i4_oneOf_i3_data_last_request_outcome ) | No      | enum (of string) | No         | -          | Outcome           |
 
 ###### <a name="oneOf_i4_oneOf_i3_data_last_request_item"></a>5.4.6.14.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > item`
 
 **Title:** Item
 
-|              |                    |
-| ------------ | ------------------ |
-| **Type**     | `enum (of string)` |
-| **Required** | Yes                |
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
 
-**Description:** The item of that request. Set by the mod. Example: "bread".
+**Description:** The item of that request. Set by the mod. Example: "minecraft:bread".
 
-Must be one of:
-* "emerald"
-* "bread"
-* "wheat"
-* "iron_ingot"
-* "gold_ingot"
-* "coal"
-* "diamond"
-* "cooked_beef"
+| Restrictions                      |                                                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Max length**                    | 80                                                                                                                      |
+| **Must match regular expression** | ```^[a-z0-9_.-]+:[a-z0-9_/.-]+$``` [Test](https://regex101.com/?regex=%5E%5Ba-z0-9_.-%5D%2B%3A%5Ba-z0-9_%2F.-%5D%2B%24) |
 
 ###### <a name="oneOf_i4_oneOf_i3_data_last_request_outcome"></a>5.4.6.14.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > outcome`
 
@@ -4986,7 +4966,7 @@ Must be one of:
 | **Required**              | No               |
 | **Additional properties** | Any type allowed |
 
-**Description:** The item of the debt. Required for "paid_debt" and "debt_overdue", omitted otherwise. Explicit null is rejected. Example: "bread".
+**Description:** The item of the debt. Required for "paid_debt" and "debt_overdue", omitted otherwise. Explicit null is rejected. Example: "minecraft:bread".
 
 | Any of(Option)                                  |
 | ----------------------------------------------- |
@@ -4995,20 +4975,15 @@ Must be one of:
 
 ###### <a name="oneOf_i4_oneOf_i5_data_item_anyOf_i0"></a>5.6.6.4.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > item > anyOf > item 0`
 
-|              |                    |
-| ------------ | ------------------ |
-| **Type**     | `enum (of string)` |
-| **Required** | No                 |
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
 
-Must be one of:
-* "emerald"
-* "bread"
-* "wheat"
-* "iron_ingot"
-* "gold_ingot"
-* "coal"
-* "diamond"
-* "cooked_beef"
+| Restrictions                      |                                                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Max length**                    | 80                                                                                                                      |
+| **Must match regular expression** | ```^[a-z0-9_.-]+:[a-z0-9_/.-]+$``` [Test](https://regex101.com/?regex=%5E%5Ba-z0-9_.-%5D%2B%3A%5Ba-z0-9_%2F.-%5D%2B%24) |
 
 ###### <a name="oneOf_i4_oneOf_i5_data_item_anyOf_i1"></a>5.6.6.4.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > item > anyOf > item 1`
 

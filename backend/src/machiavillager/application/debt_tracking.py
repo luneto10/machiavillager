@@ -5,13 +5,15 @@ from typing import Final
 
 from machiavillager.application.ports import BridgeUnavailable, GameBridge
 from machiavillager.domain.protocol import PROTOCOL_VERSION, TrackDebtAction, TrackDebtArgs
-from machiavillager.domain.protocol.common import DebtItem
+from machiavillager.domain.protocol.common import ItemId
 from machiavillager.domain.protocol.statuses import Succeeded
 
 logger = logging.getLogger(__name__)
 
 # The mod looks the player up and answers at once, so a debt gets a short wait.
 TRACK_TIMEOUT_MS: Final = 5_000
+# The reason when the game gave none: no mod, a failure, or no answer in time.
+NOT_TRACKED: Final = "unavailable"
 
 
 async def track_debt(
@@ -19,11 +21,11 @@ async def track_debt(
     request_id: str,
     goal_id: int,
     player_name: str,
-    item: DebtItem,
+    item: ItemId,
     amount: int,
     days: int,
-) -> bool:
-    """Ask the mod to track the request. Never raises: False when the game did not take it."""
+) -> str | None:
+    """Ask the mod to track the request. Never raises: None once tracked, else the reason."""
 
     try:
         action = TrackDebtAction(
@@ -43,11 +45,13 @@ async def track_debt(
         status = await bridge.request(action)
     except BridgeUnavailable:
         logger.info("debt %d not sent: no mod is connected", goal_id)
-        return False
+        return NOT_TRACKED
     except Exception as error:
         # Type name only: the error text is kept out of the log, as for the other failures.
         logger.warning("debt %d failed: %s", goal_id, type(error).__name__)
-        return False
+        return NOT_TRACKED
 
     logger.info("debt %d finished: %s", goal_id, status.status)
-    return isinstance(status, Succeeded)
+    if isinstance(status, Succeeded):
+        return None
+    return getattr(status, "reason", None) or NOT_TRACKED

@@ -11,7 +11,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
-import io.github.luneto10.machiavillager.domain.debt.DebtItem;
+import io.github.luneto10.machiavillager.domain.debt.ItemRules;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
@@ -76,8 +76,7 @@ public final class StoryData extends SavedData {
                     Codec.INT.fieldOf("goal_id").forGetter(Debt::goalId),
                     UUIDUtil.STRING_CODEC.fieldOf("debtor").forGetter(Debt::debtor),
                     Codec.STRING.fieldOf("debtor_name").forGetter(Debt::debtorName),
-                    Codec.STRING.xmap(
-                                    name -> Wire.parse(DebtItem.class, name).orElse(DebtItem.EMERALD), Wire::name)
+                    Codec.STRING.xmap(ItemRules::fromSaved, id -> id)
                             .fieldOf("item")
                             .forGetter(Debt::item),
                     Codec.INT.fieldOf("owed").forGetter(Debt::owed),
@@ -92,8 +91,7 @@ public final class StoryData extends SavedData {
                                     Wire::name)
                             .fieldOf("outcome")
                             .forGetter(LastRequest::outcome),
-                    Codec.STRING.xmap(
-                                    name -> Wire.parse(DebtItem.class, name).orElse(DebtItem.EMERALD), Wire::name)
+                    Codec.STRING.xmap(ItemRules::fromSaved, id -> id)
                             .fieldOf("item")
                             .forGetter(LastRequest::item),
                     Codec.INT.fieldOf("amount").forGetter(LastRequest::amount))
@@ -324,7 +322,7 @@ public final class StoryData extends SavedData {
     }
 
     /** The oldest open request this player still owes him of this item, empty when they owe none of it. */
-    public Optional<Debt> openDebtOf(UUID player, DebtItem item) {
+    public Optional<Debt> openDebtOf(UUID player, String item) {
         return debts.stream()
                 .filter(debt -> debt.debtor().equals(player) && debt.item() == item && debt.open())
                 .findFirst();

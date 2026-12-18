@@ -1,6 +1,7 @@
 package io.github.luneto10.machiavillager.minecraft.meeting;
 
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
+import io.github.luneto10.machiavillager.domain.debt.ItemRules;
 import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
 
 import io.github.luneto10.machiavillager.domain.Barks;
@@ -94,8 +95,8 @@ public final class AgendaLines {
             case STATUS -> statusLine(phase);
             case VILLAGE -> villageLine(village);
             case GOSSIP -> GOSSIP_LINE.formatted(gossipAbout);
-            case DEBT -> DEBT_LINE.formatted(debt.remaining(), debt.item().words());
-            case REQUEST -> REQUEST_LINE.formatted(request.amount(), request.item().words());
+            case DEBT -> DEBT_LINE.formatted(debt.remaining(), ItemRules.words(debt.item()));
+            case REQUEST -> REQUEST_LINE.formatted(request.amount(), ItemRules.words(request.item()));
             case BOND -> affinity >= SummonAgenda.CLOSE_BOND_AFFINITY ? BOND_CLOSE_LINE : BOND_COLD_LINE;
             case INDEPENDENCE -> INDEPENDENCE_LINE;
             case QUESTION -> QUESTION_LINE;
