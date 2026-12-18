@@ -56,6 +56,9 @@ public class SoldierEntity extends NpcBody {
             "Mais um passo e você vai se arrepender.");
 
     private long nextWarnTick;
+    // When it first noticed the player it is wary of, or -1 when it notices nobody: the chase waits for the grace.
+    private int noticedTick = -1;
+    private int lastNoticeTick;
     // The aggression limit: when the current chase of a player began, and until when the soldier rests after one.
     private int chaseStartTick;
     private int restUntilTick;
@@ -88,13 +91,37 @@ public class SoldierEntity extends NpcBody {
     }
 
     private boolean chases(LivingEntity player, ServerLevel level) {
-        return tickCount >= restUntilTick && reactionTo(player, level) == Reaction.CHASE;
+        if (tickCount < restUntilTick || noticedTick < 0 || reactionTo(player, level) != Reaction.CHASE) {
+            return false;
+        }
+        return FactionRules.mayChase(tickCount - noticedTick, otherChasers(player, level));
     }
 
-    // Warns the nearest player it does not like, once in a while, in the language of the world.
+    // The soldiers near the player, other than this one, that are already after them.
+    private int otherChasers(LivingEntity player, ServerLevel level) {
+        return level.getEntitiesOfClass(
+                        SoldierEntity.class,
+                        player.getBoundingBox().inflate(FactionRules.WARN_RANGE),
+                        other -> other != this && other.getTarget() == player)
+                .size();
+    }
+
+    // Notices the nearest player it is wary of and warns them, once in a while, in the language of the world. The
+    // warning comes first: even a soldier that will chase waits out the grace before it does.
     private void warnNearbyRebel(ServerLevel level) {
         Player player = level.getNearestPlayer(this, FactionRules.WARN_RANGE);
-        if (player != null && tickCount >= nextWarnTick && reactionTo(player, level) == Reaction.WARN) {
+        if (player == null || reactionTo(player, level) == Reaction.IGNORE) {
+            // Forgets the player after a few seconds out of sight, so a later meeting starts a new grace.
+            if (tickCount - lastNoticeTick > WARN_COOLDOWN_TICKS / 4) {
+                noticedTick = -1;
+            }
+            return;
+        }
+        if (noticedTick < 0) {
+            noticedTick = tickCount;
+        }
+        lastNoticeTick = tickCount;
+        if (tickCount >= nextWarnTick) {
             nextWarnTick = tickCount + WARN_COOLDOWN_TICKS;
             NpcSpeech.say(this, NpcSpeech.inWorldLanguage(this, WARN_LINES, WARN_LINES_PT)
                     .pick(java.util.concurrent.ThreadLocalRandom.current()));

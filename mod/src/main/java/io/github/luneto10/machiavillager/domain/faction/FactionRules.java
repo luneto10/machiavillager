@@ -30,7 +30,18 @@ public final class FactionRules {
     /** A soldier drops its target when the player is farther than this, so a player who runs away is left alone. */
     public static final double GIVE_UP_RANGE = 10.0;
 
+    /** A soldier must have noticed a player this long, five seconds, before it may chase: the warning is a real chance. */
+    public static final int GRACE_TICKS = 100;
+
+    /** At most this many soldiers chase one player at once, so a patrol never piles on. */
+    public static final int MAX_CHASERS = 2;
+
     private FactionRules() {}
+
+    /** Whether a soldier that noticed a player this long ago, with this many others already on them, may chase. */
+    public static boolean mayChase(int noticedTicks, int otherChasers) {
+        return noticedTicks >= GRACE_TICKS && otherChasers < MAX_CHASERS;
+    }
 
     /** Whether a soldier that has chased this long, at this distance, stops. The limit on its aggression. */
     public static boolean givesUp(int chasingTicks, double distance) {
