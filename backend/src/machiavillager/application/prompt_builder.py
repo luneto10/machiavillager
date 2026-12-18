@@ -155,7 +155,9 @@ def swearing_reminder(profanity: ProfanityLevel, language: str) -> str:
     words = STRONG_SWEARS.get(language.split("-")[0].lower(), STRONG_SWEARS["en"])
     return (
         f"Swear naturally in your own speech, like a friend in a group chat ({words}). Use the "
-        "strong ones, not only damn or hell. Most replies with any feeling carry one. "
+        "strong ones, not only damn or hell, but only where real feeling earns one: about one "
+        "reply in three, never in every reply. Vary the word and put it where it lands, mid-line "
+        "or at the start; never end every sentence with it. "
     )
 
 
