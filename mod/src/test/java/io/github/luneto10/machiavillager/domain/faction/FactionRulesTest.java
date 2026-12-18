@@ -4,8 +4,11 @@ import static io.github.luneto10.machiavillager.domain.faction.FactionRules.Reac
 import static io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction.IGNORE;
 import static io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction.WARN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.luneto10.machiavillager.domain.army.Rank;
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -35,6 +38,22 @@ class FactionRulesTest {
         assertEquals(false, FactionRules.givesUp(50, 4));
         assertEquals(true, FactionRules.givesUp(FactionRules.MAX_CHASE_TICKS, 2));
         assertEquals(true, FactionRules.givesUp(50, FactionRules.GIVE_UP_RANGE + 1));
+    }
+
+    @Test
+    void aSoldierChasesOnlyAfterTheGraceAndNeverInAPile() {
+        assertFalse(FactionRules.mayChase(FactionRules.GRACE_TICKS - 1, 0));
+        assertTrue(FactionRules.mayChase(FactionRules.GRACE_TICKS, 0));
+        assertTrue(FactionRules.mayChase(FactionRules.GRACE_TICKS, FactionRules.MAX_CHASERS - 1));
+        assertFalse(FactionRules.mayChase(FactionRules.GRACE_TICKS, FactionRules.MAX_CHASERS));
+    }
+
+    @Test
+    void aNeutralPlayerIsJudgedByTheirStanceAndATakenSideCountsFirst() {
+        assertEquals(Faction.LOYAL, FactionRules.standing(Faction.NEUTRAL, Stance.ALLY));
+        assertEquals(Faction.RESISTANCE, FactionRules.standing(Faction.NEUTRAL, Stance.DISSIDENT));
+        assertEquals(Faction.NEUTRAL, FactionRules.standing(Faction.NEUTRAL, Stance.UNDECIDED));
+        assertEquals(Faction.RESISTANCE, FactionRules.standing(Faction.RESISTANCE, Stance.ALLY));
     }
 
     @Test

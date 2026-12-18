@@ -57,6 +57,8 @@ public final class Reinforcements {
         Villager villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.CONVERSION);
         villager.snapTo(machiavillager.getX() + 1.5, machiavillager.getY(), machiavillager.getZ() + 1.5, 0, 0);
         Rank rank = ArmyRules.conscriptRank(phase, ThreadLocalRandom.current().nextInt(RANK_ROLL_SIDES));
-        Recruiting.recruit(level, villager, rank);
+        // Under a player's reign his new soldiers are rebels: they serve only him, and they cut the reign short.
+        boolean rebel = StoryData.get(level.getServer()).throne().heldByPlayer();
+        Recruiting.recruit(level, villager, rank, rebel);
     }
 }

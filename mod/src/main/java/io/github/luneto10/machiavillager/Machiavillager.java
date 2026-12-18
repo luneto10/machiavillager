@@ -3,8 +3,10 @@ package io.github.luneto10.machiavillager;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.DevCommands;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
+import io.github.luneto10.machiavillager.minecraft.ModItems;
 import io.github.luneto10.machiavillager.minecraft.config.MachiavillagerConfig;
 import io.github.luneto10.machiavillager.minecraft.army.Reinforcements;
+import io.github.luneto10.machiavillager.minecraft.scepter.Scepter;
 import io.github.luneto10.machiavillager.minecraft.debt.DebtDeadlines;
 import io.github.luneto10.machiavillager.minecraft.ServerLifecycleLog;
 import io.github.luneto10.machiavillager.minecraft.notice.Notices;
@@ -27,6 +29,7 @@ public class Machiavillager implements ModInitializer {
 	public void onInitialize() {
 		LOGGER.info("Machiavillager is plotting. Emerald prices will never recover.");
 		MachiavillagerConfig.load(); // before the bridge starts: its hello carries the language and profanity
+		ModItems.register(); // the Scepter item
 		ModEntities.register(); // first: commands below use the entity type
 		ServerLifecycleLog.register();
         BridgeLifecycle.register(); // starts the backend link with the server; off without a token
@@ -36,6 +39,7 @@ public class Machiavillager implements ModInitializer {
         NpcChatPayload.register(); // NPC chat lines: same rule, both ends before any player joins
         ServerSettings.register(); // the settings sync and the operators' update: both ends before any player joins
         MemoryWipe.register();
+        Scepter.register(); // who holds the Scepter, and the title when it changes hands
         Reinforcements.register(); // in the regime and in war he conscripts villagers now and then
         PlayerLedgers.register(); // join and leave keep each player's ledger, bridge or not
         Witnessing.register(); // kills and broken blocks in his sight, bridge or not

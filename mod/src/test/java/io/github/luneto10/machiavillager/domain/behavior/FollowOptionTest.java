@@ -36,6 +36,22 @@ class FollowOptionTest {
     }
 
     @Test
+    void anEnemyIsNeverFollowedNearOrFarOrCared() {
+        for (double distance : new double[] {5, FAR}) {
+            Situation now = new Situation(
+                    Mood.CALM,
+                    List.of(new NearbyPlayer(PLAYER, "Pat", distance, 50)),
+                    Phase.PARTNER,
+                    0,
+                    Set.of(),
+                    Set.of(PLAYER),
+                    Set.of(PLAYER));
+
+            assertEquals(0, propose(now).weightOf(new NpcAction.Follow(PLAYER)));
+        }
+    }
+
+    @Test
     void playerWithin32_isProposed() {
         WeightedDice<NpcAction> dice = propose(situation(Mood.CALM, 30, Set.of()));
 

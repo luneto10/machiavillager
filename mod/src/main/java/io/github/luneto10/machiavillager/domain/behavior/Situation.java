@@ -15,6 +15,7 @@ import java.util.UUID;
  * @param ticksSinceHint active-play ticks since the last hint
  * @param summonable players who may be summoned right now, copied into an unmodifiable set
  * @param caredFor players he cares about (affinity above independence), copied into an unmodifiable set
+ * @param enemies players on the Resistance's side: he never walks after them
  */
 public record Situation(
         Mood mood,
@@ -22,19 +23,38 @@ public record Situation(
         Phase phase,
         long ticksSinceHint,
         Set<UUID> summonable,
-        Set<UUID> caredFor) {
+        Set<UUID> caredFor,
+        Set<UUID> enemies) {
     public Situation {
         Objects.requireNonNull(mood, "mood");
         Objects.requireNonNull(nearbyPlayers, "nearbyPlayers");
         Objects.requireNonNull(phase, "phase");
         Objects.requireNonNull(summonable, "summonable");
         Objects.requireNonNull(caredFor, "caredFor");
+        Objects.requireNonNull(enemies, "enemies");
         if (ticksSinceHint < 0) {
             throw new IllegalArgumentException("ticksSinceHint must not be negative: " + ticksSinceHint);
         }
         nearbyPlayers = List.copyOf(nearbyPlayers);
         summonable = Set.copyOf(summonable);
         caredFor = Set.copyOf(caredFor);
+        enemies = Set.copyOf(enemies);
+    }
+
+    /** A situation with no enemies, which is how it was before the factions. */
+    public Situation(
+            Mood mood,
+            List<NearbyPlayer> nearbyPlayers,
+            Phase phase,
+            long ticksSinceHint,
+            Set<UUID> summonable,
+            Set<UUID> caredFor) {
+        this(mood, nearbyPlayers, phase, ticksSinceHint, summonable, caredFor, Set.of());
+    }
+
+    /** Whether this player is on the Resistance's side, which he treats as an enemy. */
+    public boolean isEnemy(UUID player) {
+        return enemies.contains(player);
     }
 
     /** Players at most {@code radius} blocks away. The list is unmodifiable. */

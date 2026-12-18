@@ -1,14 +1,18 @@
 package io.github.luneto10.machiavillager.minecraft.army;
 
 import io.github.luneto10.machiavillager.domain.army.Rank;
+import io.github.luneto10.machiavillager.domain.army.SharedVoice;
 import io.github.luneto10.machiavillager.domain.Barks;
 import io.github.luneto10.machiavillager.domain.faction.FactionRules;
 import io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcBody;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
+import io.github.luneto10.machiavillager.domain.scepter.Throne;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -31,6 +35,8 @@ import net.minecraft.world.level.Level;
  */
 public class SoldierEntity extends NpcBody {
     private static final String RANK_TAG_PREFIX = "machiavillager_rank:";
+    // A rebel was conscripted while a player ruled; it follows the Machiavillager and never the player.
+    private static final String REBEL_TAG = "machiavillager_rebel";
     private static final double MOVEMENT_SPEED = 0.3;
     private static final double FOLLOW_SPEED = 1.0;
     private static final double PATROL_SPEED = 0.6;
@@ -40,6 +46,7 @@ public class SoldierEntity extends NpcBody {
     // A soldier warns the same player at most this often, in ticks.
     private static final int WARN_COOLDOWN_TICKS = 400;
     private static final int WARN_CHECK_TICKS = 20;
+    private static final long WARN_PAUSE_TICKS = 200;
 
     private static final Barks WARN_LINES = new Barks(
             "About face, rebel.",
@@ -50,7 +57,13 @@ public class SoldierEntity extends NpcBody {
             "O Império está de olho em você.",
             "Mais um passo e você vai se arrepender.");
 
+    // The army speaks with one voice: of all the soldiers that want to warn, one does, then ten seconds of quiet.
+    private static final SharedVoice VOICE = new SharedVoice(WARN_PAUSE_TICKS);
+
     private long nextWarnTick;
+    // When it first noticed the player it is wary of, or -1 when it notices nobody: the chase waits for the grace.
+    private int noticedTick = -1;
+    private int lastNoticeTick;
     // The aggression limit: when the current chase of a player began, and until when the soldier rests after one.
     private int chaseStartTick;
     private int restUntilTick;
@@ -79,17 +92,44 @@ public class SoldierEntity extends NpcBody {
     private Reaction reactionTo(LivingEntity player, ServerLevel level) {
         StoryData data = StoryData.get(level.getServer());
         return FactionRules.reaction(
-                data.factionOf(player.getUUID()), data.progress().phase(), rank(), distanceTo(player));
+                data.standingOf(player.getUUID()),
+                data.progress().phase(),
+                rank(),
+                distanceTo(player));
     }
 
     private boolean chases(LivingEntity player, ServerLevel level) {
-        return tickCount >= restUntilTick && reactionTo(player, level) == Reaction.CHASE;
+        if (tickCount < restUntilTick || noticedTick < 0 || reactionTo(player, level) != Reaction.CHASE) {
+            return false;
+        }
+        return FactionRules.mayChase(tickCount - noticedTick, otherChasers(player, level));
     }
 
-    // Warns the nearest player it does not like, once in a while, in the language of the world.
+    // The soldiers near the player, other than this one, that are already after them.
+    private int otherChasers(LivingEntity player, ServerLevel level) {
+        return level.getEntitiesOfClass(
+                        SoldierEntity.class,
+                        player.getBoundingBox().inflate(FactionRules.WARN_RANGE),
+                        other -> other != this && other.getTarget() == player)
+                .size();
+    }
+
+    // Notices the nearest player it is wary of and warns them, once in a while, in the language of the world. The
+    // warning comes first: even a soldier that will chase waits out the grace before it does.
     private void warnNearbyRebel(ServerLevel level) {
         Player player = level.getNearestPlayer(this, FactionRules.WARN_RANGE);
-        if (player != null && tickCount >= nextWarnTick && reactionTo(player, level) == Reaction.WARN) {
+        if (player == null || reactionTo(player, level) == Reaction.IGNORE) {
+            // Forgets the player after a few seconds out of sight, so a later meeting starts a new grace.
+            if (tickCount - lastNoticeTick > WARN_COOLDOWN_TICKS / 4) {
+                noticedTick = -1;
+            }
+            return;
+        }
+        if (noticedTick < 0) {
+            noticedTick = tickCount;
+        }
+        lastNoticeTick = tickCount;
+        if (tickCount >= nextWarnTick && VOICE.tryTake(level.getGameTime())) {
             nextWarnTick = tickCount + WARN_COOLDOWN_TICKS;
             NpcSpeech.say(this, NpcSpeech.inWorldLanguage(this, WARN_LINES, WARN_LINES_PT)
                     .pick(java.util.concurrent.ThreadLocalRandom.current()));
@@ -114,11 +154,31 @@ public class SoldierEntity extends NpcBody {
         }
     }
 
-    // The Machiavillager leads for now; the Scepter holder takes over this in a later checkpoint step.
-    private Mob leader() {
-        return level() instanceof ServerLevel serverLevel
-                ? MachiavillagerLookup.find(serverLevel.getServer()).orElse(null)
-                : null;
+    // The ruler leads: the Machiavillager, or the player who holds the Scepter.
+    private LivingEntity leader() {
+        if (!(level() instanceof ServerLevel serverLevel)) {
+            return null;
+        }
+        MinecraftServer server = serverLevel.getServer();
+        Throne throne = StoryData.get(server).throne();
+        // Soldiers obey whoever holds the Scepter, if that player is here; rebels never do.
+        if (throne.heldByPlayer() && !isRebel()) {
+            ServerPlayer ruler = server.getPlayerList().getPlayer(throne.holder());
+            if (ruler != null) {
+                return ruler;
+            }
+        }
+        return MachiavillagerLookup.find(server).orElse(null);
+    }
+
+    /** Whether this soldier was conscripted under a player's reign and so serves only the Machiavillager. */
+    public boolean isRebel() {
+        return entityTags().contains(REBEL_TAG);
+    }
+
+    /** Makes this soldier a rebel. */
+    public void markRebel() {
+        addTag(REBEL_TAG);
     }
 
     /** The rank saved on this soldier; a soldier without one is a plain SOLDIER. */

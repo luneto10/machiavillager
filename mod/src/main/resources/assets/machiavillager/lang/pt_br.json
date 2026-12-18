@@ -1,4 +1,6 @@
 {
+	"item.machiavillager.scepter": "Cetro do Império Esmeralda",
+	"item.machiavillager.scepter.lore": "Quem o empunha governa o Império.",
 	"entity.machiavillager.machiavillager": "Machiavillager",
 	"entity.machiavillager.soldier": "Soldado",
 	"machiavillager.config.title": "Machiavillager",

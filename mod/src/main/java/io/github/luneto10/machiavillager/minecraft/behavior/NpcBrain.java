@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.behavior;
 
+import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.application.ChooseNextAction;
 import io.github.luneto10.machiavillager.domain.WeightedDice;
@@ -251,7 +252,8 @@ public final class NpcBrain {
         Phase phase = data.progress().phase();
         long now = level.getGameTime();
         return SituationSnapshot.take(npc, level, mood, phase, storyClock.activeTicksSinceHint(), data.relationships(),
-                player -> summons.mayOffer(npc, data, player, now));
+                player -> summons.mayOffer(npc, data, player, now),
+                id -> data.standingOf(id) == Faction.RESISTANCE);
     }
 
     /**
