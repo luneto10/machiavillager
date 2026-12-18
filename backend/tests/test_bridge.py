@@ -235,3 +235,20 @@ def test_hello_with_a_language_and_profanity_sets_them_for_the_game():
 
     settings = client.app.state.services.game_settings
     assert (settings.language(), settings.profanity()) == ("pt-BR", "full")
+
+
+def test_a_memory_wiped_event_from_the_socket_wipes_the_world(monkeypatch):
+    # The event used to be parsed and then dropped by the socket loop, so a wipe in the game
+    # never reached the backend's world file.
+    from machiavillager.application.world_session import WorldSession
+
+    wiped: list[str] = []
+    monkeypatch.setattr(WorldSession, "wipe", lambda self: wiped.append("wiped"))
+
+    with _connect_and_handshake(_client(TOKEN), AUTH_HEADERS) as ws:
+        ws.send_text(_example("event_memory_wiped.json"))
+        # The loop reads in order, so once this answer comes back the wipe has been handled.
+        ws.send_text(BAD_ENVELOPE_JSON)
+        assert isinstance(parse_message(ws.receive_text()), Error)
+
+    assert wiped == ["wiped"]
