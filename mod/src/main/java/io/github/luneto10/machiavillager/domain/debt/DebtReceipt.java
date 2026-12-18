@@ -21,15 +21,29 @@ public final class DebtReceipt {
     }
 
     // Portuguese names for the items he asked for before ids; any other item is said by its English name.
-    private static final Map<String, String> PORTUGUESE = Map.of(
-            "minecraft:emerald", "esmeraldas",
-            "minecraft:bread", "pães",
-            "minecraft:wheat", "trigo",
-            "minecraft:iron_ingot", "barras de ferro",
-            "minecraft:gold_ingot", "barras de ouro",
-            "minecraft:coal", "carvão",
-            "minecraft:diamond", "diamantes",
-            "minecraft:cooked_beef", "bifes");
+    private static final Map<String, String> PORTUGUESE = Map.ofEntries(
+            Map.entry("minecraft:emerald", "esmeraldas"),
+            Map.entry("minecraft:bread", "pães"),
+            Map.entry("minecraft:wheat", "trigo"),
+            Map.entry("minecraft:iron_ingot", "barras de ferro"),
+            Map.entry("minecraft:gold_ingot", "barras de ouro"),
+            Map.entry("minecraft:coal", "carvão"),
+            Map.entry("minecraft:diamond", "diamantes"),
+            Map.entry("minecraft:cooked_beef", "bifes"),
+            Map.entry("minecraft:apple", "maçãs"),
+            Map.entry("minecraft:golden_apple", "maçãs douradas"),
+            Map.entry("minecraft:carrot", "cenouras"),
+            Map.entry("minecraft:potato", "batatas"),
+            Map.entry("minecraft:copper_ingot", "barras de cobre"),
+            Map.entry("minecraft:oak_log", "toras de carvalho"),
+            Map.entry("minecraft:cobblestone", "pedregulhos"),
+            Map.entry("minecraft:redstone", "redstone"),
+            Map.entry("minecraft:lapis_lazuli", "lápis-lazúli"),
+            Map.entry("minecraft:ender_pearl", "pérolas do fim"),
+            Map.entry("minecraft:blaze_rod", "varas de blaze"),
+            Map.entry("minecraft:netherite_ingot", "barras de netherite"),
+            Map.entry("minecraft:quartz", "quartzo"),
+            Map.entry("minecraft:ghast_tear", "lágrimas de ghast"));
 
     // The item as he says it: the English name is the id's path, with spaces for the underscores.
     private static String words(NpcLanguage language, String item) {
