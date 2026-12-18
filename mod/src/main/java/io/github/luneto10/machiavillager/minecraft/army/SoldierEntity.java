@@ -47,7 +47,7 @@ public class SoldierEntity extends NpcBody {
     // A soldier warns the same player at most this often, in ticks.
     private static final int WARN_COOLDOWN_TICKS = 400;
     private static final int WARN_CHECK_TICKS = 20;
-    private static final long WARN_PAUSE_TICKS = 200;
+    private static final long WARN_PAUSE_TICKS = 600;
 
     private static final Barks WARN_LINES = new Barks(
             "About face, rebel.",
@@ -58,7 +58,7 @@ public class SoldierEntity extends NpcBody {
             "O Império está de olho em você.",
             "Mais um passo e você vai se arrepender.");
 
-    // The army speaks with one voice: of all the soldiers that want to warn, one does, then ten seconds of quiet.
+    // The army speaks with one voice: of all the soldiers that want to warn, one does, then thirty seconds of quiet.
     private static final SharedVoice VOICE = new SharedVoice(WARN_PAUSE_TICKS);
 
     private long nextWarnTick;
