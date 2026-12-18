@@ -45,21 +45,21 @@ SITUATION_RULES: Final[dict[NpcSituation, str]] = {
     "debtor_near": (
         "A player who owes him something is standing close. Every line reminds {player} of the "
         "debt, in the tone his feeling for them sets: a jab when he likes them, a sneer when he "
-        "distrusts or despises them. Address {player} by name in every line, and never name an "
+        "distrusts or despises them. Start every line with {player} and a comma, and never name an "
         "amount."
     ),
     "failed_request_near": (
         "A player who let him down is standing close: a request they owed him ran out unpaid. "
         "Every line reminds {player} that they let him down, in the tone his feeling for them "
         "sets: "
-        "disappointed when he likes them, a sneer when he distrusts or despises them. Address "
-        "{player} by name in every line, and never name an amount."
+        "disappointed when he likes them, a sneer when he distrusts or despises them. Start "
+        "every line with {player} and a comma, and never name an amount."
     ),
     "delivered_request_near": (
         "A player who paid him in full is standing close. Every line speaks to {player} about "
         "it, in "
         "the tone his feeling for them sets: warm thanks when he likes them, cold praise when he "
-        "distrusts or despises them. Address {player} by name in every line, and never name an "
+        "distrusts or despises them. Start every line with {player} and a comma, and never name an "
         "amount."
     ),
 }
