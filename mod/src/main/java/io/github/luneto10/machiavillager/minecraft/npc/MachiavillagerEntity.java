@@ -3,6 +3,8 @@ package io.github.luneto10.machiavillager.minecraft.npc;
 import io.github.luneto10.machiavillager.domain.Barks;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
+import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
+import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 
 import io.github.luneto10.machiavillager.minecraft.behavior.NpcBrain;
 import io.github.luneto10.machiavillager.minecraft.debt.DebtPayments;
@@ -37,6 +39,12 @@ public class MachiavillagerEntity extends PathfinderMob {
     private static final double FOLLOW_SPEED = 1.0;   // multiplier of MOVEMENT_SPEED
     private static final double STROLL_SPEED = 0.6;
     private static final float LOOK_DISTANCE = 8.0f;
+
+    private static final Barks CLICK_LINES_PT = new Barks(
+            "Precisa de algo, parceiro? Eu tenho... oportunidades.",
+            "Sabe quantas esmeraldas aquela vila está acumulando? Eu contei.",
+            "Amizade é um investimento. Espero retorno.",
+            "Psiu. Estou planejando. Nada ilegal. Ainda.");
 
     private static final Barks CLICK_LINES = new Barks(
             "Need something, partner? I have... opportunities.",
@@ -218,7 +226,12 @@ public class MachiavillagerEntity extends PathfinderMob {
                 && DebtPayments.pay(this, serverLevel, player, held)) {
             return InteractionResult.SUCCESS;
         }
-        NpcSpeech.say(this, CLICK_LINES.pick(ThreadLocalRandom.current()));
+        // The click line is said in the language the world chose; English until the world has one.
+        NpcLanguage language = level() instanceof ServerLevel serverLevel
+                ? StoryData.get(serverLevel.getServer()).npcLanguage().orElse(NpcLanguage.ENGLISH)
+                : NpcLanguage.ENGLISH;
+        Barks lines = language == NpcLanguage.PORTUGUESE_BR ? CLICK_LINES_PT : CLICK_LINES;
+        NpcSpeech.say(this, lines.pick(ThreadLocalRandom.current()));
         return InteractionResult.SUCCESS;
     }
 
