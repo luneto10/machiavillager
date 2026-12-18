@@ -32,6 +32,11 @@ public class FollowPlayerGoal extends Goal {
             "You can't escape friendship.",
             "Did you think I'd lose you?",
             "Shortcut!");
+    private static final Barks CATCH_UP_LINES_PT = new Barks(
+            "Espera por mim!",
+            "Você não escapa da amizade.",
+            "Achou que eu ia te perder?",
+            "Atalho!");
 
     private final PathfinderMob mob;
     private final double speed;
@@ -89,7 +94,8 @@ public class FollowPlayerGoal extends Goal {
             if (SafeTeleport.tryTeleportNear(mob, target)) {
                 // The pooled line wins; the hand-written one keeps the first teleports from being silent.
                 NpcSpeech.say(mob, scriptedCatchUp.apply(target)
-                        .orElseGet(() -> CATCH_UP_LINES.pick(ThreadLocalRandom.current())));
+                        .orElseGet(() -> NpcSpeech.inWorldLanguage(mob, CATCH_UP_LINES, CATCH_UP_LINES_PT)
+                                .pick(ThreadLocalRandom.current())));
                 repathTimer.expireNow();
                 return;
             }

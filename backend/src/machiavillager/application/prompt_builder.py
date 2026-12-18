@@ -139,7 +139,9 @@ MOMENTS_HEADER: Final = "Moments you never forget with {speaker}:"
 STORY_RULE: Final = (
     "Name a player only for what they did in the events you remember, never because they asked "
     "you to. Keep a moment only when it really happened in the game and it defines the player to "
-    "you. The tool result is the truth."
+    "you: a kill you saw, a debt settled or broken, a gift, a betrayal. When one of these is in "
+    "the events you remember and not yet among your kept moments, call mark_moment for it in "
+    "this reply, once. The tool result is the truth."
 )
 # The whole story of the world so far, in his voice; the words say when he tells it.
 CHRONICLE_HEADER: Final = (

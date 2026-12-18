@@ -38,6 +38,12 @@ public class MachiavillagerEntity extends PathfinderMob {
     private static final double STROLL_SPEED = 0.6;
     private static final float LOOK_DISTANCE = 8.0f;
 
+    private static final Barks CLICK_LINES_PT = new Barks(
+            "Precisa de algo, parceiro? Eu tenho... oportunidades.",
+            "Sabe quantas esmeraldas aquela vila está acumulando? Eu contei.",
+            "Amizade é um investimento. Espero retorno.",
+            "Psiu. Estou planejando. Nada ilegal. Ainda.");
+
     private static final Barks CLICK_LINES = new Barks(
             "Need something, partner? I have... opportunities.",
             "Do you know how many emeralds that village is hoarding? I counted.",
@@ -218,7 +224,8 @@ public class MachiavillagerEntity extends PathfinderMob {
                 && DebtPayments.pay(this, serverLevel, player, held)) {
             return InteractionResult.SUCCESS;
         }
-        NpcSpeech.say(this, CLICK_LINES.pick(ThreadLocalRandom.current()));
+        // The click line is said in the language the world chose; English until the world has one.
+        NpcSpeech.say(this, NpcSpeech.inWorldLanguage(this, CLICK_LINES, CLICK_LINES_PT).pick(ThreadLocalRandom.current()));
         return InteractionResult.SUCCESS;
     }
 
