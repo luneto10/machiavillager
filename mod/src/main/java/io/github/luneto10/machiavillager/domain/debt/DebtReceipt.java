@@ -46,7 +46,8 @@ public final class DebtReceipt {
             Map.entry("minecraft:ghast_tear", "lágrimas de ghast"));
 
     // The item as he says it: the English name is the id's path, with spaces for the underscores.
-    private static String words(NpcLanguage language, String item) {
+    /** The item as he says it in the world's language. */
+    public static String words(NpcLanguage language, String item) {
         if (language == NpcLanguage.PORTUGUESE_BR && PORTUGUESE.containsKey(item)) {
             return PORTUGUESE.get(item);
         }

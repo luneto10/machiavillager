@@ -16,6 +16,7 @@ import io.github.luneto10.machiavillager.domain.debt.ItemRules;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
+import io.github.luneto10.machiavillager.domain.debt.DebtReceipt;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.domain.lines.LineKey;
@@ -350,6 +351,18 @@ public final class StoryData extends SavedData {
     /** Every debt he is owed, paid off or not. Read-only: change them with {@link #setDebts}. */
     public List<Debt> debts() {
         return debts;
+    }
+
+    /**
+     * The requests really still open, one line each: the owed count is read from the debts themselves, so a paid or
+     * failed request is never listed. The stored {@code pending} list is only what the backend last sent.
+     */
+    public List<String> openRequests(NpcLanguage language) {
+        return debts.stream()
+                .filter(debt -> debt.paid() < debt.owed())
+                .map(debt -> "%s: %d/%d %s"
+                        .formatted(debt.debtorName(), debt.paid(), debt.owed(), DebtReceipt.words(language, debt.item())))
+                .toList();
     }
 
     /** The first debt this player still owes him, empty when they owe nothing. */

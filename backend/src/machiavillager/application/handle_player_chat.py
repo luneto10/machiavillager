@@ -25,6 +25,7 @@ from machiavillager.application.ports import (
     WorldLook,
 )
 from machiavillager.application.prompt_builder import (
+    NO_OPEN_REQUESTS,
     ConversationLine,
     ProfanityLevel,
     PromptMessage,
@@ -596,7 +597,7 @@ class HandlePlayerChat:
             hearsay=[(item.source, item.text) for item in self._memories.hearsay(name)],
             promises=[(item.kind, item.text) for item in self._memories.active_promises(player)],
             caught_lies=self._memories.caught_lies(player),
-            ledger=_ledger(open_goals),
+            ledger=_ledger(open_goals) or [NO_OPEN_REQUESTS],
         )
         return _Recall(tools, facts)
 

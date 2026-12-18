@@ -166,8 +166,11 @@ PROMISES_HEADER: Final = (
 # The numbers he may check a claim against; a claim that contradicts one is a lie to call out.
 LEDGER_HEADER: Final = (
     "Facts you can check (real; a claim that contradicts one is a lie. Call it out with "
-    "call_out_lie and the real number, never on a hunch):"
+    "call_out_lie and the real number, never on a hunch). Only the requests listed here are debts: "
+    "something a player said in talk, or an item you could not register, is not one:"
 )
+# What the ledger says when no request is open, so he never invents a debt from old talk.
+NO_OPEN_REQUESTS: Final = "You have no open request: this player owes you nothing."
 # His rolling summary of the older talk with this player; it may be incomplete, so he says so.
 SUMMARY_HEADER: Final = (
     "What you remember from before (your own summary; it may be incomplete): {summary}"

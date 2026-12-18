@@ -67,7 +67,7 @@ public final class NpcRespawn {
         // A fresh copy of his notes, dropped where he fell. Nothing drops until he has written something.
         if (!data.blackBook().isEmpty()) {
             npc.spawnAtLocation(
-                    level, BlackBook.create(data.blackBook(), data.pending(), data.npcLanguage().orElse(NpcLanguage.ENGLISH)));
+                    level, BlackBook.create(data.blackBook(), data.openRequests(data.npcLanguage().orElse(NpcLanguage.ENGLISH)), data.npcLanguage().orElse(NpcLanguage.ENGLISH)));
         }
         // The diary drops beside the black book, under the same rule: nothing drops until he has written a day.
         if (!data.diary().isEmpty()) {

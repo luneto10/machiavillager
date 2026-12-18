@@ -172,7 +172,7 @@ public final class DevCommands {
         var player = source.getPlayerOrException();
         StoryData data = StoryData.get(source.getServer());
         if (!player.addItem(BlackBook.create(
-                data.blackBook(), data.pending(), data.npcLanguage().orElse(NpcLanguage.ENGLISH)))) {
+                data.blackBook(), data.openRequests(data.npcLanguage().orElse(NpcLanguage.ENGLISH)), data.npcLanguage().orElse(NpcLanguage.ENGLISH)))) {
             fail(source, "No room in your inventory for the Black Book.");
             return 0;
         }

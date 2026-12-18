@@ -270,4 +270,15 @@ class StoryDataTest {
     private static StoryData load(JsonElement json) {
         return StoryData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
     }
+
+    @Test
+    void openRequestsListsOnlyDebtsStillOwed() {
+        StoryData data = new StoryData();
+        UUID debtor = UUID.randomUUID();
+        data.setDebts(List.of(
+                new Debt(3, debtor, "Luciano", "minecraft:bread", 4, 4, 72_000L),
+                new Debt(4, debtor, "Luciano", "minecraft:wheat", 5, 2, 72_000L)));
+
+        assertEquals(List.of("Luciano: 2/5 trigo"), data.openRequests(NpcLanguage.PORTUGUESE_BR));
+    }
 }
