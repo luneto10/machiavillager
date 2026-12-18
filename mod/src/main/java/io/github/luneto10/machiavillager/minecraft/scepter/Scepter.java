@@ -1,8 +1,11 @@
 package io.github.luneto10.machiavillager.minecraft.scepter;
 
 import io.github.luneto10.machiavillager.domain.faction.Faction;
-import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
+import io.github.luneto10.machiavillager.domain.language.Phrase;
 import io.github.luneto10.machiavillager.domain.scepter.Throne;
+import io.github.luneto10.machiavillager.minecraft.ModItems;
+import io.github.luneto10.machiavillager.minecraft.TokenItems;
+import io.github.luneto10.machiavillager.minecraft.Titles;
 import io.github.luneto10.machiavillager.minecraft.army.Recruiting;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.UUID;
@@ -64,7 +67,7 @@ public final class Scepter {
             return;
         }
         data.setThrone(next);
-        ScepterItem.removeAll(server);
+        TokenItems.removeAll(server, ModItems.SCEPTER);
         if (before.heldByPlayer()) {
             // The ruler he overthrew is the Resistance now, and the empire will not forget it.
             data.setFaction(before.holder(), Faction.RESISTANCE);
@@ -73,35 +76,29 @@ public final class Scepter {
             data.setFaction(next.holder(), Faction.LOYAL);
             ServerPlayer ruler = server.getPlayerList().getPlayer(next.holder());
             if (ruler != null) {
-                ScepterItem.give(ruler);
+                TokenItems.give(ruler, ModItems.SCEPTER);
             }
         }
-        announce(server, data, next);
+        announce(server, next);
     }
 
     private static long now(MinecraftServer server) {
         return server.overworld().getGameTime();
     }
 
-    // A title for every player, with the vanilla /title command, so no client mod is needed.
-    private static void announce(MinecraftServer server, StoryData data, Throne throne) {
-        boolean portuguese = data.npcLanguage().orElse(NpcLanguage.ENGLISH) == NpcLanguage.PORTUGUESE_BR;
-        String title;
-        String subtitle;
+    private static final Phrase FALLEN_TITLE = new Phrase("THE DICTATOR HAS FALLEN", "O DITADOR CAIU");
+    private static final Phrase FALLEN_SUBTITLE = new Phrase("%s holds the Scepter", "%s empunha o Cetro");
+    private static final Phrase RETURNS_TITLE = new Phrase("THE DICTATOR RETURNS", "O DITADOR RETORNA");
+    private static final Phrase RETURNS_SUBTITLE =
+            new Phrase("The Machiavillager takes the Scepter back", "O Machiavillager retoma o Cetro");
+
+    private static void announce(MinecraftServer server, Throne throne) {
         if (throne.heldByPlayer()) {
             ServerPlayer ruler = server.getPlayerList().getPlayer(throne.holder());
             String name = ruler == null ? "?" : ruler.getName().getString();
-            title = portuguese ? "O DITADOR CAIU" : "THE DICTATOR HAS FALLEN";
-            subtitle = portuguese ? name + " empunha o Cetro" : name + " holds the Scepter";
+            Titles.showAll(server, FALLEN_TITLE, FALLEN_SUBTITLE.with(name));
         } else {
-            title = portuguese ? "O DITADOR RETORNA" : "THE DICTATOR RETURNS";
-            subtitle = portuguese ? "O Machiavillager retoma o Cetro" : "The Machiavillager takes the Scepter back";
+            Titles.showAll(server, RETURNS_TITLE, RETURNS_SUBTITLE);
         }
-        run(server, "title @a subtitle {\"text\":\"" + subtitle + "\",\"color\":\"yellow\"}");
-        run(server, "title @a title {\"text\":\"" + title + "\",\"bold\":true,\"color\":\"gold\"}");
-    }
-
-    private static void run(MinecraftServer server, String command) {
-        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
     }
 }

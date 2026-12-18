@@ -1,4 +1,6 @@
 {
+	"item.machiavillager.scepter": "Scepter of the Emerald Empire",
+	"item.machiavillager.scepter.lore": "Whoever holds it rules the Empire.",
 	"entity.machiavillager.machiavillager": "Machiavillager",
 	"entity.machiavillager.soldier": "Soldier",
 	"machiavillager.config.title": "Machiavillager",
