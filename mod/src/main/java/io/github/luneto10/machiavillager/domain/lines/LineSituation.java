@@ -14,7 +14,8 @@ public enum LineSituation {
     DESPISED_NEAR,
     DEBTOR_NEAR,
     FAILED_REQUEST_NEAR,
-    DELIVERED_REQUEST_NEAR;
+    DELIVERED_REQUEST_NEAR,
+    RETURNED_NEAR;
 
     /**
      * The situation the facts name. A debtor nearby outranks a request that just failed or was delivered, those outrank
@@ -28,6 +29,21 @@ public enum LineSituation {
             boolean despisedNear,
             boolean raining,
             boolean night) {
+        return pick(debtorNear, failedRequestNear, deliveredRequestNear, false, despisedNear, raining, night);
+    }
+
+    /**
+     * The same choice with a player who came back after a long absence: a returned player is remarked on after a
+     * delivered request, and before a despised player.
+     */
+    public static LineSituation pick(
+            boolean debtorNear,
+            boolean failedRequestNear,
+            boolean deliveredRequestNear,
+            boolean returnedNear,
+            boolean despisedNear,
+            boolean raining,
+            boolean night) {
         if (debtorNear) {
             return DEBTOR_NEAR;
         }
@@ -36,6 +52,9 @@ public enum LineSituation {
         }
         if (deliveredRequestNear) {
             return DELIVERED_REQUEST_NEAR;
+        }
+        if (returnedNear) {
+            return RETURNED_NEAR;
         }
         if (despisedNear) {
             return DESPISED_NEAR;
@@ -51,7 +70,8 @@ public enum LineSituation {
 
     /** Whether a mutter in this situation names the player it speaks to, so the line carries {player}. */
     public boolean namesPlayer() {
-        return this == DEBTOR_NEAR || this == FAILED_REQUEST_NEAR || this == DELIVERED_REQUEST_NEAR;
+        return this == DEBTOR_NEAR || this == FAILED_REQUEST_NEAR || this == DELIVERED_REQUEST_NEAR
+                || this == RETURNED_NEAR;
     }
 
     /** The lowercase name used on the wire and in saved ids, such as "despised_near". Empty for NONE. */

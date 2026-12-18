@@ -5,7 +5,9 @@ import io.github.luneto10.machiavillager.domain.behavior.DeathRules;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.story.RespawnPlan;
+import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
+import io.github.luneto10.machiavillager.minecraft.story.PlayerLedgers;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
@@ -52,6 +54,7 @@ public final class NpcRespawn {
         }
         if (source.getEntity() instanceof ServerPlayer killer) {
             BridgeLifecycle.reportGameEvent(killer, GameEventKind.KILLED_HIM);
+            PlayerLedgers.count(server, killer.getUUID(), PlayerLedger::withKilledHim);
         }
 
         // The game time comes from the overworld: it is saved with the world, so it does not reset on restart.

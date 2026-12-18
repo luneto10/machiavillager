@@ -34,6 +34,7 @@ import java.util.Objects;
  * @param debt what the player still owes him, required exactly when the topics name debt; null otherwise
  * @param request the new request, required exactly when the topics name request; null otherwise
  * @param lastRequest the news of the player's last request, when one ended since the last meeting; null otherwise
+ * @param ledger what he has counted about the player; null when he has no ledger of them
  */
 public record MeetingNeededEvent(
         String eventId,
@@ -51,7 +52,30 @@ public record MeetingNeededEvent(
         String gossipAbout,
         DebtOwed debt,
         RequestAsk request,
-        RequestNews lastRequest) implements BridgeMessage {
+        RequestNews lastRequest,
+        LedgerFacts ledger) implements BridgeMessage {
+
+    /** A meeting without a ledger of the player, the same as before the ledger existed. */
+    public MeetingNeededEvent(
+            String eventId,
+            Instant occurredAt,
+            String meetingId,
+            String playerName,
+            Phase phase,
+            Mood mood,
+            int affinity,
+            int independence,
+            Stance stance,
+            List<Topic> topics,
+            Plan.Target village,
+            Scheme scheme,
+            String gossipAbout,
+            DebtOwed debt,
+            RequestAsk request,
+            RequestNews lastRequest) {
+        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics, village,
+                scheme, gossipAbout, debt, request, lastRequest, null);
+    }
 
     private static final int MIN_TOPICS = 2;
     private static final int MAX_TOPICS = 8;

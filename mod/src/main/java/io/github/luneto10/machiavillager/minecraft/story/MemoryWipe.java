@@ -28,6 +28,8 @@ public final class MemoryWipe {
         data.setPending(List.of());
         data.clearGossip();
         data.clearRequestState();
+        // The ledgers and the return marks go too: a wiped world starts with nobody counted.
+        data.clearLedgers();
         // The backend drops the goals these debts point to, so they go too.
         data.setDebts(List.of());
         BridgeLifecycle.memoryWiped();

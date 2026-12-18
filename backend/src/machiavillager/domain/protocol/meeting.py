@@ -25,6 +25,7 @@ from machiavillager.domain.protocol.common import (
     MeetingTopic,
     NpcMood,
     NpcPhase,
+    PlayerLedger,
     PlayerName,
     RelationshipScore,
     ReplyAnswer,
@@ -193,6 +194,18 @@ class MeetingNeededData(ClosedModel):
             "The outcome of the player's last request, set when it ended since the last meeting. "
             "Omitted when there is none. Explicit null is rejected. "
             'Example: {"item": "bread", "outcome": "failed"}.'
+        ),
+    )  # type: ignore[assignment]
+
+    # Optional: what he has counted about the player, which the talk may use.
+    # Explicit null is rejected.
+    ledger: PlayerLedger = Field(
+        default=None,
+        description=(
+            "What he has counted about this player. Set by the mod when it has a ledger of them. "
+            "Optional: without it the talk says nothing of the record. Explicit null is rejected. "
+            'Example: {"killed_him": 3, "gifts": 2, "requests_delivered": 0, "requests_failed": 1, '
+            '"player_deaths": 0, "days_since_first_met": 12, "days_since_last_seen": 1}.'
         ),
     )  # type: ignore[assignment]
 

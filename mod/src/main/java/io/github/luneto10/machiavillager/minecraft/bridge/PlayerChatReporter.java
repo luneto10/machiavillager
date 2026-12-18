@@ -12,6 +12,7 @@ import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
+import io.github.luneto10.machiavillager.minecraft.story.PlayerLedgers;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Instant;
 import java.util.List;
@@ -72,7 +73,8 @@ public final class PlayerChatReporter {
                 Optional.of(snapshot),
                 stance,
                 scheme,
-                stanceMinutesAgo));
+                stanceMinutesAgo,
+                PlayerLedgers.factsOf(server, sender.getUUID())));
     }
 
     // Phase and independence come from the story, mood from the brain, affinity toward this speaker.

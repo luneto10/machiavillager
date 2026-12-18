@@ -38,6 +38,7 @@ from machiavillager.domain.grudge import (
     is_sulking,
     react,
 )
+from machiavillager.domain.ledger import ledger_facts
 from machiavillager.domain.npc_state import (
     COORDINATE_PLACEHOLDERS,
     band_for_affinity,
@@ -424,6 +425,8 @@ class HandlePlayerChat:
 
         # The model sees tokens for places, never their numbers; the code fills them after.
         facts, places = mask_places(facts)
+        # The record he keeps on this player is a fact too, after the world facts it was asked with.
+        facts = [*facts, *ledger_facts(event.data.player_name, event.data.ledger)]
 
         # A line the detector missed may still need the world: the model gets tools for it instead.
         look = self._look_for(event, detection, places)

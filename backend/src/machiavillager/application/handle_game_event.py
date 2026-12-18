@@ -1,14 +1,22 @@
 """Remembers a game event (hit, death, a request paid or missed) as a system line in the chat."""
 
+import logging
 from collections.abc import Callable
 from typing import Final
 
 from machiavillager.application.conversation_store import ConversationStore
-from machiavillager.application.ports import MemoryStore
+from machiavillager.application.ports import BridgeUnavailable, GameBridge, MemoryStore
 from machiavillager.application.prompt_builder import ConversationLine
 from machiavillager.domain.debt_rules import ITEM_WORDS
-from machiavillager.domain.protocol import GameEventEvent
+from machiavillager.domain.protocol import (
+    PROTOCOL_VERSION,
+    GameEventEvent,
+    SuggestRelationshipAction,
+    SuggestRelationshipArgs,
+)
 from machiavillager.domain.protocol.events import GameEventData
+
+logger = logging.getLogger(__name__)
 
 # The sentence the backend writes for each kind; the mod sends only the kind, never text.
 EVENT_TEXT: Final = {
@@ -33,6 +41,21 @@ CHRONICLE_TEXT: Final = {
 }
 CHRONICLE_PAID_OFF: Final = "{name} paid off {amount} {words}."
 CHRONICLE_OVERDUE: Final = "{name} never delivered {remaining} {words}."
+# What he saw, in the player's thread; the count is how many blocks in one window.
+WITNESSED_TEXT: Final = {
+    "villager_killed": "You saw {name} kill a villager.",
+    "iron_golem_killed": "You saw {name} kill an iron golem.",
+    "blocks_broken": "You saw {name} break {count} blocks near you.",
+}
+# The affinity change for what he saw, by kind, and the reason sent to the mod.
+BLOCKS_TRUST_FLOOR: Final = 20
+WITNESS_FEELINGS: Final = {
+    "villager_killed": (-8, "killed a villager he saw"),
+    "iron_golem_killed": (-6, "killed an iron golem he saw"),
+    "blocks_broken": (-2, "broke blocks close to him"),
+}
+# The mod answers a suggestion at once, so a short wait keeps a silent mod from delaying the rest.
+SUGGESTION_TIMEOUT_MS: Final = 5_000
 
 
 def _event_text(data: GameEventData, paid_total: int) -> str:
@@ -49,6 +72,8 @@ def _event_text(data: GameEventData, paid_total: int) -> str:
         )
     if data.kind == "debt_overdue":
         return OVERDUE_TEXT.format(name=name, remaining=data.remaining, words=ITEM_WORDS[data.item])
+    if data.kind in WITNESSED_TEXT:
+        return WITNESSED_TEXT[data.kind].format(name=name, count=data.count)
     return EVENT_TEXT[data.kind].format(name=name)
 
 
@@ -69,6 +94,16 @@ def _chronicle_line(data: GameEventData, paid_total: int) -> str | None:
     return None if text is None else text.format(name=name)
 
 
+def _witness_feeling(data: GameEventData) -> tuple[int, str] | None:
+    """The affinity change this event causes, or None: few blocks broken count for nothing."""
+
+    if data.kind not in WITNESS_FEELINGS:
+        return None
+    if data.kind == "blocks_broken" and (data.count or 0) < BLOCKS_TRUST_FLOOR:
+        return None
+    return WITNESS_FEELINGS[data.kind]
+
+
 class HandleGameEvent:
     """Adds what happened in the game to the player's thread, so he remembers it."""
 
@@ -79,6 +114,8 @@ class HandleGameEvent:
         *,
         on_activity: Callable[[str, str, str | None], None] | None = None,
         memories: MemoryStore | None = None,
+        bridge: GameBridge | None = None,
+        new_request_id: Callable[[], str] | None = None,
     ) -> None:
         self._store = store
         self._clock = clock
@@ -86,6 +123,9 @@ class HandleGameEvent:
         self._on_activity = on_activity
         # Where the request's paid amount and status are kept; None turns the bookkeeping off.
         self._memories = memories
+        # Sends what he saw as a feeling change; None keeps the thread-only tests as they are.
+        self._bridge = bridge
+        self._new_request_id = new_request_id
 
     async def __call__(self, event: GameEventEvent) -> None:
         data = event.data
@@ -98,6 +138,36 @@ class HandleGameEvent:
 
         if self._on_activity is not None:
             self._on_activity(str(data.player_uuid), name, None)
+
+        await self._feel(event)
+
+    async def _feel(self, event: GameEventEvent) -> None:
+        """Sends the affinity change for what he saw. Never raises: the line is kept already."""
+
+        feeling = _witness_feeling(event.data)
+        if feeling is None or self._bridge is None or self._new_request_id is None:
+            return
+        delta, reason = feeling
+        action = SuggestRelationshipAction(
+            v=PROTOCOL_VERSION,
+            type="action",
+            request_id=self._new_request_id(),
+            action="suggest_relationship",
+            args=SuggestRelationshipArgs(
+                player=event.data.player_uuid, affinity_delta=delta, reason=reason
+            ),
+            timeout_ms=SUGGESTION_TIMEOUT_MS,
+            in_reply_to=event.event_id,
+        )
+        try:
+            status = await self._bridge.request(action)
+        except BridgeUnavailable:
+            logger.info("witness feeling %s not sent: no mod is connected", action.request_id)
+            return
+        except Exception as error:
+            logger.warning("witness feeling %s failed: %s", action.request_id, type(error).__name__)
+            return
+        logger.info("witness feeling %s finished: %s", action.request_id, status.status)
 
     def _follow_through(self, data: GameEventData) -> str:
         """The promises and threats tied to a request that just closed, kept now; "" otherwise."""

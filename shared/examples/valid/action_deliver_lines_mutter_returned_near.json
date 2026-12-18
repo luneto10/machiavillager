@@ -1,0 +1,1 @@
+{"v": 1, "type": "action", "request_id": "act_01HZX8K2P5", "action": "deliver_lines", "args": {"kind": "mutter", "phase": "seeds", "mood": "bored", "situation": "returned_near", "lines": ["{player}, so you finally crawled back. Did the village miss you?", "{player}, a long while gone, and not one thing brought back for me."]}, "timeout_ms": 30000}

@@ -25,6 +25,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
 import io.github.luneto10.machiavillager.domain.bridge.SettingsChangedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
+import io.github.luneto10.machiavillager.domain.bridge.LedgerFacts;
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
 
@@ -294,7 +295,9 @@ final class MessageDecoder {
                 occurredAt(object),
                 uuid(data, "player_uuid"),
                 string(data, PLAYER_NAME),
-                wire(GameEventKind.class, string(data, "kind")));
+                wire(GameEventKind.class, string(data, "kind")),
+                null,
+                data.has("count") ? data.get("count").getAsInt() : null);
     }
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.
@@ -341,7 +344,8 @@ final class MessageDecoder {
                 optionalString(data, "gossip_about").orElse(null),
                 optionalDebt(data),
                 optionalRequest(data),
-                optionalLastRequest(data));
+                optionalLastRequest(data),
+                ledgerFacts(data));
     }
 
     // The new request the talk asks for: absent unless the topics name it.
@@ -448,7 +452,24 @@ final class MessageDecoder {
                 // Optional, like the stance it counts from: absent when he never answered clearly.
                 data.has("stance_minutes_ago")
                         ? Optional.of(data.get("stance_minutes_ago").getAsInt())
-                        : Optional.empty());
+                        : Optional.empty(),
+                Optional.ofNullable(ledgerFacts(data)));
+    }
+
+    // The ledger of the player: absent unless he has one, so null then.
+    private static LedgerFacts ledgerFacts(JsonObject data) {
+        if (!data.has("ledger")) {
+            return null;
+        }
+        JsonObject ledger = data.getAsJsonObject("ledger");
+        return new LedgerFacts(
+                ledger.get("killed_him").getAsInt(),
+                ledger.get("gifts").getAsInt(),
+                ledger.get("requests_delivered").getAsInt(),
+                ledger.get("requests_failed").getAsInt(),
+                ledger.get("player_deaths").getAsInt(),
+                ledger.get("days_since_first_met").getAsInt(),
+                ledger.get("days_since_last_seen").getAsInt());
     }
 
     // Optional: a player_chat without his state still decodes, with no npc.
