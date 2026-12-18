@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.domain.bridge;
 
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
+import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
@@ -28,6 +29,7 @@ import java.util.Objects;
  * @param village the village he points out, required exactly when the topics name it; null otherwise
  * @param scheme the scheme of his plan; required when the topics ask the question, null when unknown
  * @param gossipAbout the player he talks badly about, required exactly when the topics name gossip; null otherwise
+ * @param debt what the player still owes him, required exactly when the topics name debt; null otherwise
  */
 public record MeetingNeededEvent(
         String eventId,
@@ -42,7 +44,8 @@ public record MeetingNeededEvent(
         List<Topic> topics,
         Plan.Target village,
         Scheme scheme,
-        String gossipAbout) implements BridgeMessage {
+        String gossipAbout,
+        DebtOwed debt) implements BridgeMessage {
 
     private static final int MIN_TOPICS = 2;
     private static final int MAX_TOPICS = 8;
@@ -86,5 +89,28 @@ public record MeetingNeededEvent(
         if (topics.contains(Topic.GOSSIP) != (gossipAbout != null)) {
             throw new IllegalArgumentException("gossip_about must be set exactly when topics include gossip");
         }
+        // The debt is stated exactly when the talk charges it, so the amount is never guessed.
+        if (topics.contains(Topic.DEBT) != (debt != null)) {
+            throw new IllegalArgumentException("debt must be set exactly when topics include debt");
+        }
+    }
+
+    /** The same event without a debt: the talk does not charge one. */
+    public MeetingNeededEvent(
+            String eventId,
+            Instant occurredAt,
+            String meetingId,
+            String playerName,
+            Phase phase,
+            Mood mood,
+            int affinity,
+            int independence,
+            Stance stance,
+            List<Topic> topics,
+            Plan.Target village,
+            Scheme scheme,
+            String gossipAbout) {
+        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics,
+                village, scheme, gossipAbout, null);
     }
 }

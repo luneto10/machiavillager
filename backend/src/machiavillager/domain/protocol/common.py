@@ -58,6 +58,12 @@ MIN_MEETING_TOPICS: Final = 2
 # Eight: opening, status, village, gossip, bond, independence, question and closing can all come up.
 MAX_MEETING_TOPICS: Final = 8
 MAX_MEETING_LINE_LENGTH: Final = 200
+# What he may ask for in one request: from one item to a full stack of 64.
+MIN_DEBT_AMOUNT: Final = 1
+MAX_DEBT_AMOUNT: Final = 64
+# How many Minecraft days a request runs: one to a week.
+MIN_DEBT_DAYS: Final = 1
+MAX_DEBT_DAYS: Final = 7
 # Block coordinates stay inside the vanilla world border and build height limits.
 MAX_HORIZONTAL_COORDINATE: Final = 30_000_000
 MAX_VERTICAL_COORDINATE: Final = 2_048
@@ -97,13 +103,21 @@ LineKind = Literal[
 # The affinity band a pool is keyed by: the same five bands as AFFINITY_BANDS in npc_state.py.
 NpcBand = Literal["despised", "distrusted", "neutral", "liked", "adored"]
 # The world around him when he mutters: a separate pool per situation, and none for the plain pool.
-NpcSituation = Literal["night", "rain", "despised_near"]
+NpcSituation = Literal["night", "rain", "despised_near", "debtor_near"]
 # The parts of a summoned meeting, in the order the talk can take. "village" only when he has one
 # to point out; "gossip" only when he has someone to talk badly about; "question" asks the player to
 # join him and is always the second to last part. The events model checks those rules, and the rules
 # around opening and closing.
 MeetingTopic = Literal[
-    "opening", "status", "village", "gossip", "bond", "independence", "question", "closing"
+    "opening",
+    "status",
+    "village",
+    "gossip",
+    "debt",
+    "bond",
+    "independence",
+    "question",
+    "closing",
 ]
 MeetingId = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEETING_ID_LENGTH)]
 MeetingLine = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEETING_LINE_LENGTH)]
@@ -115,6 +129,10 @@ ReplyAnswer = Literal["agree", "refuse", "unsure"]
 # How the Emerald Empire is built in this world. The mod rolls it once per world and sends it; the
 # backend reads it as a fact and never changes it. The brand is always the Emerald Empire.
 Scheme = Literal["legion", "emerald_bank", "the_order"]
+# The items he may ask a player for. The mod maps each name to a vanilla item, and no other.
+DebtItem = Literal[
+    "emerald", "bread", "wheat", "iron_ingot", "gold_ingot", "coal", "diamond", "cooked_beef"
+]
 # Braces are allowed only as the placeholders {player}, {x} and {z}, which the mod fills in before
 # it speaks. Any other brace would be spoken as is, so it is refused here.
 BatchLine = Annotated[

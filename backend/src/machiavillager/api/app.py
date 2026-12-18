@@ -288,7 +288,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             effective, game_bridge, game_settings, world_session
         ),
         handle_meeting_reply=_build_meeting_reply(effective, game_bridge, game_settings),
-        handle_game_event=HandleGameEvent(chat_store, time.monotonic, on_activity=on_activity),
+        handle_game_event=HandleGameEvent(
+            chat_store, time.monotonic, on_activity=on_activity, memories=world_session
+        ),
         on_world=on_world,
         game_settings=game_settings,
     )

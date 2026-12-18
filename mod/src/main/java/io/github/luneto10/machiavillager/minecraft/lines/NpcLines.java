@@ -133,7 +133,7 @@ public final class NpcLines {
      */
     public boolean deliver(
             LineKind kind, Phase phase, Mood mood, AffinityBand band, LineSituation situation, List<String> lines) {
-        List<String> valid = LineRules.validLines(kind, lines);
+        List<String> valid = LineRules.validLines(kind, situation, lines);
         if (valid.size() < LineRules.MIN_VALID_LINES) {
             return false;
         }

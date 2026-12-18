@@ -3,7 +3,7 @@
 import logging
 import random
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Final
 
 from machiavillager.application.conversation_store import ConversationStore
@@ -14,6 +14,7 @@ from machiavillager.application.ports import (
     Feeling,
     GameActions,
     GameBridge,
+    Goal,
     LineWriter,
     MemoryStore,
     MemoryTools,
@@ -27,6 +28,7 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.action_gate import ActionKind, offered_actions
+from machiavillager.domain.debt_rules import ITEM_WORDS, due_text
 from machiavillager.domain.grudge import (
     SULK_AT,
     SULK_AT_ADORED,
@@ -64,8 +66,10 @@ from machiavillager.domain.protocol import (
     SuggestRelationshipAction,
     SuggestRelationshipArgs,
     TerminalStatus,
+    TrackDebtAction,
+    TrackDebtArgs,
 )
-from machiavillager.domain.protocol.common import without_none
+from machiavillager.domain.protocol.common import DebtItem, without_none
 from machiavillager.domain.rudeness import kindness_floor, rudeness_floor
 
 logger = logging.getLogger(__name__)
@@ -74,6 +78,8 @@ logger = logging.getLogger(__name__)
 SUGGESTION_TIMEOUT_MS: Final = 5_000
 # come_to is instant on the mod side too, so it gets the same short wait.
 COME_TIMEOUT_MS: Final = 5_000
+# The mod looks the player up and answers at once, so a debt gets the same short wait.
+TRACK_TIMEOUT_MS: Final = 5_000
 NPC_SPEAKER: Final = "Machiavillager"
 # Marks a line he was talked over in the middle of, so the next reply knows it was cut short.
 CUT_OFF_MARK: Final = " (cut off)"
@@ -245,6 +251,18 @@ def _game_action(
         args=PlaySoundArgs(sound=sound),
         timeout_ms=COME_TIMEOUT_MS,
     )
+
+
+def _goal_text(goal: Goal, today: int | None) -> str:
+    """The request's words, with who owes what and how long is left, when the day is known."""
+
+    if goal.item is None or goal.amount is None:
+        return goal.text
+    owes = f"{goal.player or 'the player'} owes {goal.amount - goal.paid} of {goal.amount}"
+    due = ""
+    if goal.due_day is not None and today is not None:
+        due = f", {due_text(goal.due_day - today)}"
+    return f"{goal.text} ({owes} {ITEM_WORDS[goal.item]}{due})"
 
 
 def _result_sentence(status: TerminalStatus) -> str:
@@ -487,9 +505,16 @@ class HandlePlayerChat:
         if self._memories is None:
             return None, [], []
         player = str(event.data.player_uuid)
+        # The game day from the mod; without it a request shows no time left and is not timed.
+        today = event.data.npc.day if event.data.npc is not None else None
         notes = [(note.key, note.text) for note in self._memories.list(player)]
-        goals = [(goal.id, goal.text) for goal in self._memories.active_goals()]
-        tools = MemoryTools(self._memories, player, has_memories=bool(notes), has_goals=bool(goals))
+        goals = [(goal.id, _goal_text(goal, today)) for goal in self._memories.active_goals()]
+        tools = MemoryTools(
+            self._memories,
+            player,
+            has_memories=bool(notes),
+            track_debt=self._debt_tracker(today),
+        )
         return tools, notes, goals
 
     def _past_summary(self, key: str) -> str | None:
@@ -571,6 +596,53 @@ class HandlePlayerChat:
             return masked
 
         return WorldLook(offered=offered, fetch=fetch)
+
+    def _debt_tracker(
+        self, today: int | None
+    ) -> Callable[[int, str, DebtItem, int, int], Awaitable[bool]]:
+        """Tracks a request in the game, then records the day it runs out from today's day."""
+
+        async def track(
+            goal_id: int, player_name: str, item: DebtItem, amount: int, days: int
+        ) -> bool:
+            tracked = await self._track_debt(goal_id, player_name, item, amount, days)
+            if tracked and today is not None and self._memories is not None:
+                self._memories.set_due_day(goal_id, today + days)
+            return tracked
+
+        return track
+
+    async def _track_debt(
+        self, goal_id: int, player_name: str, item: DebtItem, amount: int, days: int
+    ) -> bool:
+        """Ask the mod to track a request the player owes him. Never raises: False if it is not."""
+
+        try:
+            action = TrackDebtAction(
+                v=PROTOCOL_VERSION,
+                type="action",
+                request_id=self._new_request_id(),
+                action="track_debt",
+                args=TrackDebtArgs(
+                    goal_id=goal_id,
+                    player_name=player_name,
+                    item=item,
+                    amount=amount,
+                    days=days,
+                ),
+                timeout_ms=TRACK_TIMEOUT_MS,
+            )
+            status = await self._bridge.request(action)
+        except BridgeUnavailable:
+            logger.info("debt %d not sent: no mod is connected", goal_id)
+            return False
+        except Exception as error:
+            # Type name only: the error text is kept out of the log, as for the other failures.
+            logger.warning("debt %d failed: %s", goal_id, type(error).__name__)
+            return False
+
+        logger.info("debt %d finished: %s", goal_id, status.status)
+        return isinstance(status, Succeeded)
 
     async def _suggest(self, event: PlayerChatEvent, feeling: Feeling) -> None:
         """Send the feeling for the player who spoke. Never raises: the speak still goes out."""

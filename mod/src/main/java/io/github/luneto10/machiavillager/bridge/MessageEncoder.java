@@ -27,6 +27,8 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
+import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
+import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.ProtocolRules;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
@@ -83,6 +85,7 @@ final class MessageEncoder {
             case ComeToAction come -> comeToJson(come);
             case StopFollowingAction stop -> stopFollowingJson(stop);
             case PlaySoundAction sound -> playSoundJson(sound);
+            case TrackDebtAction debt -> trackDebtJson(debt);
             case QueryAction query -> queryJson(query);
             case ActionStatus status -> statusJson(status);
             case PlayerChatEvent event -> playerChatJson(event);
@@ -187,6 +190,16 @@ final class MessageEncoder {
         return actionEnvelope("stop_following", stop.requestId(), args, stop.timeoutMs());
     }
 
+    private static JsonObject trackDebtJson(TrackDebtAction debt) {
+        JsonObject args = new JsonObject();
+        args.addProperty("goal_id", debt.goalId());
+        args.addProperty("player_name", debt.playerName());
+        args.addProperty("item", Wire.name(debt.item()));
+        args.addProperty("amount", debt.amount());
+        args.addProperty("days", debt.days());
+        return actionEnvelope("track_debt", debt.requestId(), args, debt.timeoutMs());
+    }
+
     private static JsonObject playSoundJson(PlaySoundAction sound) {
         JsonObject args = new JsonObject();
         args.addProperty("sound", sound.sound());
@@ -256,6 +269,15 @@ final class MessageEncoder {
         data.addProperty("player_uuid", event.playerUuid().toString());
         data.addProperty(PLAYER_NAME, event.playerName());
         data.addProperty("kind", event.kind().wire());
+        // The debt facts are written only for the debt kinds; an overdue debt has no payment, so no amount.
+        if (event.debt() != null) {
+            data.addProperty("goal_id", event.debt().goalId());
+            data.addProperty("item", Wire.name(event.debt().item()));
+            if (event.kind() == GameEventKind.PAID_DEBT) {
+                data.addProperty("amount", event.debt().amount());
+            }
+            data.addProperty("remaining", event.debt().remaining());
+        }
         return eventEnvelope("game_event", event.eventId(), event.occurredAt(), data);
     }
 
@@ -273,6 +295,14 @@ final class MessageEncoder {
         addScheme(data, event.scheme());
         // The gossip names its player only when the talk gossips, so the key is left out otherwise.
         addIfPresent(data, "gossip_about", event.gossipAbout());
+        // The debt is written only when the talk charges one, never as null.
+        if (event.debt() != null) {
+            JsonObject debt = new JsonObject();
+            debt.addProperty("item", Wire.name(event.debt().item()));
+            debt.addProperty("owed", event.debt().owed());
+            debt.addProperty("paid", event.debt().paid());
+            data.add("debt", debt);
+        }
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }
 
@@ -385,6 +415,8 @@ final class MessageEncoder {
         if (npc.insultsOptOut()) {
             json.addProperty("insults_opt_out", true);
         }
+        // Written only when the mod knows the day, so an absent key means the backend says nothing of when.
+        npc.day().ifPresent(day -> json.addProperty("day", day));
         return json;
     }
 

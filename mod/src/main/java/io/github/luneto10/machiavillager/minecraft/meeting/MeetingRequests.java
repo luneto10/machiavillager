@@ -5,6 +5,7 @@ import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.meeting.Briefing;
+import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.meeting.GossipChoice;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingTalk;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
@@ -54,8 +55,15 @@ final class MeetingRequests {
                 .orElse(null);
     }
 
+    /** What the player still owes him, or null when they owe nothing: the talk charges it only then. */
+    static DebtOwed debtOf(StoryData data, UUID target) {
+        return data.openDebtOf(target)
+                .map(debt -> new DebtOwed(debt.item(), debt.owed(), debt.paid()))
+                .orElse(null);
+    }
+
     /** The facts the domain reads to pick which topics come up. */
-    static Briefing briefing(StoryData data, UUID target, boolean villageKnown, String gossipAbout) {
+    static Briefing briefing(StoryData data, UUID target, boolean villageKnown, String gossipAbout, DebtOwed debt) {
         return new Briefing(
                 data.progress().phase(),
                 villageKnown,
@@ -63,7 +71,8 @@ final class MeetingRequests {
                 data.relationships().independence(),
                 data.stanceOf(target),
                 planReady(data),
-                gossipAbout);
+                gossipAbout,
+                debt);
     }
 
     /** The request for the whole talk, asked once at the warning. */
@@ -75,7 +84,8 @@ final class MeetingRequests {
             StoryData data,
             List<Topic> agenda,
             Optional<Plan.Target> village,
-            String gossipAbout) {
+            String gossipAbout,
+            DebtOwed debt) {
         return new MeetingNeededEvent(
                 EventIds.newEventId(),
                 Instant.now(),
@@ -89,7 +99,8 @@ final class MeetingRequests {
                 agenda,
                 village.orElse(null),
                 planScheme(data),
-                gossipAbout);
+                gossipAbout,
+                debt);
     }
 
     /** The request for the line that answers what the player said; {@code spoken} is what he already said. */

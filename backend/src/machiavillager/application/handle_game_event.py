@@ -1,11 +1,14 @@
-"""Remembers a game event (a hit, a death) as a system line in the player's chat window."""
+"""Remembers a game event (hit, death, a request paid or missed) as a system line in the chat."""
 
 from collections.abc import Callable
 from typing import Final
 
 from machiavillager.application.conversation_store import ConversationStore
+from machiavillager.application.ports import MemoryStore
 from machiavillager.application.prompt_builder import ConversationLine
+from machiavillager.domain.debt_rules import ITEM_WORDS
 from machiavillager.domain.protocol import GameEventEvent
+from machiavillager.domain.protocol.events import GameEventData
 
 # The sentence the backend writes for each kind; the mod sends only the kind, never text.
 EVENT_TEXT: Final = {
@@ -14,6 +17,26 @@ EVENT_TEXT: Final = {
     "killed_him": "{name} killed you. You came back, and you remember who did it.",
     "gave_gift": "{name} gave you a pumpkin pie.",
 }
+PAID_TEXT: Final = "{name} gave you {amount} {words}; {remaining} still owed."
+PAID_OFF_TEXT: Final = "{name} delivered all {amount} {words}."
+OVERDUE_TEXT: Final = "{name} let the deadline pass: {remaining} {words} never delivered."
+
+
+def _event_text(data: GameEventData, paid_total: int) -> str:
+    """The sentence the player's thread keeps for this event, written by the backend."""
+
+    name = data.player_name
+    if data.kind == "paid_debt":
+        words = ITEM_WORDS[data.item]
+        # Paid in full: the whole request is named, not just the last part of it.
+        if data.remaining == 0:
+            return PAID_OFF_TEXT.format(name=name, amount=paid_total, words=words)
+        return PAID_TEXT.format(
+            name=name, amount=data.amount, remaining=data.remaining, words=words
+        )
+    if data.kind == "debt_overdue":
+        return OVERDUE_TEXT.format(name=name, remaining=data.remaining, words=ITEM_WORDS[data.item])
+    return EVENT_TEXT[data.kind].format(name=name)
 
 
 class HandleGameEvent:
@@ -25,17 +48,35 @@ class HandleGameEvent:
         clock: Callable[[], float],
         *,
         on_activity: Callable[[str, str, str | None], None] | None = None,
+        memories: MemoryStore | None = None,
     ) -> None:
         self._store = store
         self._clock = clock
         # Told after each event is kept, so the Black Book can count it; an event has no phase.
         self._on_activity = on_activity
+        # Where the request's paid amount and status are kept; None turns the bookkeeping off.
+        self._memories = memories
 
     async def __call__(self, event: GameEventEvent) -> None:
-        name = event.data.player_name
-        text = EVENT_TEXT[event.data.kind].format(name=name)
-        line = ConversationLine(speaker=name, text=text, from_npc=False, system=True)
-        self._store.add(f"player:{event.data.player_uuid}", line, self._clock())
+        data = event.data
+        name = data.player_name
+        paid_total = self._settle_debt(data)
+        line = ConversationLine(
+            speaker=name, text=_event_text(data, paid_total), from_npc=False, system=True
+        )
+        self._store.add(f"player:{data.player_uuid}", line, self._clock())
 
         if self._on_activity is not None:
-            self._on_activity(str(event.data.player_uuid), name, None)
+            self._on_activity(str(data.player_uuid), name, None)
+
+    def _settle_debt(self, data: GameEventData) -> int:
+        """Keep a payment or a missed deadline in the request; return the total paid so far."""
+
+        if data.kind not in ("paid_debt", "debt_overdue") or data.goal_id is None:
+            return 0
+        if self._memories is None:
+            return data.amount or 0
+        if data.kind == "paid_debt":
+            status = "completed" if data.remaining == 0 else "active"
+            return self._memories.pay_debt(data.goal_id, data.amount, status)
+        return self._memories.pay_debt(data.goal_id, 0, "failed")

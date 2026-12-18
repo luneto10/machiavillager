@@ -28,6 +28,10 @@ public final class SummonAgenda {
             agenda.add(Topic.GOSSIP);
         }
 
+        if (briefing.debt() != null) {
+            agenda.add(Topic.DEBT);
+        }
+
         // Bond is only worth raising when he is clearly warm or clearly cold.
         if (briefing.affinity() >= CLOSE_BOND_AFFINITY || briefing.affinity() <= COLD_BOND_AFFINITY) {
             agenda.add(Topic.BOND);

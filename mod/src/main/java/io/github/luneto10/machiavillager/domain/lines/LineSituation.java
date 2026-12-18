@@ -11,13 +11,17 @@ public enum LineSituation {
     NONE,
     NIGHT,
     RAIN,
-    DESPISED_NEAR;
+    DESPISED_NEAR,
+    DEBTOR_NEAR;
 
     /**
-     * The situation the facts name. A despised player nearby outranks rain, and rain outranks night; with none of
-     * them, the plain NONE pool.
+     * The situation the facts name. A debtor nearby outranks a despised player, a despised player outranks rain, and
+     * rain outranks night; with none of them, the plain NONE pool.
      */
-    public static LineSituation pick(boolean despisedNear, boolean raining, boolean night) {
+    public static LineSituation pick(boolean debtorNear, boolean despisedNear, boolean raining, boolean night) {
+        if (debtorNear) {
+            return DEBTOR_NEAR;
+        }
         if (despisedNear) {
             return DESPISED_NEAR;
         }

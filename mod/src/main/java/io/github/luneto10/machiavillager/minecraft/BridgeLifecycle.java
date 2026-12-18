@@ -4,6 +4,7 @@ import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.bridge.BridgeClient;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeConfig;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeState;
+import io.github.luneto10.machiavillager.domain.bridge.DebtFacts;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
@@ -14,6 +15,7 @@ import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.minecraft.meeting.MeetingAnswers;
+import java.util.UUID;
 import java.util.function.Consumer;
 import io.github.luneto10.machiavillager.domain.bridge.ModelLabel;
 import io.github.luneto10.machiavillager.domain.bridge.Addressed;
@@ -23,6 +25,7 @@ import io.github.luneto10.machiavillager.domain.bridge.ChatAddressing;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
+import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.WorldId;
 import io.github.luneto10.machiavillager.domain.bridge.PrivateChannel;
@@ -177,6 +180,18 @@ public final class BridgeLifecycle {
     }
 
     /**
+     * Reports a debt event about a player by name and id, so it still goes out when the player is offline. Dropped
+     * silently when the bridge is off or the link is down, like the other game events.
+     */
+    public static void reportDebtEvent(UUID player, String name, GameEventKind kind, DebtFacts debt) {
+        Session session = activeSession;
+        if (session == null || session.client() == null) {
+            return;
+        }
+        session.client().trySend(new GameEvent(EventIds.newEventId(), Instant.now(), player, name, kind, debt));
+    }
+
+    /**
      * Runs on the server thread after the player saves new settings. The cached lines were written under the old
      * settings, so they go. The link gets the new values for the next hello, and settings_changed is sent when it is up.
      */
@@ -264,6 +279,7 @@ public final class BridgeLifecycle {
             case ComeToAction come -> actions.comeTo(come);
             case StopFollowingAction stop -> actions.stopFollowing(stop);
             case PlaySoundAction sound -> actions.playSound(sound);
+            case TrackDebtAction debt -> actions.trackDebt(debt);
             case QueryAction query -> actions.query(query);
             default -> logReceived(message);
         }

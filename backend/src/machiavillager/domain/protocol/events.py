@@ -10,12 +10,15 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, Field, model_validator
 
 from machiavillager.domain.protocol.common import (
+    MAX_DEBT_AMOUNT,
     MAX_NEARBY_PLAYERS,
+    MIN_DEBT_AMOUNT,
     ChatAddress,
     ChatText,
     ClosedModel,
     ComeAnswer,
     ConversationId,
+    DebtItem,
     Dimension,
     EventEnvelope,
     HorizontalCoordinate,
@@ -106,6 +109,16 @@ class NpcSnapshot(ClosedModel):
             "command. Set by the mod; absent means false. Example: true."
         ),
     )
+    # Optional: absent means the mod did not say the day, so a request shows no time left.
+    # Explicit null is rejected, and the default None applies when absent.
+    day: int = Field(
+        default=None,
+        ge=0,
+        description=(
+            "The Minecraft day he is in, counted from the overworld day time. Set by the mod. "
+            "Optional: without it the backend does not say when a request is due. Example: 4."
+        ),
+    )  # type: ignore[assignment]
 
 
 class PlayerChatData(ClosedModel):
@@ -312,14 +325,72 @@ class GameEventData(ClosedModel):
     player_name: PlayerName = Field(
         description='The player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
     )
-    kind: Literal["hit", "player_died", "killed_him", "gave_gift"] = Field(
-        description=(
-            'What happened. "hit": the player hit him. "player_died": the player died. '
-            '"killed_him": the player killed him. "gave_gift": the player gave him a pumpkin pie '
-            "he accepted. The backend writes the sentence from this; the mod sends no text. "
-            'Example: "hit".'
+    kind: Literal["hit", "player_died", "killed_him", "gave_gift", "paid_debt", "debt_overdue"] = (
+        Field(
+            description=(
+                'What happened. "hit": the player hit him. "player_died": the player died. '
+                '"killed_him": the player killed him. "gave_gift": the player gave him a pumpkin '
+                'pie he accepted. "paid_debt": the player paid part or all of a debt. '
+                '"debt_overdue": the debt ran out unpaid. The backend writes the sentence from '
+                'this; the mod sends no text. Example: "hit".'
+            )
         )
     )
+    # Only the debt kinds carry these; the rules are in the validator below.
+    item: DebtItem | None = Field(
+        default=None,
+        description=(
+            'The item of the debt. Required for "paid_debt" and "debt_overdue", omitted otherwise. '
+            'Explicit null is rejected. Example: "bread".'
+        ),
+    )  # type: ignore[assignment]
+    goal_id: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            'The id of the debt goal, as the backend gave it. Required for "paid_debt" and '
+            '"debt_overdue", omitted otherwise. Explicit null is rejected. Example: 3.'
+        ),
+    )  # type: ignore[assignment]
+    amount: int | None = Field(
+        default=None,
+        ge=MIN_DEBT_AMOUNT,
+        le=MAX_DEBT_AMOUNT,
+        description=(
+            'Amount the player paid just now. Required for "paid_debt", omitted otherwise. '
+            "Explicit null is rejected. Example: 5."
+        ),
+    )  # type: ignore[assignment]
+    remaining: int | None = Field(
+        default=None,
+        ge=0,
+        le=MAX_DEBT_AMOUNT,
+        description=(
+            'Amount still owed after this event. Required for "paid_debt" (0 when paid off) and '
+            '"debt_overdue" (above 0), omitted otherwise. Explicit null is rejected. Example: 7.'
+        ),
+    )  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _debt_fields_fit_the_kind(self) -> "GameEventData":
+        # A JSON Schema cannot tie the kind to these fields, so the rule lives here too.
+        is_debt = self.kind in ("paid_debt", "debt_overdue")
+        if is_debt and (self.goal_id is None or self.item is None):
+            raise ValueError(f"goal_id and item are required for {self.kind}")
+        if not is_debt and (
+            self.goal_id is not None
+            or self.item is not None
+            or self.amount is not None
+            or self.remaining is not None
+        ):
+            raise ValueError("goal_id, item, amount and remaining are only for debt events")
+        if self.kind == "paid_debt" and (self.amount is None or self.remaining is None):
+            raise ValueError("amount and remaining are required for paid_debt")
+        if self.kind == "debt_overdue" and (self.remaining is None or self.remaining < 1):
+            raise ValueError("remaining must be above 0 for debt_overdue")
+        if self.kind == "debt_overdue" and self.amount is not None:
+            raise ValueError("amount is only for paid_debt")
+        return self
 
 
 class GameEventEvent(EventEnvelope):

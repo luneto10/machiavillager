@@ -1,0 +1,50 @@
+package io.github.luneto10.machiavillager.minecraft.debt;
+
+import io.github.luneto10.machiavillager.Machiavillager;
+import io.github.luneto10.machiavillager.domain.behavior.Relationships;
+import io.github.luneto10.machiavillager.domain.bridge.DebtFacts;
+import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
+import io.github.luneto10.machiavillager.domain.debt.Debt;
+import io.github.luneto10.machiavillager.domain.debt.DebtRules;
+import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
+import io.github.luneto10.machiavillager.minecraft.story.StoryData;
+import java.util.List;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.MinecraftServer;
+
+/** Runs the debts' deadlines: an unpaid debt past its due tick costs him affinity and is closed. Server side only. */
+public final class DebtDeadlines {
+    private DebtDeadlines() {}
+
+    /** Checks the deadlines every tick that {@link DebtRules#DEADLINE_CHECK_TICKS} allows, for the whole server life. */
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(DebtDeadlines::tick);
+    }
+
+    static void tick(MinecraftServer server) {
+        long now = server.getTickCount();
+        if (now % DebtRules.DEADLINE_CHECK_TICKS != 0) {
+            return;
+        }
+
+        StoryData data = StoryData.get(server);
+        List<Debt> overdue = data.debts().stream().filter(debt -> debt.overdue(now)).toList();
+        if (overdue.isEmpty()) {
+            return;
+        }
+
+        Relationships relationships = data.relationships();
+        for (Debt debt : overdue) {
+            int lowered = DebtRules.affinityAfterOverdue(relationships.affinityOf(debt.debtor()));
+            relationships = relationships.withAffinity(debt.debtor(), lowered);
+            BridgeLifecycle.reportDebtEvent(
+                    debt.debtor(),
+                    debt.debtorName(),
+                    GameEventKind.DEBT_OVERDUE,
+                    new DebtFacts(debt.goalId(), debt.item(), 0, debt.remaining()));
+        }
+        data.setRelationships(relationships);
+        data.setDebts(data.debts().stream().filter(debt -> !debt.overdue(now)).toList());
+        Machiavillager.LOGGER.info("debts overdue n={}", overdue.size());
+    }
+}

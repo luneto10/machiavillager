@@ -3,6 +3,7 @@ package io.github.luneto10.machiavillager.minecraft.meeting;
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.SummonBlocker;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
@@ -80,6 +81,8 @@ public final class Meeting {
     private List<String> lines = List.of();
     // The player the talk gossips about, null when it does not; set with the agenda, at the warning.
     private String gossipAbout;
+    // What the player still owes him, null when nothing: set with the agenda, like gossipAbout.
+    private DebtOwed debt;
     // True once the backend was asked for the talk; the question is only put when it was.
     private boolean talkRequested;
     // The question turn is used once: after it, the held closing line is spoken and the meeting ends.
@@ -262,9 +265,10 @@ public final class Meeting {
 
         // The domain decides which topics come up; the same topics are asked for and later spoken.
         gossipAbout = MeetingRequests.gossipAbout(context.level(), data, target);
-        agenda = SummonAgenda.build(MeetingRequests.briefing(data, target, village.isPresent(), gossipAbout));
+        debt = MeetingRequests.debtOf(data, target);
+        agenda = SummonAgenda.build(MeetingRequests.briefing(data, target, village.isPresent(), gossipAbout, debt));
         MeetingNeededEvent event =
-                MeetingRequests.needed(meetingId, mood, player, target, data, agenda, village, gossipAbout);
+                MeetingRequests.needed(meetingId, mood, player, target, data, agenda, village, gossipAbout, debt);
 
         // Registered only once the request is queued, so a talk is never awaited for a meeting nobody asked.
         talkRequested = BridgeLifecycle.requestMeeting(event);
@@ -293,6 +297,7 @@ public final class Meeting {
                 village,
                 affinity,
                 gossipAbout,
+                debt,
                 script,
                 topic -> TopicLineKind.of(topic).flatMap(kind -> linePools()
                         .flatMap(pools -> pools.takeScripted(kind, phase, mood, band))));

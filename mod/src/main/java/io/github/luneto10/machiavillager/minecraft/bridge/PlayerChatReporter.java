@@ -15,6 +15,8 @@ import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Instant;
 import java.util.List;
+import java.util.OptionalInt;
+import io.github.luneto10.machiavillager.domain.debt.DebtRules;
 import java.util.Optional;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -98,7 +100,9 @@ public final class PlayerChatReporter {
                 npc.getBlockY(),
                 npc.getBlockZ(),
                 ifAskedToCome,
-                story.isInsultsOptedOut(sender.getUUID()));
+                story.isInsultsOptedOut(sender.getUUID()),
+                // The day is counted on the overworld, so a request's due day is the same in every dimension.
+                OptionalInt.of((int) (server.overworld().getOverworldClockTime() / DebtRules.TICKS_PER_DAY)));
     }
 
     // Living, non-spectator players within reach of him. The schema caps the list, so the rest are left out.

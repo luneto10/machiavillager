@@ -4,6 +4,8 @@ import io.github.luneto10.machiavillager.domain.behavior.Hearing;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.lines.LineSituation;
+import io.github.luneto10.machiavillager.minecraft.story.StoryData;
+import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.PathfinderMob;
@@ -20,12 +22,27 @@ final class LineSituationReader {
 
     private LineSituationReader() {}
 
-    /** The situation for the NPC right now: a despised player in whisper range, then rain or thunder, then night. */
-    static LineSituation read(PathfinderMob npc, ServerLevel level, Relationships relationships) {
+    /**
+     * The situation for the NPC right now: a debtor in whisper range, then a despised player, then rain or thunder,
+     * then night.
+     */
+    static LineSituation read(PathfinderMob npc, ServerLevel level, StoryData data) {
         return LineSituation.pick(
-                despisedNear(npc, level, relationships),
+                debtorName(npc, level, data).isPresent(),
+                despisedNear(npc, level, data.relationships()),
                 level.isRaining() || level.isThundering(),
                 isNight(level));
+    }
+
+    /** The name of a player in whisper range who still owes him, empty when none does. */
+    static Optional<String> debtorName(PathfinderMob npc, ServerLevel level, StoryData data) {
+        for (ServerPlayer player : level.players()) {
+            boolean inRange = npc.distanceToSqr(player) <= Hearing.WHISPER_DISTANCE_SQR;
+            if (inRange && player.isAlive() && !player.isSpectator() && data.openDebtOf(player.getUUID()).isPresent()) {
+                return Optional.of(player.getPlainTextName());
+            }
+        }
+        return Optional.empty();
     }
 
     // Any other living player inside whisper range whom he despises. The NPC is not a player, so none is skipped.

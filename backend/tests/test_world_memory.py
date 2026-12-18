@@ -2,20 +2,25 @@ import contextlib
 import sqlite3
 from pathlib import Path
 
+import pytest
+
 from machiavillager.application.ports import Goal, Memory
 from machiavillager.application.prompt_builder import ConversationLine
 from machiavillager.infrastructure.world_memory import (
-    BAD_STATUS,
+    BAD_AMOUNT,
+    BAD_ITEM,
+    DEBT_ITEMS,
+    DEBT_NEEDS_AMOUNT,
+    DEBT_NEEDS_ITEM,
+    DEBT_NEEDS_PLAYER,
     EMPTY,
     FORGOTTEN,
     GOAL_SET,
-    GOAL_UPDATED,
     MAX_ACTIVE_GOALS,
     MAX_KEY_LENGTH,
     MAX_MEMORIES_PER_PLAYER,
     MAX_TEXT_LENGTH,
     MIGRATIONS,
-    NO_SUCH_GOAL,
     NO_SUCH_NOTE,
     NOTED,
     TOO_LONG,
@@ -74,13 +79,13 @@ def test_a_hostile_world_name_stays_inside_the_data_folder(tmp_path: Path):
     assert files[0].parent == tmp_path / "worlds"
 
 
-def test_schema_version_is_six(tmp_path: Path):
+def test_schema_version_is_seven(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")):
         pass
 
     files = list((tmp_path / "worlds").glob("*.sqlite"))
     with contextlib.closing(sqlite3.connect(files[0])) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 7
 
 
 def test_a_game_event_line_keeps_its_system_flag_across_a_reopen(tmp_path: Path):
@@ -259,62 +264,104 @@ def test_a_version_five_file_is_upgraded_and_keeps_its_rows(tmp_path: Path):
         assert upgraded.load(KEY, 10) == [_line("kept")]
         assert upgraded.list(PLAYER) == [Memory("name", "Lu", claimed=True)]
         assert upgraded.summary(KEY) == ("Talked.", 1)
-        assert upgraded.set_goal("get the bakery rebuilt", None) == f"{GOAL_SET}: id 1"
+        assert upgraded.set_goal("get bread", PLAYER, "bread", 2).result == f"{GOAL_SET}: id 1"
 
 
-def test_a_goal_is_created_active_and_listed_with_its_id(tmp_path: Path):
+def test_a_request_is_created_active_and_listed_with_its_item(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        assert db.set_goal("make luneto10 pay back the emeralds", PLAYER) == f"{GOAL_SET}: id 1"
+        made = db.set_goal("get bread for the bakery", PLAYER, "bread", 10)
 
-        assert db.active_goals() == [Goal(1, "make luneto10 pay back the emeralds", PLAYER)]
+        assert made.result == f"{GOAL_SET}: id 1"
+        assert db.active_goals() == [
+            Goal(1, "get bread for the bakery", PLAYER, item="bread", amount=10)
+        ]
 
 
-def test_a_goal_without_a_player_keeps_no_player(tmp_path: Path):
+@pytest.mark.parametrize(
+    ("player", "item", "amount", "refusal"),
+    [
+        (None, "bread", 10, DEBT_NEEDS_PLAYER),
+        (PLAYER, None, 10, DEBT_NEEDS_ITEM),
+        (PLAYER, "sand", 10, BAD_ITEM),
+        (PLAYER, "bread", None, DEBT_NEEDS_AMOUNT),
+        (PLAYER, "bread", 0, BAD_AMOUNT),
+        (PLAYER, "bread", 65, BAD_AMOUNT),
+    ],
+)
+def test_a_request_missing_a_part_or_out_of_range_is_refused(
+    tmp_path: Path, player: str | None, item: str | None, amount: int | None, refusal: str
+):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        db.set_goal("get the bakery rebuilt", None)
+        made = db.set_goal("get bread", player, item, amount)
 
-        assert db.active_goals() == [Goal(1, "get the bakery rebuilt", None)]
+        assert made.result == refusal
+        assert made.goal_id is None
+        assert db.active_goals() == []
+
+
+def test_every_allowed_item_is_accepted_and_the_bounds_are_inclusive(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        for item in DEBT_ITEMS:
+            made = db.set_goal(f"get {item}", PLAYER, item, 1)
+            assert made.goal_id is not None
+            db.discard_goal(made.goal_id)
+        assert db.set_goal("get a stack", PLAYER, "coal", 64).goal_id is not None
 
 
 def test_goals_past_the_cap_are_refused_and_nothing_is_stored(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         for number in range(MAX_ACTIVE_GOALS):
-            assert db.set_goal(f"goal {number}", None).startswith(GOAL_SET)
+            assert db.set_goal(f"goal {number}", PLAYER, "bread", 1).result.startswith(GOAL_SET)
 
-        assert db.set_goal("one too many", None) == TOO_MANY_GOALS
+        assert db.set_goal("one too many", PLAYER, "bread", 1).result == TOO_MANY_GOALS
         assert len(db.active_goals()) == MAX_ACTIVE_GOALS
 
 
-def test_ending_a_goal_frees_a_slot_for_a_new_one(tmp_path: Path):
+def test_a_paid_off_request_leaves_the_active_list_and_a_new_one_fits(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         for number in range(MAX_ACTIVE_GOALS):
-            db.set_goal(f"goal {number}", None)
-        db.update_goal(1, "completed")
+            db.set_goal(f"goal {number}", PLAYER, "bread", 1)
+        assert db.pay_debt(1, 1, "completed") == 1
 
-        assert db.set_goal("a new one", None).startswith(GOAL_SET)
+        assert db.set_goal("a new one", PLAYER, "wheat", 2).result.startswith(GOAL_SET)
 
 
-def test_an_empty_or_overlong_goal_is_refused(tmp_path: Path):
+def test_an_empty_or_overlong_request_is_refused(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        assert db.set_goal("   ", None) == EMPTY
-        assert db.set_goal("g" * (MAX_TEXT_LENGTH + 1), None) == TOO_LONG
+        assert db.set_goal("   ", PLAYER, "bread", 1).result == EMPTY
+        assert db.set_goal("g" * (MAX_TEXT_LENGTH + 1), PLAYER, "bread", 1).result == TOO_LONG
 
         assert db.active_goals() == []
 
 
-def test_updating_a_goal_ends_it_and_a_bad_id_or_status_is_refused(tmp_path: Path):
+def test_a_request_keeps_its_due_day_once_the_game_tracks_it(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        db.set_goal("get the bakery rebuilt", None)
+        db.set_goal("get bread", PLAYER, "bread", 10)
+        db.set_due_day(1, 5)
 
-        assert db.update_goal(1, "completed") == GOAL_UPDATED
+        assert db.active_goals()[0].due_day == 5
+
+
+def test_payments_add_up_and_the_total_paid_is_returned(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        db.set_goal("get bread", PLAYER, "bread", 10)
+
+        assert db.pay_debt(1, 4, "active") == 4
+        assert db.active_goals() == [Goal(1, "get bread", PLAYER, item="bread", amount=10, paid=4)]
+        assert db.pay_debt(1, 6, "completed") == 10
         assert db.active_goals() == []
-        assert db.update_goal(99, "failed") == NO_SUCH_GOAL
-        assert db.update_goal(1, "active") == BAD_STATUS
 
 
 def test_goals_survive_closing_and_reopening(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        db.set_goal("get the bakery rebuilt", PLAYER)
-
+        db.set_goal("get bread", PLAYER, "bread", 10)
     with contextlib.closing(open_world(tmp_path, "New World-1")) as reopened:
-        assert reopened.active_goals() == [Goal(1, "get the bakery rebuilt", PLAYER)]
+        assert reopened.active_goals() == [Goal(1, "get bread", PLAYER, item="bread", amount=10)]
+
+
+def test_migration_seven_gives_goals_an_item_an_amount_a_paid_count_and_a_due_day(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        columns = {row[1] for row in db._connection.execute("PRAGMA table_info(goals)")}
+
+    assert {"item", "amount", "paid", "due_day"} <= columns
+    assert "emeralds" not in columns

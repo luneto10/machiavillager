@@ -72,6 +72,11 @@ public final class LineRules {
 
     /** The valid lines, in their original order, at most {@link #MAX_LINES}. Invalid and null entries are skipped. */
     public static List<String> validLines(LineKind kind, List<String> lines) {
+        return validLines(kind, LineSituation.NONE, lines);
+    }
+
+    /** The lines of a batch for one key, kept in order, with the situation the key was filed under. */
+    public static List<String> validLines(LineKind kind, LineSituation situation, List<String> lines) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(lines, "lines");
 
@@ -81,11 +86,26 @@ public final class LineRules {
             if (valid.size() == MAX_LINES) {
                 break;
             }
-            if (isValidLine(kind, line)) {
+            if (isValidLineFor(kind, situation, line)) {
                 valid.add(line);
             }
         }
         return List.copyOf(valid);
+    }
+
+    /**
+     * A line for a key: a debtor mutter must name the player it reminds, and carries no other brace; every other key
+     * follows {@link #isValidLine}.
+     */
+    public static boolean isValidLineFor(LineKind kind, LineSituation situation, String line) {
+        if (kind != LineKind.MUTTER || situation != LineSituation.DEBTOR_NEAR) {
+            return isValidLine(kind, line);
+        }
+        if (line == null || line.isBlank() || line.length() > MAX_LENGTH || !line.contains(PLAYER)) {
+            return false;
+        }
+        String rest = line.replace(PLAYER, "");
+        return !rest.contains("{") && !rest.contains("}");
     }
 
     /** Replaces {player}, {x} and {z} in the line. Other text is left as it is. */

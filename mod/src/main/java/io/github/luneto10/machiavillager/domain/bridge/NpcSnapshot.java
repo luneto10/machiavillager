@@ -5,6 +5,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * His state when a player spoke, so the backend can answer in character. Limits are enforced by the schema.
@@ -20,6 +21,7 @@ import java.util.Objects;
  * @param z his block z coordinate
  * @param ifAskedToCome what he does if the speaker asks him to come
  * @param insultsOptOut whether the speaker asked him not to insult them
+ * @param day the Minecraft day he is in, from the overworld day time; empty when the mod did not say
  */
 public record NpcSnapshot(
         Phase phase,
@@ -32,7 +34,8 @@ public record NpcSnapshot(
         int y,
         int z,
         ComeAnswer ifAskedToCome,
-        boolean insultsOptOut) {
+        boolean insultsOptOut,
+        OptionalInt day) {
 
     /** Null checks only. The list is copied, so the record cannot change after it is built. */
     public NpcSnapshot {
@@ -41,6 +44,7 @@ public record NpcSnapshot(
         Objects.requireNonNull(nearbyPlayers, "nearby_players");
         Objects.requireNonNull(dimension, "dimension");
         Objects.requireNonNull(ifAskedToCome, "if_asked_to_come");
+        Objects.requireNonNull(day, "day");
         nearbyPlayers = List.copyOf(nearbyPlayers);
     }
 }

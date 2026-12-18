@@ -42,6 +42,12 @@ SITUATION_RULES: Final[dict[NpcSituation, str]] = {
         "about that person without naming them and without addressing them: no 'you', no "
         "{player}. Contempt, schemes, jokes about them."
     ),
+    "debtor_near": (
+        "A player who owes him something is standing close. Every line reminds {player} of the "
+        "debt, in the tone his feeling for them sets: a jab when he likes them, a sneer when he "
+        "distrusts or despises them. Address {player} by name in every line, and never name an "
+        "amount."
+    ),
 }
 
 # A plain mutter stays off the weather and the people near him: those lines have their own pools.
@@ -177,9 +183,12 @@ MEETING_CLARITY: Final = (
 )
 
 
-def _brace_rule(spec: KindSpec) -> str:
+def _brace_rule(spec: KindSpec, situation: NpcSituation | None) -> str:
     """Which braces a kind may write: a mutter is told none, so no placeholder name reaches it."""
 
+    # A debtor line names the player it reminds, so a mutter about a debtor may write {player}.
+    if situation == "debtor_near":
+        return "The only brace allowed is {player}; write no other braces."
     # Worded from the same spec the validator checks the lines against.
     if spec.braceless:
         return "Write no braces at all."
@@ -225,7 +234,7 @@ def _spontaneous_band_rule(band: NpcBand) -> str:
     return f"How he feels about this player: {affinity_words(band_sample_value(band))}."
 
 
-def _common_rules(kind: LineKind, mood: NpcMood) -> str:
+def _common_rules(kind: LineKind, mood: NpcMood, situation: NpcSituation | None = None) -> str:
     """The rules every batch shares: spoken style, the mood tone, the kind and the braces."""
 
     # Written as plain text: the model needs exact placeholders, so no format string is used.
@@ -242,7 +251,7 @@ def _common_rules(kind: LineKind, mood: NpcMood) -> str:
         f"{MOOD_RULES[mood]}\n"
         "The mood sets only the tone. The kind rule below always wins.\n"
         f"{KIND_RULES[kind]}\n"
-        f"{_brace_rule(KIND_SPECS[kind])}\n"
+        f"{_brace_rule(KIND_SPECS[kind], situation)}\n"
     )
 
 
@@ -285,7 +294,7 @@ def build_batch_prompt(
     rules = (
         f"Write {count} different lines he says out loud, on his own, in the language with tag "
         f"{language}.\n"
-        f"{_common_rules(kind, mood)}"
+        f"{_common_rules(kind, mood, situation)}"
         f"{feeling}"
         f"{secrecy}"
         f"{_situation_rule(kind, situation)}"

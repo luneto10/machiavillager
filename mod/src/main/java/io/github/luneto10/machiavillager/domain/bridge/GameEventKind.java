@@ -12,7 +12,11 @@ public enum GameEventKind {
     /** A player killed him. */
     KILLED_HIM("killed_him"),
     /** A player gave him a pumpkin pie and he accepted it. */
-    GAVE_GIFT("gave_gift");
+    GAVE_GIFT("gave_gift"),
+    /** A player paid part or all of a debt with emeralds. */
+    PAID_DEBT("paid_debt"),
+    /** A debt ran out unpaid. */
+    DEBT_OVERDUE("debt_overdue");
 
     private final String wire;
 

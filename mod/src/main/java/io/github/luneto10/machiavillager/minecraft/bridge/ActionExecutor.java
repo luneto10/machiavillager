@@ -13,6 +13,9 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSound;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
+import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
+import io.github.luneto10.machiavillager.domain.debt.Debt;
+import io.github.luneto10.machiavillager.domain.debt.DebtRules;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.domain.bridge.Reason;
@@ -34,6 +37,7 @@ import io.github.luneto10.machiavillager.minecraft.perception.Scene;
 import io.github.luneto10.machiavillager.minecraft.perception.WorldPerception;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -148,6 +152,42 @@ public final class ActionExecutor {
         status.succeededAtOnce(id);
         // Logged by id and count only, never the note text.
         Machiavillager.LOGGER.info("deliver_black_book id={} n={}", id, action.entries().size());
+    }
+
+    /**
+     * The backend starts a debt the named player owes him. The player is found online, then in the server's name cache;
+     * a name neither knows is refused, so no debt is kept for nobody. Server thread only.
+     */
+    public void trackDebt(TrackDebtAction action) {
+        String id = action.requestId();
+        Optional<UUID> debtor = findPlayer(action.playerName());
+        if (debtor.isEmpty()) {
+            status.rejected(id, Reason.UNKNOWN_PLAYER);
+            return;
+        }
+
+        StoryData data = StoryData.get(server);
+        List<Debt> updated = new ArrayList<>(data.debts());
+        updated.add(DebtRules.open(
+                action.goalId(),
+                debtor.get(),
+                action.playerName(),
+                action.item(),
+                action.amount(),
+                action.days(),
+                server.getTickCount()));
+        data.setDebts(updated);
+        status.succeededAtOnce(id);
+        // Logged by id, goal and amount only: the name stays out of the log.
+        Machiavillager.LOGGER.info("track_debt id={} goal={} item={} amount={}", id, action.goalId(), action.item(), action.amount());
+    }
+
+    private Optional<UUID> findPlayer(String name) {
+        ServerPlayer online = server.getPlayerList().getPlayerByName(name);
+        if (online != null) {
+            return Optional.of(online.getUUID());
+        }
+        return server.services().nameToIdCache().get(name).map(known -> known.id());
     }
 
     /**

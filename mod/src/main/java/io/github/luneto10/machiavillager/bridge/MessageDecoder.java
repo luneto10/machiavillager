@@ -31,6 +31,9 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
+import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
+import io.github.luneto10.machiavillager.domain.debt.DebtItem;
+import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
@@ -51,6 +54,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.OptionalInt;
 import java.util.UUID;
 
@@ -105,6 +109,7 @@ final class MessageDecoder {
             case "suggest_relationship" -> suggestRelationship(object);
             case "deliver_lines" -> deliverLines(object);
             case "deliver_black_book" -> deliverBlackBook(object);
+            case "track_debt" -> trackDebt(object);
             case "deliver_meeting" -> deliverMeeting(object);
             // The one line he says after the player's answer, which replaces the closing line.
             case "deliver_meeting_reply" -> deliverMeetingReply(object);
@@ -183,6 +188,19 @@ final class MessageDecoder {
         List<BookEntry> entries = new ArrayList<>();
         args(object).getAsJsonArray("entries").forEach(entry -> entries.add(bookEntry(entry.getAsJsonObject())));
         return new DeliverBlackBookAction(requestId(object), entries, timeoutMs(object));
+    }
+
+    // The schema holds the id, the item list and the ranges, so the numbers are read as they are sent.
+    private static TrackDebtAction trackDebt(JsonObject object) {
+        JsonObject args = args(object);
+        return new TrackDebtAction(
+                requestId(object),
+                args.get("goal_id").getAsInt(),
+                string(args, PLAYER_NAME),
+                wire(DebtItem.class, string(args, "item")),
+                args.get("amount").getAsInt(),
+                args.get("days").getAsInt(),
+                timeoutMs(object));
     }
 
     private static BookEntry bookEntry(JsonObject entry) {
@@ -307,7 +325,18 @@ final class MessageDecoder {
                 topics(data.get("topics")),
                 optionalVillage(data),
                 optionalScheme(data),
-                optionalString(data, "gossip_about").orElse(null));
+                optionalString(data, "gossip_about").orElse(null),
+                optionalDebt(data));
+    }
+
+    // The debt the talk charges: absent unless the topics name it, and then both numbers are on the wire.
+    private static DebtOwed optionalDebt(JsonObject data) {
+        if (!data.has("debt")) {
+            return null;
+        }
+        JsonObject debt = data.getAsJsonObject("debt");
+        return new DebtOwed(
+                wire(DebtItem.class, string(debt, "item")), debt.get("owed").getAsInt(), debt.get("paid").getAsInt());
     }
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.
@@ -407,7 +436,8 @@ final class MessageDecoder {
                 npc.get("y").getAsInt(),
                 npc.get("z").getAsInt(),
                 wire(ComeAnswer.class, string(npc, "if_asked_to_come")),
-                npc.has("insults_opt_out") && npc.get("insults_opt_out").getAsBoolean()));
+                npc.has("insults_opt_out") && npc.get("insults_opt_out").getAsBoolean(),
+                npc.has("day") ? OptionalInt.of(npc.get("day").getAsInt()) : OptionalInt.empty()));
     }
 
     private static BridgeError error(JsonObject object) {

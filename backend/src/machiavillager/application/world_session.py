@@ -2,7 +2,7 @@
 
 from typing import Final
 
-from machiavillager.application.ports import Goal, Memory, WorldStore
+from machiavillager.application.ports import Goal, GoalSet, Memory, WorldStore
 from machiavillager.application.prompt_builder import ConversationLine
 
 # Read by the model when no world is open, so it knows a note could not be kept.
@@ -55,8 +55,20 @@ class WorldSession:
     def forget(self, player: str, key: str) -> str:
         return NO_WORLD if self._store is None else self._store.forget(player, key)
 
-    def set_goal(self, text: str, player: str | None) -> str:
-        return NO_WORLD if self._store is None else self._store.set_goal(text, player)
+    def set_goal(
+        self, text: str, player: str | None, item: str | None, amount: int | None
+    ) -> GoalSet:
+        if self._store is None:
+            return GoalSet(NO_WORLD, None)
+        return self._store.set_goal(text, player, item, amount)
 
-    def update_goal(self, goal_id: int, status: str) -> str:
-        return NO_WORLD if self._store is None else self._store.update_goal(goal_id, status)
+    def discard_goal(self, goal_id: int) -> None:
+        if self._store is not None:
+            self._store.discard_goal(goal_id)
+
+    def set_due_day(self, goal_id: int, day: int) -> None:
+        if self._store is not None:
+            self._store.set_due_day(goal_id, day)
+
+    def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
+        return 0 if self._store is None else self._store.pay_debt(goal_id, amount, status)

@@ -14,6 +14,7 @@ from machiavillager.application.prompt_parts import (
     briefing_facts,
     briefing_secrecy,
 )
+from machiavillager.domain.debt_rules import ITEM_WORDS
 from machiavillager.domain.plan import SCHEME_ROLES, shown_scheme
 from machiavillager.domain.protocol import MeetingNeededData
 from machiavillager.domain.protocol.common import MeetingTopic, Scheme
@@ -33,6 +34,10 @@ TOPIC_MEANINGS: Final[dict[MeetingTopic, str]] = {
     "gossip": (
         "he talks badly about the player named in the facts, in one or two plain sentences, using "
         "only what the facts and notes show, never a deed they do not show."
+    ),
+    "debt": (
+        "he charges the player for what they still owe him: the remaining amount in the "
+        "facts, in one plain sentence, as a creditor would. Never name a bigger sum."
     ),
     "bond": "how he feels about this player, as the feeling words above say.",
     "independence": "he says he does things on his own lately and needs nobody.",
@@ -148,6 +153,13 @@ def _facts_block(
         )
     if briefing.gossip_about is not None:
         lines.extend(_gossip_facts(briefing.gossip_about, gossip_notes))
+    if briefing.debt is not None:
+        remaining = briefing.debt.owed - briefing.debt.paid
+        lines.append(
+            f"Debt: {remaining} still owed to him, in {ITEM_WORDS[briefing.debt.item]} "
+            f"({briefing.debt.owed} in all, "
+            f"{briefing.debt.paid} paid so far). Write the remaining amount exactly as given."
+        )
 
     lines.append("Topics, in order:")
     lines.extend(
