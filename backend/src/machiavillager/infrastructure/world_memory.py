@@ -7,9 +7,15 @@ import weakref
 from pathlib import Path
 from typing import Final, get_args
 
-from machiavillager.application.ports import Goal, GoalSet, Memory
+from machiavillager.application.ports import Epithet, Goal, GoalSet, Memory, Moment
 from machiavillager.application.prompt_builder import ConversationLine
 from machiavillager.domain.protocol.common import MAX_DEBT_AMOUNT, MIN_DEBT_AMOUNT, DebtItem
+from machiavillager.domain.story import (
+    MAX_MOMENT_LENGTH,
+    MAX_MOMENTS,
+    chronicle_with,
+    epithet_fits,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +37,15 @@ EMPTY: Final = "refused: empty"
 NO_SUCH_NOTE: Final = "refused: no such note"
 GOAL_SET: Final = "goal set"
 
+EPITHET_SET: Final = "epithet set"
+EPITHET_WORDS: Final = "refused: an epithet is 2 to 5 words"
+MOMENT_KEPT: Final = "moment kept"
+MOMENT_TOO_LONG: Final = f"refused: a moment is at most {MAX_MOMENT_LENGTH} characters"
+MOMENTS_FULL: Final = (
+    f"refused: you keep {MAX_MOMENTS} moments already; forget the weakest first with forget_moment"
+)
+NO_SUCH_MOMENT: Final = "refused: no such moment"
+
 TOO_MANY_GOALS: Final = "refused: too many active goals"
 DEBT_NEEDS_PLAYER: Final = "refused: a request needs the player's name"
 DEBT_NEEDS_ITEM: Final = "refused: a request needs an item"
@@ -39,7 +54,16 @@ DEBT_NEEDS_AMOUNT: Final = "refused: a request needs an amount"
 BAD_AMOUNT: Final = f"refused: amount must be {MIN_DEBT_AMOUNT} to {MAX_DEBT_AMOUNT}"
 
 # Every table that holds what he remembers. A wipe empties them; the schema and its version stay.
-WIPED_TABLES: Final[tuple[str, ...]] = ("messages", "memories", "summaries", "goals", "book")
+WIPED_TABLES: Final[tuple[str, ...]] = (
+    "messages",
+    "memories",
+    "summaries",
+    "goals",
+    "book",
+    "epithets",
+    "moments",
+    "chronicle",
+)
 
 # One entry per schema version: entry n takes the database from user_version n-1 to n. A later
 # slice adds its change as the next entry, so an old file is upgraded when it is opened.
@@ -97,6 +121,32 @@ MIGRATIONS: Final[tuple[str, ...]] = (
     " ALTER TABLE goals ADD COLUMN amount INTEGER;"
     " ALTER TABLE goals ADD COLUMN paid INTEGER NOT NULL DEFAULT 0;"
     " ALTER TABLE goals ADD COLUMN due_day INTEGER;",
+    # What he calls a player: one name per player, and the name it replaced is kept as previous.
+    """
+    CREATE TABLE epithets (
+        player TEXT PRIMARY KEY,
+        text TEXT NOT NULL,
+        previous TEXT,
+        set_day INTEGER
+    );
+    """,
+    # Defining moments he never forgets about a player; the id is what forget_moment names.
+    """
+    CREATE TABLE moments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        player TEXT NOT NULL,
+        day INTEGER,
+        text TEXT NOT NULL,
+        created_at REAL NOT NULL DEFAULT (unixepoch())
+    );
+    """,
+    # One entry per game day, written from game events without a model.
+    """
+    CREATE TABLE chronicle (
+        day INTEGER PRIMARY KEY,
+        text TEXT NOT NULL
+    );
+    """,
 )
 
 
@@ -184,6 +234,20 @@ class WorldDatabase:
             (row_id, ConversationLine(speaker, text, from_npc=bool(from_npc), system=bool(system)))
             for row_id, speaker, text, from_npc, system in rows
         ]
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
+    def moments(self, player: str) -> list[Moment]:
+        rows = self._connection.execute(
+            "SELECT id, day, text FROM moments WHERE player = ? ORDER BY id", (player,)
+        ).fetchall()
+        return [Moment(moment_id, day, text) for moment_id, day, text in rows]
+
+    def chronicle_recent(self, limit: int) -> list[tuple[int, str]]:
+        rows = self._connection.execute(
+            "SELECT day, text FROM chronicle ORDER BY day DESC LIMIT ?", (limit,)
+        ).fetchall()
+        # Read newest first so LIMIT keeps the newest days; reversed gives the oldest-first order.
+        return [(day, text) for day, text in reversed(rows)]
 
     # Above list(): once that method exists, the name list in an annotation means the method.
     def active_goals(self) -> list[Goal]:
@@ -286,6 +350,71 @@ class WorldDatabase:
         # The total paid so far: a request paid in full names the whole of what was asked.
         row = self._connection.execute("SELECT paid FROM goals WHERE id = ?", (goal_id,)).fetchone()
         return 0 if row is None else row[0]
+
+    def has_lines(self, key: str) -> bool:
+        row = self._connection.execute(
+            "SELECT 1 FROM messages WHERE conversation = ? LIMIT 1", (key,)
+        ).fetchone()
+        return row is not None
+
+    def epithet(self, player: str) -> Epithet | None:
+        row = self._connection.execute(
+            "SELECT text, previous FROM epithets WHERE player = ?", (player,)
+        ).fetchone()
+        return None if row is None else Epithet(row[0], row[1])
+
+    def set_epithet(self, player: str, text: str, day: int | None) -> str:
+        text = text.strip()
+        if not epithet_fits(text):
+            return EPITHET_WORDS
+        # The upsert reads the row's old text before it is replaced, so that text becomes previous.
+        self._connection.execute(
+            "INSERT INTO epithets (player, text, previous, set_day) VALUES (?, ?, NULL, ?)"
+            " ON CONFLICT (player) DO UPDATE SET"
+            " previous = epithets.text, text = excluded.text, set_day = excluded.set_day",
+            (player, text, day),
+        )
+        self._connection.commit()
+        return EPITHET_SET
+
+    def mark_moment(self, player: str, text: str, day: int | None) -> str:
+        text = text.strip()
+        if not text:
+            return EMPTY
+        if len(text) > MAX_MOMENT_LENGTH:
+            return MOMENT_TOO_LONG
+        count = self._connection.execute(
+            "SELECT COUNT(*) FROM moments WHERE player = ?", (player,)
+        ).fetchone()[0]
+        if count >= MAX_MOMENTS:
+            return MOMENTS_FULL
+        cursor = self._connection.execute(
+            "INSERT INTO moments (player, day, text) VALUES (?, ?, ?)", (player, day, text)
+        )
+        self._connection.commit()
+        return f"{MOMENT_KEPT}: id {cursor.lastrowid}"
+
+    def forget_moment(self, player: str, moment_id: int) -> str:
+        cursor = self._connection.execute(
+            "DELETE FROM moments WHERE player = ? AND id = ?", (player, moment_id)
+        )
+        self._connection.commit()
+        return FORGOTTEN if cursor.rowcount else NO_SUCH_MOMENT
+
+    def append_chronicle(self, day: int, line: str) -> None:
+        row = self._connection.execute(
+            "SELECT text FROM chronicle WHERE day = ?", (day,)
+        ).fetchone()
+        joined = chronicle_with(None if row is None else row[0], line)
+        # A line that would pass the day's length is left out; the day keeps what it already has.
+        if joined is None:
+            return
+        self._connection.execute(
+            "INSERT INTO chronicle (day, text) VALUES (?, ?)"
+            " ON CONFLICT (day) DO UPDATE SET text = excluded.text",
+            (day, joined),
+        )
+        self._connection.commit()
 
     def wipe(self) -> None:
         """Erase what he remembers of this world. One transaction, so a wipe is never half done."""

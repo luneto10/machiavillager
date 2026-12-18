@@ -70,6 +70,7 @@ from machiavillager.domain.protocol import (
 )
 from machiavillager.domain.protocol.common import DebtItem, without_none
 from machiavillager.domain.rudeness import kindness_floor, rudeness_floor
+from machiavillager.domain.story import CHRONICLE_DAYS
 
 logger = logging.getLogger(__name__)
 
@@ -327,6 +328,10 @@ class HandlePlayerChat:
             self._park(event)
             return
 
+        # Read before the line is stored: a player is new only while no line of theirs is kept.
+        new_player = self._memories is not None and not self._memories.has_lines(
+            conversation_key(event)
+        )
         # Stored now because no reply is running, so the thread stays in arrival order.
         self._store_line(event)
         self._in_flight.add(player)
@@ -334,7 +339,7 @@ class HandlePlayerChat:
             # Lines held during a reply join the thread in order, then one reply answers the newest.
             current: PlayerChatEvent | None = event
             while current is not None:
-                await self._reply(current)
+                await self._reply(current, is_new=new_player and current is event)
                 current = self._take_pending(player)
         finally:
             # If a reply failed, held lines still join the thread, so none is lost or left stale.
@@ -372,7 +377,7 @@ class HandlePlayerChat:
             logger.info("reply superseded event_id=%s", event.event_id)
         return parked[-1]
 
-    async def _reply(self, event: PlayerChatEvent) -> None:
+    async def _reply(self, event: PlayerChatEvent, *, is_new: bool = False) -> None:
         key = conversation_key(event)
 
         # The grudge decides before any model call: a sulking player gets no reply at all.
@@ -399,6 +404,7 @@ class HandlePlayerChat:
         look = self._look_for(event, detection, places)
         actions = self._actions_for(event)
         memory, notes, goals = self._memory_for(event)
+        epithet, moments, chronicle = self._story_for(event)
         past_summary = self._past_summary(key)
         topic = self._topic_for(event, actions)
 
@@ -425,6 +431,10 @@ class HandlePlayerChat:
             on_his_mind=topic,
             insult_hint=INSULT_HINTS.get(reaction),
             past_summary=past_summary,
+            epithet=epithet,
+            moments=moments,
+            chronicle=chronicle,
+            is_new=is_new,
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
@@ -518,8 +528,31 @@ class HandlePlayerChat:
             player,
             has_memories=bool(notes),
             track_debt=self._debt_tracker(today),
+            speaker=event.data.player_name,
+            day=today,
         )
         return tools, notes, goals
+
+    def _story_for(
+        self, event: PlayerChatEvent
+    ) -> tuple[
+        tuple[str, str | None] | None, list[tuple[int, int | None, str]], list[tuple[int, str]]
+    ]:
+        """The name he gives the player, the moments he keeps of them, and the story so far.
+
+        Nothing when the memory feature is off.
+        """
+
+        if self._memories is None:
+            return None, [], []
+        name = event.data.player_name
+        epithet = self._memories.epithet(name)
+        moments = [(moment.id, moment.day, moment.text) for moment in self._memories.moments(name)]
+        return (
+            None if epithet is None else (epithet.text, epithet.previous),
+            moments,
+            self._memories.chronicle_recent(CHRONICLE_DAYS),
+        )
 
     def _past_summary(self, key: str) -> str | None:
         """His rolling summary of the older talk in this thread; None when off or not written."""

@@ -77,7 +77,7 @@ def test_a_version_six_file_is_upgraded_and_keeps_its_goals(tmp_path: Path):
     with contextlib.closing(WorldDatabase(path)) as upgraded:
         assert upgraded.active_goals() == [Goal(1, "get the bakery rebuilt", None)]
         version = upgraded._connection.execute("PRAGMA user_version").fetchone()[0]
-        assert version == 7
+        assert version == len(MIGRATIONS)
 
 
 def test_a_request_needs_the_players_name(tmp_path: Path):
@@ -219,6 +219,9 @@ class FakeMemories:
     def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
         self.payments.append((goal_id, amount, status))
         return self._total
+
+    def last_day(self) -> int | None:
+        return None
 
 
 def _handle(event: GameEventEvent, memories: FakeMemories | None = None) -> ConversationStore:

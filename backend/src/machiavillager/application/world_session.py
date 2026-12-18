@@ -2,7 +2,7 @@
 
 from typing import Final
 
-from machiavillager.application.ports import Goal, GoalSet, Memory, WorldStore
+from machiavillager.application.ports import Epithet, Goal, GoalSet, Memory, Moment, WorldStore
 from machiavillager.application.prompt_builder import ConversationLine
 
 # Read by the model when no world is open, so it knows a note could not be kept.
@@ -50,6 +50,13 @@ class WorldSession:
             self._store.wipe()
 
     # Above list(): once that method exists, the name list in an annotation means the method.
+    def moments(self, player: str) -> list[Moment]:
+        return [] if self._store is None else self._store.moments(player)
+
+    def chronicle_recent(self, limit: int) -> list[tuple[int, str]]:
+        return [] if self._store is None else self._store.chronicle_recent(limit)
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
     def active_goals(self) -> list[Goal]:
         return [] if self._store is None else self._store.active_goals()
 
@@ -85,3 +92,22 @@ class WorldSession:
 
     def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
         return 0 if self._store is None else self._store.pay_debt(goal_id, amount, status)
+
+    def epithet(self, player: str) -> Epithet | None:
+        return None if self._store is None else self._store.epithet(player)
+
+    def set_epithet(self, player: str, text: str, day: int | None) -> str:
+        return NO_WORLD if self._store is None else self._store.set_epithet(player, text, day)
+
+    def mark_moment(self, player: str, text: str, day: int | None) -> str:
+        return NO_WORLD if self._store is None else self._store.mark_moment(player, text, day)
+
+    def forget_moment(self, player: str, moment_id: int) -> str:
+        return NO_WORLD if self._store is None else self._store.forget_moment(player, moment_id)
+
+    def has_lines(self, key: str) -> bool:
+        return False if self._store is None else self._store.has_lines(key)
+
+    def append_chronicle(self, day: int, line: str) -> None:
+        if self._store is not None:
+            self._store.append_chronicle(day, line)

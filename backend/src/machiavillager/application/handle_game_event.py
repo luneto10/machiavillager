@@ -20,6 +20,13 @@ EVENT_TEXT: Final = {
 PAID_TEXT: Final = "{name} gave you {amount} {words}; {remaining} still owed."
 PAID_OFF_TEXT: Final = "{name} delivered all {amount} {words}."
 OVERDUE_TEXT: Final = "{name} let the deadline pass: {remaining} {words} never delivered."
+# The chronicle keeps only history: a settled or lapsed debt, and a death. Hits and gifts are not.
+CHRONICLE_TEXT: Final = {
+    "player_died": "{name} died.",
+    "killed_him": "{name} killed you.",
+}
+CHRONICLE_PAID_OFF: Final = "{name} paid off {amount} {words}."
+CHRONICLE_OVERDUE: Final = "{name} never delivered {remaining} {words}."
 
 
 def _event_text(data: GameEventData, paid_total: int) -> str:
@@ -37,6 +44,23 @@ def _event_text(data: GameEventData, paid_total: int) -> str:
     if data.kind == "debt_overdue":
         return OVERDUE_TEXT.format(name=name, remaining=data.remaining, words=ITEM_WORDS[data.item])
     return EVENT_TEXT[data.kind].format(name=name)
+
+
+def _chronicle_line(data: GameEventData, paid_total: int) -> str | None:
+    """The chronicle line for this event, or None when the event is not history."""
+
+    name = data.player_name
+    if data.kind == "paid_debt":
+        # Only the settling payment is history; a partial one is still in the request.
+        if data.remaining != 0:
+            return None
+        return CHRONICLE_PAID_OFF.format(name=name, amount=paid_total, words=ITEM_WORDS[data.item])
+    if data.kind == "debt_overdue":
+        return CHRONICLE_OVERDUE.format(
+            name=name, remaining=data.remaining, words=ITEM_WORDS[data.item]
+        )
+    text = CHRONICLE_TEXT.get(data.kind)
+    return None if text is None else text.format(name=name)
 
 
 class HandleGameEvent:
@@ -65,9 +89,24 @@ class HandleGameEvent:
             speaker=name, text=_event_text(data, paid_total), from_npc=False, system=True
         )
         self._store.add(f"player:{data.player_uuid}", line, self._clock())
+        self._keep_history(data, paid_total)
 
         if self._on_activity is not None:
             self._on_activity(str(data.player_uuid), name, None)
+
+    def _keep_history(self, data: GameEventData, paid_total: int) -> None:
+        """Add the event to the game day's chronicle, when it is history and a day is known."""
+
+        if self._memories is None:
+            return
+        line = _chronicle_line(data, paid_total)
+        if line is None:
+            return
+        # Game events carry no day, so the chronicle dates them by the last day the mod reported.
+        day = self._memories.last_day()
+        if day is None:
+            return
+        self._memories.append_chronicle(day, line)
 
     def _settle_debt(self, data: GameEventData) -> int:
         """Keep a payment or a missed deadline in the request; return the total paid so far."""
