@@ -4,6 +4,7 @@ import io.github.luneto10.machiavillager.domain.army.Rank;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
@@ -78,6 +80,20 @@ public class SoldierEntity extends PathfinderMob {
                 .toList()
                 .forEach(this::removeTag);
         addTag(RANK_TAG_PREFIX + rank.id());
+        equip(rank);
+    }
+
+    // Dresses the soldier for its rank. Nothing drops on death, so soldiers are no source of free gear.
+    private void equip(Rank rank) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot.isArmor() || slot == EquipmentSlot.MAINHAND) {
+                setItemSlot(slot, ItemStack.EMPTY);
+            }
+        }
+        Loadout.of(rank).forEach((slot, item) -> {
+            setItemSlot(slot, new ItemStack(item));
+            setDropChance(slot, 0.0f);
+        });
     }
 
     @Override
