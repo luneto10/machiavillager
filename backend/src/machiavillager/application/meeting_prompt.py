@@ -15,6 +15,7 @@ from machiavillager.application.prompt_parts import (
     briefing_secrecy,
 )
 from machiavillager.domain.debt_rules import ITEM_WORDS
+from machiavillager.domain.ledger import ledger_facts
 from machiavillager.domain.npc_state import band_for_affinity
 from machiavillager.domain.plan import SCHEME_ROLES, shown_scheme
 from machiavillager.domain.protocol import MeetingNeededData
@@ -186,6 +187,7 @@ def _facts_block(
         )
     if briefing.last_request is not None:
         lines.append(_last_request_fact(briefing.last_request))
+    lines.extend(ledger_facts(briefing.player_name, briefing.ledger))
 
     lines.append("Topics, in order:")
     lines.extend(

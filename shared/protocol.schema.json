@@ -336,7 +336,8 @@
                 "despised_near",
                 "debtor_near",
                 "failed_request_near",
-                "delivered_request_near"
+                "delivered_request_near",
+                "returned_near"
               ],
               "type": "string"
             },
@@ -725,17 +726,34 @@
           "type": "string"
         },
         "kind": {
-          "description": "What happened. \"hit\": the player hit him. \"player_died\": the player died. \"killed_him\": the player killed him. \"gave_gift\": the player gave him a pumpkin pie he accepted. \"paid_debt\": the player paid part or all of a debt. \"debt_overdue\": the debt ran out unpaid. The backend writes the sentence from this; the mod sends no text. Example: \"hit\".",
+          "description": "What happened. \"hit\": the player hit him. \"player_died\": the player died. \"killed_him\": the player killed him. \"gave_gift\": the player gave him a pumpkin pie he accepted. \"paid_debt\": the player paid part or all of a debt. \"debt_overdue\": the debt ran out unpaid. \"villager_killed\": the player killed a villager he saw. \"iron_golem_killed\": the player killed an iron golem he saw. \"blocks_broken\": the player broke blocks close to him, counted in one window. The backend writes the sentence from this; the mod sends no text. Example: \"hit\".",
           "enum": [
             "hit",
             "player_died",
             "killed_him",
             "gave_gift",
             "paid_debt",
-            "debt_overdue"
+            "debt_overdue",
+            "villager_killed",
+            "iron_golem_killed",
+            "blocks_broken"
           ],
           "title": "Kind",
           "type": "string"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How many he saw. Required for \"villager_killed\" and \"iron_golem_killed\" (1 each) and for \"blocks_broken\" (the blocks in one window), omitted otherwise. Explicit null is rejected. Example: 24.",
+          "title": "Count"
         },
         "item": {
           "anyOf": [
@@ -1041,7 +1059,8 @@
                 "despised_near",
                 "debtor_near",
                 "failed_request_near",
-                "delivered_request_near"
+                "delivered_request_near",
+                "returned_near"
               ],
               "type": "string"
             },
@@ -1343,6 +1362,10 @@
         "last_request": {
           "$ref": "#/$defs/MeetingLastRequest",
           "description": "The outcome of the player's last request, set when it ended since the last meeting. Omitted when there is none. Explicit null is rejected. Example: {\"item\": \"bread\", \"outcome\": \"failed\"}."
+        },
+        "ledger": {
+          "$ref": "#/$defs/PlayerLedger",
+          "description": "What he has counted about this player. Set by the mod when it has a ledger of them. Optional: without it the talk says nothing of the record. Explicit null is rejected. Example: {\"killed_him\": 3, \"gifts\": 2, \"requests_delivered\": 0, \"requests_failed\": 1, \"player_deaths\": 0, \"days_since_first_met\": 12, \"days_since_last_seen\": 1}."
         }
       },
       "required": [
@@ -1901,6 +1924,10 @@
           "title": "Stance Minutes Ago",
           "type": "integer"
         },
+        "ledger": {
+          "$ref": "#/$defs/PlayerLedger",
+          "description": "What he has counted about this player. Set by the mod when it has a ledger of them. Optional: without it the backend says nothing of the record. Explicit null is rejected. Example: {\"killed_him\": 3, \"gifts\": 2, \"requests_delivered\": 0, \"requests_failed\": 1, \"player_deaths\": 0, \"days_since_first_met\": 12, \"days_since_last_seen\": 1}."
+        },
         "scheme": {
           "description": "How the Emerald Empire is built here. Set by the mod when it knows. Optional: without it the plan is not mentioned. \"legion\", \"emerald_bank\" or \"the_order\". Explicit null is rejected. Example: \"legion\".",
           "enum": [
@@ -1975,6 +2002,65 @@
         "data"
       ],
       "title": "PlayerChatEvent",
+      "type": "object"
+    },
+    "PlayerLedger": {
+      "additionalProperties": false,
+      "description": "What he has counted about one player: kills, gifts, requests, deaths, and days since seen.",
+      "properties": {
+        "killed_him": {
+          "description": "How many times this player killed him. Set by the mod. Example: 3.",
+          "minimum": 0,
+          "title": "Killed Him",
+          "type": "integer"
+        },
+        "gifts": {
+          "description": "How many pumpkin pies he accepted from them. Set by the mod. Example: 2.",
+          "minimum": 0,
+          "title": "Gifts",
+          "type": "integer"
+        },
+        "requests_delivered": {
+          "description": "How many of their requests were paid in full. Set by the mod. Example: 1.",
+          "minimum": 0,
+          "title": "Requests Delivered",
+          "type": "integer"
+        },
+        "requests_failed": {
+          "description": "How many of their requests ran out unpaid. Set by the mod. Example: 1.",
+          "minimum": 0,
+          "title": "Requests Failed",
+          "type": "integer"
+        },
+        "player_deaths": {
+          "description": "How many times this player died. Set by the mod. Example: 4.",
+          "minimum": 0,
+          "title": "Player Deaths",
+          "type": "integer"
+        },
+        "days_since_first_met": {
+          "description": "Game days since he first met this player. Set by the mod. Example: 12.",
+          "minimum": 0,
+          "title": "Days Since First Met",
+          "type": "integer"
+        },
+        "days_since_last_seen": {
+          "description": "Game days since this player last left the world. Set by the mod. Example: 1.",
+          "minimum": 0,
+          "title": "Days Since Last Seen",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "killed_him",
+        "gifts",
+        "requests_delivered",
+        "requests_failed",
+        "player_deaths",
+        "days_since_first_met",
+        "days_since_last_seen"
+      ],
+      "title": "PlayerLedger",
       "type": "object"
     },
     "QueryAction": {

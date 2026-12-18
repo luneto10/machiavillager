@@ -30,6 +30,7 @@ import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
+import io.github.luneto10.machiavillager.domain.bridge.LedgerFacts;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.ProtocolRules;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
@@ -286,7 +287,24 @@ final class MessageEncoder {
             }
             data.addProperty("remaining", event.debt().remaining());
         }
+        // The count is written only for the kinds he witnessed, never as null.
+        if (event.count() != null) {
+            data.addProperty("count", event.count());
+        }
         return eventEnvelope("game_event", event.eventId(), event.occurredAt(), data);
+    }
+
+    // The ledger under the keys the schema names: the counts, then the days since the first meeting and the last seen.
+    private static JsonObject ledgerJson(LedgerFacts ledger) {
+        JsonObject json = new JsonObject();
+        json.addProperty("killed_him", ledger.killedHim());
+        json.addProperty("gifts", ledger.giftsAccepted());
+        json.addProperty("requests_delivered", ledger.requestsDelivered());
+        json.addProperty("requests_failed", ledger.requestsFailed());
+        json.addProperty("player_deaths", ledger.playerDeaths());
+        json.addProperty("days_since_first_met", ledger.daysSinceFirstMet());
+        json.addProperty("days_since_last_seen", ledger.daysSinceLastSeen());
+        return json;
     }
 
     private static JsonObject meetingNeededJson(MeetingNeededEvent event) {
@@ -323,6 +341,10 @@ final class MessageEncoder {
             last.addProperty("item", Wire.name(event.lastRequest().item()));
             last.addProperty("outcome", Wire.name(event.lastRequest().outcome()));
             data.add("last_request", last);
+        }
+        // The ledger is written only when he has one of the player, never as null.
+        if (event.ledger() != null) {
+            data.add("ledger", ledgerJson(event.ledger()));
         }
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }
@@ -413,6 +435,8 @@ final class MessageEncoder {
         event.stance().ifPresent(stance -> data.addProperty("stance", Wire.name(stance)));
         // Written with the stance, and only once he answered clearly: an unanswered stance omits it.
         event.stanceMinutesAgo().ifPresent(minutes -> data.addProperty("stance_minutes_ago", minutes));
+        // The ledger is written only when he has one of the player, never as null.
+        event.ledger().ifPresent(ledger -> data.add("ledger", ledgerJson(ledger)));
         addScheme(data, event.scheme().orElse(null));
         JsonObject json = eventEnvelope("player_chat", event.eventId(), event.occurredAt(), data);
         event.conversationId().ifPresent(id -> json.addProperty(CONVERSATION_ID, id));

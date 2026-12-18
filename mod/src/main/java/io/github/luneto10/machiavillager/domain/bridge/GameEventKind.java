@@ -16,12 +16,29 @@ public enum GameEventKind {
     /** A player paid part or all of a debt with emeralds. */
     PAID_DEBT("paid_debt"),
     /** A debt ran out unpaid. */
-    DEBT_OVERDUE("debt_overdue");
+    DEBT_OVERDUE("debt_overdue"),
+    /** A player killed a villager he could see. */
+    VILLAGER_KILLED("villager_killed", true),
+    /** A player killed an iron golem he could see. */
+    IRON_GOLEM_KILLED("iron_golem_killed", true),
+    /** A player broke blocks near him: the count of one window, reported once it closes. */
+    BLOCKS_BROKEN("blocks_broken", true);
 
     private final String wire;
+    private final boolean witnessed;
 
     GameEventKind(String wire) {
+        this(wire, false);
+    }
+
+    GameEventKind(String wire, boolean witnessed) {
         this.wire = wire;
+        this.witnessed = witnessed;
+    }
+
+    /** Whether he saw this happen, so the event carries how many (count), and no debt facts. */
+    public boolean witnessed() {
+        return witnessed;
     }
 
     /** The value written on the wire, such as "hit". */

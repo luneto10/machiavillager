@@ -17,6 +17,7 @@ import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.PlanRules;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
+import io.github.luneto10.machiavillager.minecraft.story.PlayerLedgers;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import io.github.luneto10.machiavillager.minecraft.world.Players;
 import io.github.luneto10.machiavillager.minecraft.world.VillageFinder;
@@ -152,7 +153,8 @@ final class MeetingRequests {
                 gossipAbout,
                 debt,
                 request,
-                lastRequest);
+                lastRequest,
+                PlayerLedgers.factsOf(player.level().getServer(), target).orElse(null));
     }
 
     /** The request for the line that answers what the player said; {@code spoken} is what he already said. */

@@ -16,6 +16,8 @@ import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.minecraft.meeting.MeetingAnswers;
+import io.github.luneto10.machiavillager.minecraft.story.PlayerLedgers;
+import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import java.util.UUID;
 import java.util.function.Consumer;
 import io.github.luneto10.machiavillager.domain.bridge.ModelLabel;
@@ -178,6 +180,19 @@ public final class BridgeLifecycle {
         }
         session.client().trySend(new GameEvent(
                 EventIds.newEventId(), Instant.now(), player.getUUID(), player.getPlainTextName(), kind));
+    }
+
+    /**
+     * Reports something he saw a player do, with how many: the kill is 1, the broken blocks are the count of a window.
+     * Dropped silently when the bridge is off or the link is down, like the other game events.
+     */
+    public static void reportWitnessed(ServerPlayer player, GameEventKind kind, int count) {
+        Session session = activeSession;
+        if (session == null || session.client() == null) {
+            return;
+        }
+        session.client().trySend(new GameEvent(
+                EventIds.newEventId(), Instant.now(), player.getUUID(), player.getPlainTextName(), kind, null, count));
     }
 
     /**
@@ -413,6 +428,7 @@ public final class BridgeLifecycle {
     private static void onDeath(LivingEntity entity, DamageSource source) {
         if (entity instanceof ServerPlayer player) {
             reportGameEvent(player, GameEventKind.PLAYER_DIED);
+            PlayerLedgers.count(player.level().getServer(), player.getUUID(), PlayerLedger::withPlayerDeath);
         }
     }
 

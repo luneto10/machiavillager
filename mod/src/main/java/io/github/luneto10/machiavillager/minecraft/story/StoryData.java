@@ -13,6 +13,7 @@ import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
+import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
@@ -34,6 +35,7 @@ import java.util.OptionalLong;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -99,6 +101,17 @@ public final class StoryData extends SavedData {
                     Codec.INT.fieldOf("amount").forGetter(LastRequest::amount))
             .apply(instance, LastRequest::new));
 
+    // One player's counts and the world days they were first met and last seen, saved by the keys the backend reads.
+    private static final Codec<PlayerLedger> LEDGER_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.INT.fieldOf("killed_him").forGetter(PlayerLedger::killedHim),
+                    Codec.INT.fieldOf("gifts").forGetter(PlayerLedger::giftsAccepted),
+                    Codec.INT.fieldOf("requests_delivered").forGetter(PlayerLedger::requestsDelivered),
+                    Codec.INT.fieldOf("requests_failed").forGetter(PlayerLedger::requestsFailed),
+                    Codec.INT.fieldOf("player_deaths").forGetter(PlayerLedger::playerDeaths),
+                    Codec.INT.fieldOf("first_met_day").forGetter(PlayerLedger::firstMetDay),
+                    Codec.INT.fieldOf("last_seen_day").forGetter(PlayerLedger::lastSeenDay))
+            .apply(instance, PlayerLedger::new));
+
     // Read with the wire names; a value nobody knows falls back instead of failing the whole save.
     private static final Codec<NpcLanguage> LANGUAGE_CODEC = Codec.STRING.xmap(NpcLanguage::fromTag, NpcLanguage::tag);
     private static final Codec<Profanity> PROFANITY_CODEC = Codec.STRING.xmap(Profanity::fromWire, Profanity::wire);
@@ -156,9 +169,16 @@ public final class StoryData extends SavedData {
                     // Optional, so saves from before the request marks still load: no player has news yet.
                     Codec.unboundedMap(UUIDUtil.STRING_CODEC, LAST_REQUEST_CODEC)
                             .optionalFieldOf("last_requests", Map.of())
-                            .forGetter(Carried::lastRequests))
-            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests) -> new Carried(
-                    meetings, target.orElse(null), pending, sinceRequest, lastRequests)));
+                            .forGetter(Carried::lastRequests),
+                    // Optional, so saves from before the ledger still load: nobody has been counted yet.
+                    Codec.unboundedMap(UUIDUtil.STRING_CODEC, LEDGER_CODEC)
+                            .optionalFieldOf("ledgers", Map.of())
+                            .forGetter(Carried::ledgers),
+                    // Optional, so saves from before the absence mark still load: nobody has come back yet.
+                    Codec.list(UUIDUtil.STRING_CODEC).optionalFieldOf("returned", List.of())
+                            .forGetter(carried -> List.copyOf(carried.returned())))
+            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests, ledgers, returned) -> new Carried(
+                    meetings, target.orElse(null), pending, sinceRequest, lastRequests, ledgers, Set.copyOf(returned))));
 
     // One flat map: the main group and the carried fields are saved together.
     static final Codec<StoryData> CODEC = Codec.mapPair(CORE_CODEC, CARRIED_CODEC)
@@ -195,6 +215,9 @@ public final class StoryData extends SavedData {
     // How many summoned meetings passed since a request was asked, and the mark each player's request left.
     private int meetingsSinceRequest;
     private Map<UUID, LastRequest> lastRequests = Map.of();
+    // Each player's ledger, empty until someone joins. The returned set holds players to remark on, until he says so.
+    private Map<UUID, PlayerLedger> ledgers = Map.of();
+    private Set<UUID> returned = Set.of();
 
     public StoryData() {
         this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of(), List.of(),
@@ -453,10 +476,13 @@ public final class StoryData extends SavedData {
             UUID lastGossipTarget,
             List<String> pending,
             int meetingsSinceRequest,
-            Map<UUID, LastRequest> lastRequests) {}
+            Map<UUID, LastRequest> lastRequests,
+            Map<UUID, PlayerLedger> ledgers,
+            Set<UUID> returned) {}
 
     private Carried carried() {
-        return new Carried(meetingsSinceGossip, lastGossipTarget, pending, meetingsSinceRequest, lastRequests);
+        return new Carried(
+                meetingsSinceGossip, lastGossipTarget, pending, meetingsSinceRequest, lastRequests, ledgers, returned);
     }
 
     private StoryData withCarried(Carried carried) {
@@ -465,7 +491,50 @@ public final class StoryData extends SavedData {
         pending = List.copyOf(carried.pending());
         meetingsSinceRequest = carried.meetingsSinceRequest();
         lastRequests = Map.copyOf(carried.lastRequests());
+        ledgers = Map.copyOf(carried.ledgers());
+        returned = Set.copyOf(carried.returned());
         return this;
+    }
+
+    /** This player's ledger, empty until they have joined the world. */
+    public Optional<PlayerLedger> ledgerOf(UUID player) {
+        return Optional.ofNullable(ledgers.get(player));
+    }
+
+    /** Changes this player's ledger, starting one on the given day when they have none. Replaces the map. */
+    public void updateLedger(UUID player, int today, UnaryOperator<PlayerLedger> change) {
+        Map<UUID, PlayerLedger> updated = new HashMap<>(ledgers);
+        updated.put(player, change.apply(updated.getOrDefault(player, PlayerLedger.firstMet(today))));
+        ledgers = Map.copyOf(updated);
+        setDirty();
+    }
+
+    /** Whether this player came back after a long absence and he has not yet said so. */
+    public boolean isReturned(UUID player) {
+        return returned.contains(player);
+    }
+
+    /** Marks this player as returned, so he remarks on it once when they are near. Replaces the set. */
+    public void markReturned(UUID player) {
+        Set<UUID> updated = new HashSet<>(returned);
+        updated.add(player);
+        returned = Set.copyOf(updated);
+        setDirty();
+    }
+
+    /** Clears this player's returned mark, once he has spoken of it. */
+    public void clearReturned(UUID player) {
+        Set<UUID> updated = new HashSet<>(returned);
+        updated.remove(player);
+        returned = Set.copyOf(updated);
+        setDirty();
+    }
+
+    /** Forgets every ledger and every returned mark: a wiped world starts with nobody counted. */
+    public void clearLedgers() {
+        ledgers = Map.of();
+        returned = Set.of();
+        setDirty();
     }
 
     /** How many summoned meetings passed since he last gossiped. */

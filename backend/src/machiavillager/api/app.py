@@ -313,7 +313,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ),
         handle_meeting_reply=_build_meeting_reply(effective, game_bridge, game_settings),
         handle_game_event=HandleGameEvent(
-            chat_store, time.monotonic, on_activity=on_activity, memories=world_session
+            chat_store,
+            time.monotonic,
+            on_activity=on_activity,
+            memories=world_session,
+            bridge=game_bridge,
+            new_request_id=new_request_id,
         ),
         on_world=on_world,
         on_memory_wiped=on_memory_wiped,
