@@ -25,6 +25,8 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /** The Machiavillager NPC. Act 1 body: follows the nearest player, wanders, talks when clicked. */
@@ -195,6 +197,16 @@ public class MachiavillagerEntity extends PathfinderMob {
     // Right-click. Runs on both sides; NpcSpeech only talks on the server, so the line appears once.
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        // A pie in the main hand is a gift, not a click. Only an accepted gift takes the pie from the hand.
+        if (hand == InteractionHand.MAIN_HAND && held.is(Items.PUMPKIN_PIE)) {
+            if (level() instanceof ServerLevel serverLevel
+                    && brain.receiveGift(this, serverLevel, player)
+                    && !player.isCreative()) {
+                held.shrink(1);
+            }
+            return InteractionResult.SUCCESS;
+        }
         NpcSpeech.say(this, CLICK_LINES.pick(ThreadLocalRandom.current()));
         return InteractionResult.SUCCESS;
     }

@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -76,7 +77,10 @@ public final class StoryData extends SavedData {
                     RESPAWN_CODEC.optionalFieldOf("respawn")
                             .forGetter(data -> Optional.ofNullable(data.respawn)),
                     // Optional, so saves from before the plan still load: no plan until a village is found.
-                    PlanCodec.FIELD.forGetter(data -> Optional.ofNullable(data.plan)))
+                    PlanCodec.FIELD.forGetter(data -> Optional.ofNullable(data.plan)),
+                    // Optional, so saves from before the pie gift still load: nobody has been given a pie yet.
+                    Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("gift_ticks", Map.of())
+                            .forGetter(data -> data.lastGiftTicks))
             .apply(instance, StoryData::restore));
 
     private static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
@@ -90,9 +94,11 @@ public final class StoryData extends SavedData {
     private RespawnPlan respawn;
     // Null until the first village is found: the plan is rolled then, and only then does it exist.
     private Plan plan;
+    // The game time of each player's last accepted pie. Empty until someone gives him one.
+    private Map<UUID, Long> lastGiftTicks;
 
     public StoryData() {
-        this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null);
+        this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of());
     }
 
     private StoryData(
@@ -101,13 +107,15 @@ public final class StoryData extends SavedData {
             Set<UUID> summonOptOut,
             Map<LineKey, List<String>> linePools,
             RespawnPlan respawn,
-            Plan plan) {
+            Plan plan,
+            Map<UUID, Long> lastGiftTicks) {
         this.progress = progress;
         this.relationships = relationships;
         this.summonOptOut = summonOptOut;
         this.linePools = linePools;
         this.respawn = respawn;
         this.plan = plan;
+        this.lastGiftTicks = lastGiftTicks;
     }
 
     /** Loads the story of this server, or creates a fresh one the first time. */
@@ -175,6 +183,20 @@ public final class StoryData extends SavedData {
             updated.remove(player);
         }
         summonOptOut = Set.copyOf(updated);
+        setDirty();
+    }
+
+    /** The game time of this player's last accepted pie, empty when they never gave one. */
+    public OptionalLong lastGiftTick(UUID player) {
+        Long tick = lastGiftTicks.get(player);
+        return tick == null ? OptionalLong.empty() : OptionalLong.of(tick);
+    }
+
+    /** Saves the game time of this player's accepted pie. Replaces the map, so the saved value is never edited in place. */
+    public void recordGift(UUID player, long tick) {
+        Map<UUID, Long> updated = new HashMap<>(lastGiftTicks);
+        updated.put(player, tick);
+        lastGiftTicks = Map.copyOf(updated);
         setDirty();
     }
 
@@ -257,7 +279,8 @@ public final class StoryData extends SavedData {
             List<UUID> summonOptOut,
             Map<String, List<String>> linePools,
             Optional<RespawnPlan> respawn,
-            Optional<Plan> plan) {
+            Optional<Plan> plan,
+            Map<UUID, Long> lastGiftTicks) {
         // A phase nobody knows (an edited or corrupt save) falls back instead of throwing, like the stance does.
         Phase restoredPhase = savedPhase(phase, Phase.PARTNER);
         // Say so once, so a reset save is never silent; the unknown text itself is not logged.
@@ -272,7 +295,8 @@ public final class StoryData extends SavedData {
                 Set.copyOf(summonOptOut),
                 parsePools(linePools),
                 respawn.orElse(null),
-                plan.orElse(null));
+                plan.orElse(null),
+                Map.copyOf(lastGiftTicks));
     }
 
     static Phase savedPhase(String saved, Phase fallback) {
