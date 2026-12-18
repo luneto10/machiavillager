@@ -1,5 +1,6 @@
 {
 	"entity.machiavillager.machiavillager": "Machiavillager",
+	"entity.machiavillager.soldier": "Soldier",
 	"machiavillager.config.title": "Machiavillager",
 	"machiavillager.config.npc_language": "NPC language",
 	"machiavillager.language.en": "English",

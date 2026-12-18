@@ -1,6 +1,7 @@
 package io.github.luneto10.machiavillager.minecraft;
 
 import io.github.luneto10.machiavillager.Machiavillager;
+import io.github.luneto10.machiavillager.minecraft.army.SoldierEntity;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -22,9 +23,20 @@ public class ModEntities {
                     .sized(0.6f, 1.8f)
                     .build(MACHIAVILLAGER_KEY));
 
+    private static final ResourceKey<EntityType<?>> SOLDIER_KEY = ResourceKey.create(
+            Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(Machiavillager.MOD_ID, "soldier"));
+
+    public static final EntityType<SoldierEntity> SOLDIER = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            SOLDIER_KEY,
+            EntityType.Builder.of(SoldierEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 1.95f)
+                    .build(SOLDIER_KEY));
+
     private ModEntities() {}
 
     public static void register() {
         FabricDefaultAttributeRegistry.register(MACHIAVILLAGER, MachiavillagerEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.createAttributes());
     }
 }
