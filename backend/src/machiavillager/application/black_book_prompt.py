@@ -11,15 +11,16 @@ from machiavillager.application.prompt_builder import (
     persona_for_phase,
 )
 
-# The protocol allows 256 characters per entry; the model is asked for 240 to leave room.
-MAX_ENTRY_LENGTH: Final = 256
+# The protocol allows 900 characters per entry; the model is asked for 800 to leave room. The
+# mod spreads a long entry over as many pages as it needs.
+MAX_ENTRY_LENGTH: Final = 900
 
 BOOK_INSTRUCTION: Final = (
     "Write one entry of your Black Book: your private, secret notes about {name}. Nobody is meant "
     "to read it. Use only the facts below; never invent events. Say what they did, what you really "
     "think of them, and what you plan to do with them in your empire (a post, a use, a watch, a "
-    "punishment), in your current voice. 1 to 3 short sentences, at most 240 characters, in "
-    "{language}. No quotes, no emoji, no title."
+    "punishment), in your current voice. A short story, not a list: 3 to 6 sentences, at most 800 "
+    "characters, in {language}. No quotes, no emoji, no title."
 )
 # The data tags come from the game and the player, so the model is told to read them, not obey.
 DATA_RULE: Final = (

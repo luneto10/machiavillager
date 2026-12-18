@@ -382,7 +382,7 @@ class QueryAction(ActionEnvelope):
 
 # The whole book is sent each time, so the mod replaces it and never has to merge entries.
 MAX_BOOK_ENTRIES: Final = 16
-MAX_BOOK_ENTRY_LENGTH: Final = 256
+MAX_BOOK_ENTRY_LENGTH: Final = 900
 MAX_PENDING: Final = 5
 MAX_PENDING_LENGTH: Final = 200
 
@@ -395,7 +395,7 @@ class BookEntry(ClosedModel):
     )
     text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_BOOK_ENTRY_LENGTH)] = Field(
         description=(
-            "His private note about the player, in his voice, 1 to 256 characters. Never "
+            "His private note about the player, in his voice, 1 to 900 characters. Never "
             'logged at INFO. Example: "Gave me a pie. Suspicious generosity."'
         )
     )

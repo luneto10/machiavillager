@@ -52,14 +52,14 @@ def test_seventeen_entries_are_rejected():
 
 def test_an_entry_of_256_characters_is_accepted():
     message = _example("action_deliver_black_book.json")
-    message["args"]["entries"] = [_entry(text="x" * 256)]
+    message["args"]["entries"] = [_entry(text="x" * 900)]
 
-    assert parse_message(json.dumps(message)).args.entries[0].text == "x" * 256
+    assert parse_message(json.dumps(message)).args.entries[0].text == "x" * 900
 
 
 def test_an_entry_of_257_characters_is_rejected():
     message = _example("action_deliver_black_book.json")
-    message["args"]["entries"] = [_entry(text="x" * 257)]
+    message["args"]["entries"] = [_entry(text="x" * 901)]
 
     with pytest.raises(ValidationError):
         parse_message(json.dumps(message))

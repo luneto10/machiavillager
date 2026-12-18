@@ -22,6 +22,7 @@ from machiavillager.application.handle_player_chat import HandlePlayerChat
 from machiavillager.application.ports import BookStore, GameBridge, MemoryStore, SummaryStore
 from machiavillager.application.rolling_summary import RollingSummary
 from machiavillager.application.world_session import WorldSession
+from machiavillager.domain.debt_rules import item_words
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
 from machiavillager.infrastructure.llm_book_writer import LlmBookWriter
 from machiavillager.infrastructure.llm_meeting_reply_writer import LlmMeetingReplyWriter
@@ -69,6 +70,16 @@ def _if_keyed[Handler](
         logger.info("no LLM key set: %s", no_key_note)
         return None
     return build()
+
+
+def _open_requests(world_session: WorldSession) -> list[str]:
+    """The requests still open, as exact numbers; a goal with no item tracks nothing."""
+
+    return [
+        f"{goal.player or 'someone'}: {goal.paid} of {goal.amount} {item_words(goal.item)}"
+        for goal in world_session.active_goals()
+        if goal.item is not None
+    ]
 
 
 def _build_black_book(
@@ -275,7 +286,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         world_session,
         chat_store,
         game_settings,
-        lambda: [goal.text for goal in world_session.active_goals()],
+        lambda: _open_requests(world_session),
     )
     rolling_summary = _build_rolling_summary(effective, world_session)
     on_activity = _on_activity(black_book, rolling_summary)

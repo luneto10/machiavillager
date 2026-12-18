@@ -84,7 +84,7 @@ def test_a_short_entry_is_stripped_and_kept():
 
 
 def test_a_long_entry_is_cut_at_a_word_boundary_within_the_limit():
-    text = ("word " * 80).strip()
+    text = ("word " * 400).strip()
 
     clamped = clamp_entry(text)
 
@@ -96,4 +96,4 @@ def test_a_long_entry_is_cut_at_a_word_boundary_within_the_limit():
 
 
 def test_a_long_entry_without_spaces_is_cut_at_the_limit():
-    assert clamp_entry("x" * 300) == "x" * MAX_ENTRY_LENGTH
+    assert clamp_entry("x" * 1000) == "x" * MAX_ENTRY_LENGTH
