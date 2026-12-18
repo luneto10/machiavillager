@@ -39,7 +39,10 @@ public final class DebtDeadlines {
 
         Relationships relationships = data.relationships();
         for (Debt debt : overdue) {
-            int lowered = DebtRules.affinityAfterOverdue(relationships.affinityOf(debt.debtor()));
+            // Read before this failure is counted: the cost grows with the failures that came earlier.
+            int failedBefore = data.ledgerOf(debt.debtor()).map(PlayerLedger::requestsFailed).orElse(0);
+            int lowered = DebtRules.affinityAfterOverdue(
+                    relationships.affinityOf(debt.debtor()), failedBefore, data.progress().phase());
             relationships = relationships.withAffinity(debt.debtor(), lowered);
             // The player's request ran out: he keeps the news until he next speaks of it.
             data.recordLastRequest(debt.debtor(), LastRequest.failed(debt));

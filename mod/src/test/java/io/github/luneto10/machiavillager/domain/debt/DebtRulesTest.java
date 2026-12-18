@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.UUID;
+import io.github.luneto10.machiavillager.domain.story.Phase;
 import org.junit.jupiter.api.Test;
 
 class DebtRulesTest {
@@ -71,7 +72,23 @@ class DebtRulesTest {
 
     @Test
     void affinityAfterOverdue_losesTenButNeverGoesBelowZero() {
-        assertEquals(60, DebtRules.affinityAfterOverdue(70));
-        assertEquals(0, DebtRules.affinityAfterOverdue(4));
+        assertEquals(60, DebtRules.affinityAfterOverdue(70, 0, Phase.SEEDS));
+        assertEquals(0, DebtRules.affinityAfterOverdue(4, 0, Phase.SEEDS));
+    }
+
+    @Test
+    void anOverdueRequestCostsTheSameUntilTheProposal() {
+        // Seeds only get the rebuke: a second failure costs no more than the first.
+        assertEquals(60, DebtRules.affinityAfterOverdue(70, 1, Phase.SEEDS));
+        assertEquals(60, DebtRules.affinityAfterOverdue(70, 0, Phase.PROPOSAL));
+    }
+
+    @Test
+    void fromTheProposalOnEachRepeatedFailureCostsMore() {
+        assertEquals(50, DebtRules.affinityAfterOverdue(70, 1, Phase.PROPOSAL));
+        assertEquals(40, DebtRules.affinityAfterOverdue(70, 2, Phase.REGIME));
+        // The cost stops growing after the third failure, and affinity never drops below zero.
+        assertEquals(40, DebtRules.affinityAfterOverdue(70, 9, Phase.WAR));
+        assertEquals(0, DebtRules.affinityAfterOverdue(15, 2, Phase.PROPOSAL));
     }
 }

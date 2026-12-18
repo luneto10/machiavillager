@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.domain.debt;
 
+import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.UUID;
 
 /**
@@ -14,6 +15,9 @@ public final class DebtRules {
     public static final int MAX_DAYS = 7;
     /** How much his affinity for a debtor drops when the debt runs out unpaid. */
     public static final int DEBT_OVERDUE_AFFINITY = 10;
+
+    /** The most times the base cost a repeated failure can reach. */
+    public static final int MAX_OVERDUE_MULTIPLIER = 3;
     /** How often the deadlines are checked: once a second, which is cheap and still on time. */
     public static final long DEADLINE_CHECK_TICKS = 20L;
 
@@ -36,8 +40,14 @@ public final class DebtRules {
         return new Payment(taken, after);
     }
 
-    /** His affinity for a debtor after the debt ran out: lowered, never below zero. */
-    public static int affinityAfterOverdue(int affinity) {
-        return Math.max(0, affinity - DEBT_OVERDUE_AFFINITY);
+    /**
+     * His affinity for a debtor after the debt ran out, never below zero. From the proposal on a player who failed before pays more for each earlier failure, up to
+     * {@link #MAX_OVERDUE_MULTIPLIER} times the base. Before it, only the rebuke: every failure costs the base.
+     */
+    public static int affinityAfterOverdue(int affinity, int failedBefore, Phase phase) {
+        int multiplier = phase.ordinal() >= Phase.PROPOSAL.ordinal()
+                ? Math.min(1 + Math.max(0, failedBefore), MAX_OVERDUE_MULTIPLIER)
+                : 1;
+        return Math.max(0, affinity - DEBT_OVERDUE_AFFINITY * multiplier);
     }
 }
