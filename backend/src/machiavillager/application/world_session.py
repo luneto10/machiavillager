@@ -2,7 +2,7 @@
 
 from typing import Final
 
-from machiavillager.application.ports import Memory, WorldStore
+from machiavillager.application.ports import Goal, Memory, WorldStore
 from machiavillager.application.prompt_builder import ConversationLine
 
 # Read by the model when no world is open, so it knows a note could not be kept.
@@ -42,6 +42,10 @@ class WorldSession:
             [] if self._store is None else self._store.lines_outside_window(key, after_id, window)
         )
 
+    # Above list(): once that method exists, the name list in an annotation means the method.
+    def active_goals(self) -> list[Goal]:
+        return [] if self._store is None else self._store.active_goals()
+
     def list(self, player: str) -> list[Memory]:
         return [] if self._store is None else self._store.list(player)
 
@@ -50,3 +54,9 @@ class WorldSession:
 
     def forget(self, player: str, key: str) -> str:
         return NO_WORLD if self._store is None else self._store.forget(player, key)
+
+    def set_goal(self, text: str, player: str | None) -> str:
+        return NO_WORLD if self._store is None else self._store.set_goal(text, player)
+
+    def update_goal(self, goal_id: int, status: str) -> str:
+        return NO_WORLD if self._store is None else self._store.update_goal(goal_id, status)

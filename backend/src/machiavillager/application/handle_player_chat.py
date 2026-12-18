@@ -383,7 +383,7 @@ class HandlePlayerChat:
         # A line the detector missed may still need the world: the model gets tools for it instead.
         look = self._look_for(event, detection, places)
         actions = self._actions_for(event)
-        memory, notes = self._memory_for(event)
+        memory, notes, goals = self._memory_for(event)
         past_summary = self._past_summary(key)
         topic = self._topic_for(event, actions)
 
@@ -406,6 +406,7 @@ class HandlePlayerChat:
             quiet_seconds=self._store.gap_seconds(key),
             memories=notes,
             memory_tools=memory is not None,
+            goals=goals,
             on_his_mind=topic,
             insult_hint=INSULT_HINTS.get(reaction),
             past_summary=past_summary,
@@ -477,14 +478,19 @@ class HandlePlayerChat:
 
     def _memory_for(
         self, event: PlayerChatEvent
-    ) -> tuple[MemoryTools | None, list[tuple[str, str]]]:
-        """The memory tools for the player who spoke, and the notes he holds; no tools when off."""
+    ) -> tuple[MemoryTools | None, list[tuple[str, str]], list[tuple[int, str]]]:
+        """The memory tools for the player who spoke, his notes about them and his active goals.
+
+        No tools and nothing listed when the memory feature is off.
+        """
 
         if self._memories is None:
-            return None, []
+            return None, [], []
         player = str(event.data.player_uuid)
         notes = [(note.key, note.text) for note in self._memories.list(player)]
-        return MemoryTools(self._memories, player, has_memories=bool(notes)), notes
+        goals = [(goal.id, goal.text) for goal in self._memories.active_goals()]
+        tools = MemoryTools(self._memories, player, has_memories=bool(notes), has_goals=bool(goals))
+        return tools, notes, goals
 
     def _past_summary(self, key: str) -> str | None:
         """His rolling summary of the older talk in this thread; None when off or not written."""
