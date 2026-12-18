@@ -13,7 +13,10 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
+import io.github.luneto10.machiavillager.domain.army.Rank;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
+import io.github.luneto10.machiavillager.domain.bridge.NameSoldierAction;
+import io.github.luneto10.machiavillager.domain.bridge.SoldierRecruitedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.minecraft.meeting.MeetingAnswers;
@@ -242,6 +245,15 @@ public final class BridgeLifecycle {
         session.client().trySend(new MemoryWipedEvent(EventIds.newEventId(), Instant.now()));
     }
 
+    /** Tells the backend a nameless villager became a soldier, so it can invent a name. Nothing happens when it is off. */
+    public static void reportSoldierRecruited(java.util.UUID soldier, Rank rank) {
+        Session session = activeSession;
+        if (session == null || session.client() == null) {
+            return;
+        }
+        session.client().trySend(new SoldierRecruitedEvent(EventIds.newEventId(), Instant.now(), soldier, rank));
+    }
+
     /** Dev: the model label the boss bar shows. Back to "no reply yet" when the bridge is off or restarted. */
     public static String aiLineText() {
         return field(Session::modelLine).map(ModelLine::text).orElse(ModelLabel.NO_REPLY_YET);
@@ -308,6 +320,7 @@ public final class BridgeLifecycle {
             case DeliverLinesAction deliver -> actions.deliverLines(deliver);
             case DeliverBlackBookAction book -> actions.deliverBlackBook(book);
             case DeliverDiaryAction diary -> actions.deliverDiary(diary);
+            case NameSoldierAction name -> actions.nameSoldier(name);
             case DeliverMeetingAction meeting -> actions.deliverMeeting(meeting);
             case DeliverMeetingReplyAction reply -> actions.deliverMeetingReply(reply);
             case ComeToAction come -> actions.comeTo(come);

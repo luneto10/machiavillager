@@ -147,6 +147,15 @@
       - [3.12.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > amount`](#oneOf_i2_oneOf_i11_args_amount)
       - [3.12.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > days`](#oneOf_i2_oneOf_i11_args_days)
     - [3.12.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > timeout_ms`](#oneOf_i2_oneOf_i11_timeout_ms)
+  - [3.13. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction`](#oneOf_i2_oneOf_i12)
+    - [3.13.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > v`](#oneOf_i2_oneOf_i12_v)
+    - [3.13.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > type`](#oneOf_i2_oneOf_i12_type)
+    - [3.13.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > request_id`](#oneOf_i2_oneOf_i12_request_id)
+    - [3.13.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > action`](#oneOf_i2_oneOf_i12_action)
+    - [3.13.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > args`](#oneOf_i2_oneOf_i12_args)
+      - [3.13.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > args > soldier_uuid`](#oneOf_i2_oneOf_i12_args_soldier_uuid)
+      - [3.13.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > args > name`](#oneOf_i2_oneOf_i12_args_name)
+    - [3.13.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > timeout_ms`](#oneOf_i2_oneOf_i12_timeout_ms)
 - [4. Property `Machiavillager bridge protocol > oneOf > ActionStatus`](#oneOf_i3)
   - [4.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted`](#oneOf_i3_oneOf_i0)
     - [4.1.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted > v`](#oneOf_i3_oneOf_i0_v)
@@ -336,6 +345,15 @@
     - [5.8.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > event`](#oneOf_i4_oneOf_i7_event)
     - [5.8.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > occurred_at`](#oneOf_i4_oneOf_i7_occurred_at)
     - [5.8.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > data`](#oneOf_i4_oneOf_i7_data)
+  - [5.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent`](#oneOf_i4_oneOf_i8)
+    - [5.9.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > v`](#oneOf_i4_oneOf_i8_v)
+    - [5.9.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > type`](#oneOf_i4_oneOf_i8_type)
+    - [5.9.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > event_id`](#oneOf_i4_oneOf_i8_event_id)
+    - [5.9.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > event`](#oneOf_i4_oneOf_i8_event)
+    - [5.9.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > occurred_at`](#oneOf_i4_oneOf_i8_occurred_at)
+    - [5.9.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > data`](#oneOf_i4_oneOf_i8_data)
+      - [5.9.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > data > soldier_uuid`](#oneOf_i4_oneOf_i8_data_soldier_uuid)
+      - [5.9.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > data > rank`](#oneOf_i4_oneOf_i8_data_rank)
 - [6. Property `Machiavillager bridge protocol > oneOf > Error`](#oneOf_i5)
   - [6.1. Property `Machiavillager bridge protocol > oneOf > Error > v`](#oneOf_i5_v)
   - [6.2. Property `Machiavillager bridge protocol > oneOf > Error > type`](#oneOf_i5_type)
@@ -603,6 +621,7 @@ Specific value: `1`
 | [DeliverBlackBookAction](#oneOf_i2_oneOf_i9)    |
 | [DeliverDiaryAction](#oneOf_i2_oneOf_i10)       |
 | [TrackDebtAction](#oneOf_i2_oneOf_i11)          |
+| [NameSoldierAction](#oneOf_i2_oneOf_i12)        |
 
 ### <a name="oneOf_i2_oneOf_i0"></a>3.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > SpeakAction`
 
@@ -2749,6 +2768,148 @@ Specific value: `"track_debt"`
 | **Minimum**  | &ge; 100    |
 | **Maximum**  | &le; 120000 |
 
+### <a name="oneOf_i2_oneOf_i12"></a>3.13. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction`
+
+**Title:** NameSoldierAction
+
+|                           |                           |
+| ------------------------- | ------------------------- |
+| **Type**                  | `object`                  |
+| **Required**              | No                        |
+| **Additional properties** | Not allowed               |
+| **Defined in**            | #/$defs/NameSoldierAction |
+
+**Description:** Backend names a soldier who has none. The mod refuses an unknown soldier or a bad name.
+
+| Property                                        | Pattern | Type    | Deprecated | Definition                 | Title/Description |
+| ----------------------------------------------- | ------- | ------- | ---------- | -------------------------- | ----------------- |
+| + [v](#oneOf_i2_oneOf_i12_v )                   | No      | const   | No         | -                          | V                 |
+| + [type](#oneOf_i2_oneOf_i12_type )             | No      | const   | No         | -                          | Type              |
+| + [request_id](#oneOf_i2_oneOf_i12_request_id ) | No      | string  | No         | -                          | Request Id        |
+| + [action](#oneOf_i2_oneOf_i12_action )         | No      | const   | No         | -                          | Action            |
+| + [args](#oneOf_i2_oneOf_i12_args )             | No      | object  | No         | In #/$defs/NameSoldierArgs | NameSoldierArgs   |
+| + [timeout_ms](#oneOf_i2_oneOf_i12_timeout_ms ) | No      | integer | No         | -                          | Timeout Ms        |
+
+#### <a name="oneOf_i2_oneOf_i12_v"></a>3.13.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i2_oneOf_i12_type"></a>3.13.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "action".
+
+Specific value: `"action"`
+
+#### <a name="oneOf_i2_oneOf_i12_request_id"></a>3.13.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > request_id`
+
+**Title:** Request Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the backend: act_ followed by 16 random hex characters. Unique per action; every action_status for this action echoes it. Example: act_3fa9c01b7e2d4f60.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^act_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eact_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i2_oneOf_i12_action"></a>3.13.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > action`
+
+**Title:** Action
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the allowlisted action. "name_soldier" gives a new soldier its name. The mod refuses a soldier it cannot find or one that already has a name.
+
+Specific value: `"name_soldier"`
+
+#### <a name="oneOf_i2_oneOf_i12_args"></a>3.13.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > args`
+
+**Title:** NameSoldierArgs
+
+|                           |                         |
+| ------------------------- | ----------------------- |
+| **Type**                  | `object`                |
+| **Required**              | Yes                     |
+| **Additional properties** | Not allowed             |
+| **Defined in**            | #/$defs/NameSoldierArgs |
+
+**Description:** Arguments for name_soldier. See NameSoldierArgs.
+
+| Property                                                 | Pattern | Type   | Deprecated | Definition | Title/Description |
+| -------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
+| + [soldier_uuid](#oneOf_i2_oneOf_i12_args_soldier_uuid ) | No      | string | No         | -          | Soldier Uuid      |
+| + [name](#oneOf_i2_oneOf_i12_args_name )                 | No      | string | No         | -          | Name              |
+
+##### <a name="oneOf_i2_oneOf_i12_args_soldier_uuid"></a>3.13.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > args > soldier_uuid`
+
+**Title:** Soldier Uuid
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+| **Format**   | `uuid`   |
+
+**Description:** Minecraft UUID of the soldier, as the soldier_recruited event gave it. Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".
+
+| Restrictions                      |                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$``` [Test](https://regex101.com/?regex=%5E%5B0-9a-fA-F%5D%7B8%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B12%7D%24) |
+
+##### <a name="oneOf_i2_oneOf_i12_args_name"></a>3.13.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > args > name`
+
+**Title:** Name
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** The name he gives the soldier, 1 to 24 characters, no emoji. Example: "Brutus Cornbreaker".
+
+| Restrictions   |    |
+| -------------- | -- |
+| **Min length** | 1  |
+| **Max length** | 24 |
+
+#### <a name="oneOf_i2_oneOf_i12_timeout_ms"></a>3.13.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > NameSoldierAction > timeout_ms`
+
+**Title:** Timeout Ms
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How long the mod may take before the action is reported as failed with reason timeout, in milliseconds. Between 100 and 120000. Example: 5000.
+
+| Restrictions |             |
+| ------------ | ----------- |
+| **Minimum**  | &ge; 100    |
+| **Maximum**  | &le; 120000 |
+
 ## <a name="oneOf_i3"></a>4. Property `Machiavillager bridge protocol > oneOf > ActionStatus`
 
 **Title:** ActionStatus
@@ -3323,16 +3484,17 @@ Specific value: `"interrupted"`
 | **Required**              | No               |
 | **Additional properties** | Any type allowed |
 
-| One of(Option)                             |
-| ------------------------------------------ |
-| [PlayerChatEvent](#oneOf_i4_oneOf_i0)      |
-| [DevModelEvent](#oneOf_i4_oneOf_i1)        |
-| [LinesNeededEvent](#oneOf_i4_oneOf_i2)     |
-| [MeetingNeededEvent](#oneOf_i4_oneOf_i3)   |
-| [MeetingReplyEvent](#oneOf_i4_oneOf_i4)    |
-| [GameEventEvent](#oneOf_i4_oneOf_i5)       |
-| [SettingsChangedEvent](#oneOf_i4_oneOf_i6) |
-| [MemoryWipedEvent](#oneOf_i4_oneOf_i7)     |
+| One of(Option)                              |
+| ------------------------------------------- |
+| [PlayerChatEvent](#oneOf_i4_oneOf_i0)       |
+| [DevModelEvent](#oneOf_i4_oneOf_i1)         |
+| [LinesNeededEvent](#oneOf_i4_oneOf_i2)      |
+| [MeetingNeededEvent](#oneOf_i4_oneOf_i3)    |
+| [MeetingReplyEvent](#oneOf_i4_oneOf_i4)     |
+| [GameEventEvent](#oneOf_i4_oneOf_i5)        |
+| [SettingsChangedEvent](#oneOf_i4_oneOf_i6)  |
+| [MemoryWipedEvent](#oneOf_i4_oneOf_i7)      |
+| [SoldierRecruitedEvent](#oneOf_i4_oneOf_i8) |
 
 ### <a name="oneOf_i4_oneOf_i0"></a>5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent`
 
@@ -5727,6 +5889,145 @@ Specific value: `"memory_wiped"`
 | **Defined in**            | #/$defs/MemoryWipedData |
 
 **Description:** Empty: nothing is carried. See MemoryWipedData.
+
+### <a name="oneOf_i4_oneOf_i8"></a>5.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent`
+
+**Title:** SoldierRecruitedEvent
+
+|                           |                               |
+| ------------------------- | ----------------------------- |
+| **Type**                  | `object`                      |
+| **Required**              | No                            |
+| **Additional properties** | Not allowed                   |
+| **Defined in**            | #/$defs/SoldierRecruitedEvent |
+
+**Description:** Mod reports a new soldier with no name; the backend answers with name_soldier.
+
+| Property                                         | Pattern | Type   | Deprecated | Definition                      | Title/Description    |
+| ------------------------------------------------ | ------- | ------ | ---------- | ------------------------------- | -------------------- |
+| + [v](#oneOf_i4_oneOf_i8_v )                     | No      | const  | No         | -                               | V                    |
+| + [type](#oneOf_i4_oneOf_i8_type )               | No      | const  | No         | -                               | Type                 |
+| + [event_id](#oneOf_i4_oneOf_i8_event_id )       | No      | string | No         | -                               | Event Id             |
+| + [event](#oneOf_i4_oneOf_i8_event )             | No      | const  | No         | -                               | Event                |
+| + [occurred_at](#oneOf_i4_oneOf_i8_occurred_at ) | No      | string | No         | -                               | Occurred At          |
+| + [data](#oneOf_i4_oneOf_i8_data )               | No      | object | No         | In #/$defs/SoldierRecruitedData | SoldierRecruitedData |
+
+#### <a name="oneOf_i4_oneOf_i8_v"></a>5.9.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i4_oneOf_i8_type"></a>5.9.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "event".
+
+Specific value: `"event"`
+
+#### <a name="oneOf_i4_oneOf_i8_event_id"></a>5.9.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > event_id`
+
+**Title:** Event Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the mod: evt_ followed by 8 to 32 letters or digits. Unique per event. Example: evt_01HZX8K2M9.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^evt_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eevt_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i4_oneOf_i8_event"></a>5.9.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > event`
+
+**Title:** Event
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the event. "soldier_recruited" reports a nameless new soldier.
+
+Specific value: `"soldier_recruited"`
+
+#### <a name="oneOf_i4_oneOf_i8_occurred_at"></a>5.9.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > occurred_at`
+
+**Title:** Occurred At
+
+|              |             |
+| ------------ | ----------- |
+| **Type**     | `string`    |
+| **Required** | Yes         |
+| **Format**   | `date-time` |
+
+**Description:** When the mod recruited the soldier, from the mod's clock, in UTC with the Z suffix. Example: 2026-10-18T12:00:00Z.
+
+#### <a name="oneOf_i4_oneOf_i8_data"></a>5.9.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > data`
+
+**Title:** SoldierRecruitedData
+
+|                           |                              |
+| ------------------------- | ---------------------------- |
+| **Type**                  | `object`                     |
+| **Required**              | Yes                          |
+| **Additional properties** | Not allowed                  |
+| **Defined in**            | #/$defs/SoldierRecruitedData |
+
+**Description:** Who was recruited. See SoldierRecruitedData.
+
+| Property                                                | Pattern | Type             | Deprecated | Definition | Title/Description |
+| ------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [soldier_uuid](#oneOf_i4_oneOf_i8_data_soldier_uuid ) | No      | string           | No         | -          | Soldier Uuid      |
+| + [rank](#oneOf_i4_oneOf_i8_data_rank )                 | No      | enum (of string) | No         | -          | Rank              |
+
+##### <a name="oneOf_i4_oneOf_i8_data_soldier_uuid"></a>5.9.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > data > soldier_uuid`
+
+**Title:** Soldier Uuid
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+| **Format**   | `uuid`   |
+
+**Description:** Minecraft UUID of the new soldier, in canonical 8-4-4-4-12 form. Set by the mod. Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".
+
+| Restrictions                      |                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$``` [Test](https://regex101.com/?regex=%5E%5B0-9a-fA-F%5D%7B8%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B12%7D%24) |
+
+##### <a name="oneOf_i4_oneOf_i8_data_rank"></a>5.9.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SoldierRecruitedEvent > data > rank`
+
+**Title:** Rank
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** The rank the recruit got, lowercased. Example: "soldier".
+
+Must be one of:
+* "worker"
+* "soldier"
+* "secret_police"
+* "officer"
 
 ## <a name="oneOf_i5"></a>6. Property `Machiavillager bridge protocol > oneOf > Error`
 

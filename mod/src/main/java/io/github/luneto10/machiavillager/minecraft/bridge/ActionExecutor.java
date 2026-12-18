@@ -8,7 +8,9 @@ import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.behavior.StopAnswer;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
+import io.github.luneto10.machiavillager.domain.army.SoldierNames;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
+import io.github.luneto10.machiavillager.domain.bridge.NameSoldierAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -45,6 +47,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import io.github.luneto10.machiavillager.minecraft.army.SoldierEntity;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -170,6 +174,37 @@ public final class ActionExecutor {
         status.succeededAtOnce(id);
         // Logged by id and count only, never the entry text.
         Machiavillager.LOGGER.info("deliver_diary id={} n={}", id, action.entries().size());
+    }
+
+    /**
+     * The backend names a soldier that has no name. An unknown soldier, one that is already named and a name that
+     * breaks the rule are refused, so the backend can never rename a villager who came with a name. Server thread only.
+     */
+    public void nameSoldier(NameSoldierAction action) {
+        String id = action.requestId();
+        String name = action.name().strip();
+        if (!SoldierNames.valid(name)) {
+            status.rejected(id, Reason.REFUSED);
+            return;
+        }
+        Optional<SoldierEntity> soldier = findSoldier(action.soldier());
+        if (soldier.isEmpty() || soldier.get().hasCustomName()) {
+            status.rejected(id, Reason.REFUSED);
+            return;
+        }
+        soldier.get().setCustomName(Component.literal(name));
+        soldier.get().setCustomNameVisible(true);
+        status.succeededAtOnce(id);
+        Machiavillager.LOGGER.info("name_soldier id={}", id);
+    }
+
+    private Optional<SoldierEntity> findSoldier(UUID uuid) {
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.getEntity(uuid) instanceof SoldierEntity soldier) {
+                return Optional.of(soldier);
+            }
+        }
+        return Optional.empty();
     }
 
     /**

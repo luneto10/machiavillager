@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.minecraft.army;
 
 import io.github.luneto10.machiavillager.domain.army.ArmyRules;
 import io.github.luneto10.machiavillager.domain.army.Rank;
+import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -40,6 +41,10 @@ public final class Recruiting {
         soldier.setRank(rank);
         villager.discard();
         level.addFreshEntity(soldier);
+        // A villager that came with a name keeps it; a nameless one is named by the backend, if it is connected.
+        if (villager.getCustomName() == null) {
+            BridgeLifecycle.reportSoldierRecruited(soldier.getUUID(), rank);
+        }
         return Result.RECRUITED;
     }
 }

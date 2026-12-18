@@ -403,6 +403,16 @@ class BookWriter(Protocol):
         """Return the raw entry text, or None on any failure. Never raises for provider problems."""
 
 
+class SoldierNamer(Protocol):
+    """Invents the name of one new soldier from a built prompt."""
+
+    @property
+    def has_models(self) -> bool: ...
+
+    async def write_name(self, messages: list[PromptMessage]) -> str | None:
+        """Return the raw name, or None on any failure. Never raises for provider problems."""
+
+
 class DiaryWriter(Protocol):
     """Writes one entry of the Emperor's Diary from a built prompt."""
 

@@ -17,6 +17,8 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
 import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
+import io.github.luneto10.machiavillager.domain.bridge.NameSoldierAction;
+import io.github.luneto10.machiavillager.domain.bridge.SoldierRecruitedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -87,6 +89,7 @@ final class MessageEncoder {
             case DeliverLinesAction deliver -> deliverLinesJson(deliver);
             case DeliverBlackBookAction deliver -> deliverBlackBookJson(deliver);
             case DeliverDiaryAction deliver -> deliverDiaryJson(deliver);
+            case NameSoldierAction name -> nameSoldierJson(name);
             case ComeToAction come -> comeToJson(come);
             case StopFollowingAction stop -> stopFollowingJson(stop);
             case PlaySoundAction sound -> playSoundJson(sound);
@@ -101,6 +104,7 @@ final class MessageEncoder {
             case GameEvent event -> gameEventJson(event);
             case SettingsChangedEvent event -> settingsChangedJson(event);
             case MemoryWipedEvent event -> memoryWipedJson(event);
+            case SoldierRecruitedEvent event -> soldierRecruitedJson(event);
 
             case DeliverMeetingAction deliver -> deliverMeetingJson(deliver);
             case DeliverMeetingReplyAction deliver -> deliverMeetingReplyJson(deliver);
@@ -183,6 +187,21 @@ final class MessageEncoder {
         args.add("entries", entries);
         args.add("pending", stringList(deliver.pending()));
         return actionEnvelope("deliver_black_book", deliver.requestId(), args, deliver.timeoutMs());
+    }
+
+    private static JsonObject nameSoldierJson(NameSoldierAction name) {
+        JsonObject args = new JsonObject();
+        args.addProperty("soldier_uuid", name.soldier().toString());
+        args.addProperty("name", name.name());
+        return actionEnvelope("name_soldier", name.requestId(), args, name.timeoutMs());
+    }
+
+    // The soldier_recruited event: who was recruited and the rank, which the backend names a soldier from.
+    private static JsonObject soldierRecruitedJson(SoldierRecruitedEvent event) {
+        JsonObject data = new JsonObject();
+        data.addProperty("soldier_uuid", event.soldier().toString());
+        data.addProperty("rank", event.rank().id());
+        return eventEnvelope("soldier_recruited", event.eventId(), event.occurredAt(), data);
     }
 
     // The whole diary as the schema writes it: each entry has its day first, then its text.

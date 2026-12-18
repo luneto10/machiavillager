@@ -19,6 +19,9 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
 import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
+import io.github.luneto10.machiavillager.domain.bridge.NameSoldierAction;
+import io.github.luneto10.machiavillager.domain.bridge.SoldierRecruitedEvent;
+import io.github.luneto10.machiavillager.domain.army.Rank;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -116,6 +119,7 @@ final class MessageDecoder {
             case "deliver_lines" -> deliverLines(object);
             case "deliver_black_book" -> deliverBlackBook(object);
             case "deliver_diary" -> deliverDiary(object);
+            case "name_soldier" -> nameSoldier(object);
             case "track_debt" -> trackDebt(object);
             case "deliver_meeting" -> deliverMeeting(object);
             // The one line he says after the player's answer, which replaces the closing line.
@@ -200,6 +204,11 @@ final class MessageDecoder {
         return new DeliverBlackBookAction(requestId(object), entries, pending, timeoutMs(object));
     }
 
+    private static NameSoldierAction nameSoldier(JsonObject object) {
+        JsonObject args = args(object);
+        return new NameSoldierAction(requestId(object), uuid(args, "soldier_uuid"), string(args, "name"), timeoutMs(object));
+    }
+
     // The whole diary: every entry is replaced. The schema bounds the count, the day and the text.
     private static DeliverDiaryAction deliverDiary(JsonObject object) {
         List<DiaryEntry> entries = new ArrayList<>();
@@ -282,6 +291,7 @@ final class MessageDecoder {
             case "game_event" -> gameEvent(object);
             case "settings_changed" -> settingsChanged(object);
             case "memory_wiped" -> memoryWiped(object);
+            case "soldier_recruited" -> soldierRecruited(object);
 
             default -> playerChat(object);
         };
@@ -315,6 +325,13 @@ final class MessageDecoder {
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.
     // The mod writes this event with no data; decoding it keeps the contract examples round-tripping.
+    // The mod writes this event; decoding it keeps the contract examples round-tripping.
+    private static SoldierRecruitedEvent soldierRecruited(JsonObject object) {
+        JsonObject data = data(object);
+        Rank rank = Rank.fromId(string(data, "rank")).orElseThrow(() -> new DecodeException("unknown rank"));
+        return new SoldierRecruitedEvent(eventId(object), occurredAt(object), uuid(data, "soldier_uuid"), rank);
+    }
+
     private static MemoryWipedEvent memoryWiped(JsonObject object) {
         return new MemoryWipedEvent(eventId(object), occurredAt(object));
     }

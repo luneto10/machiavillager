@@ -28,6 +28,7 @@ from machiavillager.domain.protocol import (
     PlayerChatEvent,
     SettingsChangedData,
     SettingsChangedEvent,
+    SoldierRecruitedEvent,
     SpeakAction,
 )
 
@@ -88,6 +89,11 @@ _ROUTES: Final[dict[type, _Route]] = {
         lambda event: f"game_event event_id={event.event_id} kind={event.data.kind}",
         lambda services: services.handle_game_event,
         "game event",
+    ),
+    SoldierRecruitedEvent: _Route(
+        lambda event: f"soldier_recruited event_id={event.event_id} rank={event.data.rank}",
+        lambda services: services.handle_soldier_recruited,
+        "soldier name",
     ),
 }
 
