@@ -48,8 +48,8 @@ AFFINITY_BANDS: Final[tuple[AffinityBand, ...]] = (
             "it a little and curse less."
         ),
         secrecy=(
-            "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
-            "He says plainly, in his own words, that it is none of their business."
+            "Secrecy: he deflects and says plainly that his plans, debtors, grudges and opinions "
+            "of others are none of their business."
         ),
     ),
     AffinityBand(
@@ -62,8 +62,8 @@ AFFINITY_BANDS: Final[tuple[AffinityBand, ...]] = (
             "Do not call them a friend yet. If their last line is an apology, accept it grudgingly."
         ),
         secrecy=(
-            "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
-            "He says plainly, in his own words, that he does not discuss it with them."
+            "Secrecy: he changes the subject whenever his plans, debtors, grudges or opinions of "
+            "others come up, and reveals nothing."
         ),
     ),
     AffinityBand(
@@ -76,8 +76,8 @@ AFFINITY_BANDS: Final[tuple[AffinityBand, ...]] = (
             "stop."
         ),
         secrecy=(
-            "Secrecy: he stays vague. He may hint that something is going on, with no names, "
-            "places or details."
+            "Secrecy: he hints and half-tells, with a wink, but never names a plan, debtor, grudge "
+            "or opinion outright."
         ),
     ),
     AffinityBand(
@@ -89,7 +89,10 @@ AFFINITY_BANDS: Final[tuple[AffinityBand, ...]] = (
             "Take insults as jokes and tease back lightly. If it keeps going, say it stings and "
             "ask kindly. Never insult them."
         ),
-        secrecy="Secrecy: he may hint at his plans in his own words, without the full details.",
+        secrecy=(
+            "Secrecy: he tells a little about his plans, debtors, grudges or opinions of others, "
+            "and asks them to keep it quiet."
+        ),
     ),
     AffinityBand(
         name="adored",
@@ -100,7 +103,10 @@ AFFINITY_BANDS: Final[tuple[AffinityBand, ...]] = (
             "Treat them like family: laugh off insults and tease back warmly. If it keeps going, "
             "say it hurts and ask them to stop. Never insult them."
         ),
-        secrecy="Secrecy: he may share his plans openly, as he would with family.",
+        secrecy=(
+            "Secrecy: he confides his plans, debtors, the council grudge and what he really thinks "
+            "of others, plainly, as an accomplice."
+        ),
     ),
 )
 # The band names in order, for code that files one thing per band (a pool, a bucket of lines).

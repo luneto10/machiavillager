@@ -25,19 +25,25 @@ def test_the_shared_world_rule_text_is_pinned():
 def test_the_secrecy_rules_text_is_pinned_for_every_band():
     assert SECRECY_RULES == {
         "despised": (
-            "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
-            "He says plainly, in his own words, that it is none of their business."
+            "Secrecy: he deflects and says plainly that his plans, debtors, grudges and opinions "
+            "of others are none of their business."
         ),
         "distrusted": (
-            "Secrecy: he reveals nothing about his plans, projects or what he has been doing. "
-            "He says plainly, in his own words, that he does not discuss it with them."
+            "Secrecy: he changes the subject whenever his plans, debtors, grudges or opinions of "
+            "others come up, and reveals nothing."
         ),
         "neutral": (
-            "Secrecy: he stays vague. He may hint that something is going on, with no names, "
-            "places or details."
+            "Secrecy: he hints and half-tells, with a wink, but never names a plan, debtor, grudge "
+            "or opinion outright."
         ),
-        "liked": "Secrecy: he may hint at his plans in his own words, without the full details.",
-        "adored": "Secrecy: he may share his plans openly, as he would with family.",
+        "liked": (
+            "Secrecy: he tells a little about his plans, debtors, grudges or opinions of others, "
+            "and asks them to keep it quiet."
+        ),
+        "adored": (
+            "Secrecy: he confides his plans, debtors, the council grudge and what he really thinks "
+            "of others, plainly, as an accomplice."
+        ),
     }
 
 
