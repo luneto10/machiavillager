@@ -6,6 +6,8 @@
   - [1.3. Property `Machiavillager bridge protocol > oneOf > Hello > mod_version`](#oneOf_i0_mod_version)
   - [1.4. Property `Machiavillager bridge protocol > oneOf > Hello > protocol`](#oneOf_i0_protocol)
   - [1.5. Property `Machiavillager bridge protocol > oneOf > Hello > world`](#oneOf_i0_world)
+  - [1.6. Property `Machiavillager bridge protocol > oneOf > Hello > language`](#oneOf_i0_language)
+  - [1.7. Property `Machiavillager bridge protocol > oneOf > Hello > profanity`](#oneOf_i0_profanity)
 - [2. Property `Machiavillager bridge protocol > oneOf > Welcome`](#oneOf_i1)
   - [2.1. Property `Machiavillager bridge protocol > oneOf > Welcome > v`](#oneOf_i1_v)
   - [2.2. Property `Machiavillager bridge protocol > oneOf > Welcome > type`](#oneOf_i1_type)
@@ -256,6 +258,15 @@
       - [5.6.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > player_uuid`](#oneOf_i4_oneOf_i5_data_player_uuid)
       - [5.6.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > player_name`](#oneOf_i4_oneOf_i5_data_player_name)
       - [5.6.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > kind`](#oneOf_i4_oneOf_i5_data_kind)
+  - [5.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent`](#oneOf_i4_oneOf_i6)
+    - [5.7.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > v`](#oneOf_i4_oneOf_i6_v)
+    - [5.7.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > type`](#oneOf_i4_oneOf_i6_type)
+    - [5.7.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > event_id`](#oneOf_i4_oneOf_i6_event_id)
+    - [5.7.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > event`](#oneOf_i4_oneOf_i6_event)
+    - [5.7.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > occurred_at`](#oneOf_i4_oneOf_i6_occurred_at)
+    - [5.7.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > data`](#oneOf_i4_oneOf_i6_data)
+      - [5.7.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > data > language`](#oneOf_i4_oneOf_i6_data_language)
+      - [5.7.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > data > profanity`](#oneOf_i4_oneOf_i6_data_profanity)
 - [6. Property `Machiavillager bridge protocol > oneOf > Error`](#oneOf_i5)
   - [6.1. Property `Machiavillager bridge protocol > oneOf > Error > v`](#oneOf_i5_v)
   - [6.2. Property `Machiavillager bridge protocol > oneOf > Error > type`](#oneOf_i5_type)
@@ -294,13 +305,15 @@
 
 **Description:** Sent by the mod after connecting. Carries its mod version and the protocol it speaks.
 
-| Property                                | Pattern | Type   | Deprecated | Definition | Title/Description |
-| --------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
-| + [v](#oneOf_i0_v )                     | No      | const  | No         | -          | V                 |
-| + [type](#oneOf_i0_type )               | No      | const  | No         | -          | Type              |
-| + [mod_version](#oneOf_i0_mod_version ) | No      | string | No         | -          | Mod Version       |
-| + [protocol](#oneOf_i0_protocol )       | No      | const  | No         | -          | Protocol          |
-| - [world](#oneOf_i0_world )             | No      | string | No         | -          | World             |
+| Property                                | Pattern | Type             | Deprecated | Definition | Title/Description |
+| --------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [v](#oneOf_i0_v )                     | No      | const            | No         | -          | V                 |
+| + [type](#oneOf_i0_type )               | No      | const            | No         | -          | Type              |
+| + [mod_version](#oneOf_i0_mod_version ) | No      | string           | No         | -          | Mod Version       |
+| + [protocol](#oneOf_i0_protocol )       | No      | const            | No         | -          | Protocol          |
+| - [world](#oneOf_i0_world )             | No      | string           | No         | -          | World             |
+| - [language](#oneOf_i0_language )       | No      | string           | No         | -          | Language          |
+| - [profanity](#oneOf_i0_profanity )     | No      | enum (of string) | No         | -          | Profanity         |
 
 ### <a name="oneOf_i0_v"></a>1.1. Property `Machiavillager bridge protocol > oneOf > Hello > v`
 
@@ -372,6 +385,38 @@ Specific value: `1`
 | -------------- | --- |
 | **Min length** | 1   |
 | **Max length** | 100 |
+
+### <a name="oneOf_i0_language"></a>1.6. Property `Machiavillager bridge protocol > oneOf > Hello > language`
+
+**Title:** Language
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+
+**Description:** The language he speaks in this game, chosen in the mod's settings. Example: "pt-BR". Absent: the backend's default.
+
+| Restrictions                      |                                                                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Max length**                    | 16                                                                                                                                              |
+| **Must match regular expression** | ```^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z%5D%7B2%2C3%7D%28-%5BA-Za-z0-9%5D%7B2%2C8%7D%29%3F%24) |
+
+### <a name="oneOf_i0_profanity"></a>1.7. Property `Machiavillager bridge protocol > oneOf > Hello > profanity`
+
+**Title:** Profanity
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | No                 |
+
+**Description:** How crude he is, chosen in the mod's settings: off, mild or full. Example: "full". Absent: the backend's default.
+
+Must be one of:
+* "off"
+* "mild"
+* "full"
 
 ## <a name="oneOf_i1"></a>2. Property `Machiavillager bridge protocol > oneOf > Welcome`
 
@@ -2793,14 +2838,15 @@ Specific value: `"interrupted"`
 | **Required**              | No               |
 | **Additional properties** | Any type allowed |
 
-| One of(Option)                           |
-| ---------------------------------------- |
-| [PlayerChatEvent](#oneOf_i4_oneOf_i0)    |
-| [DevModelEvent](#oneOf_i4_oneOf_i1)      |
-| [LinesNeededEvent](#oneOf_i4_oneOf_i2)   |
-| [MeetingNeededEvent](#oneOf_i4_oneOf_i3) |
-| [MeetingReplyEvent](#oneOf_i4_oneOf_i4)  |
-| [GameEventEvent](#oneOf_i4_oneOf_i5)     |
+| One of(Option)                             |
+| ------------------------------------------ |
+| [PlayerChatEvent](#oneOf_i4_oneOf_i0)      |
+| [DevModelEvent](#oneOf_i4_oneOf_i1)        |
+| [LinesNeededEvent](#oneOf_i4_oneOf_i2)     |
+| [MeetingNeededEvent](#oneOf_i4_oneOf_i3)   |
+| [MeetingReplyEvent](#oneOf_i4_oneOf_i4)    |
+| [GameEventEvent](#oneOf_i4_oneOf_i5)       |
+| [SettingsChangedEvent](#oneOf_i4_oneOf_i6) |
 
 ### <a name="oneOf_i4_oneOf_i0"></a>5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent`
 
@@ -4401,6 +4447,144 @@ Must be one of:
 * "player_died"
 * "killed_him"
 * "gave_gift"
+
+### <a name="oneOf_i4_oneOf_i6"></a>5.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent`
+
+**Title:** SettingsChangedEvent
+
+|                           |                              |
+| ------------------------- | ---------------------------- |
+| **Type**                  | `object`                     |
+| **Required**              | No                           |
+| **Additional properties** | Not allowed                  |
+| **Defined in**            | #/$defs/SettingsChangedEvent |
+
+**Description:** Mod reports a setting the player changed while connected. No reply is expected.
+
+| Property                                         | Pattern | Type   | Deprecated | Definition                     | Title/Description   |
+| ------------------------------------------------ | ------- | ------ | ---------- | ------------------------------ | ------------------- |
+| + [v](#oneOf_i4_oneOf_i6_v )                     | No      | const  | No         | -                              | V                   |
+| + [type](#oneOf_i4_oneOf_i6_type )               | No      | const  | No         | -                              | Type                |
+| + [event_id](#oneOf_i4_oneOf_i6_event_id )       | No      | string | No         | -                              | Event Id            |
+| + [event](#oneOf_i4_oneOf_i6_event )             | No      | const  | No         | -                              | Event               |
+| + [occurred_at](#oneOf_i4_oneOf_i6_occurred_at ) | No      | string | No         | -                              | Occurred At         |
+| + [data](#oneOf_i4_oneOf_i6_data )               | No      | object | No         | In #/$defs/SettingsChangedData | SettingsChangedData |
+
+#### <a name="oneOf_i4_oneOf_i6_v"></a>5.7.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i4_oneOf_i6_type"></a>5.7.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "event".
+
+Specific value: `"event"`
+
+#### <a name="oneOf_i4_oneOf_i6_event_id"></a>5.7.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > event_id`
+
+**Title:** Event Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the mod: evt_ followed by 8 to 32 letters or digits. Unique per event. Example: evt_01HZX8K2M9.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^evt_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eevt_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i4_oneOf_i6_event"></a>5.7.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > event`
+
+**Title:** Event
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the event. "settings_changed" reports a changed setting.
+
+Specific value: `"settings_changed"`
+
+#### <a name="oneOf_i4_oneOf_i6_occurred_at"></a>5.7.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > occurred_at`
+
+**Title:** Occurred At
+
+|              |             |
+| ------------ | ----------- |
+| **Type**     | `string`    |
+| **Required** | Yes         |
+| **Format**   | `date-time` |
+
+**Description:** When the mod sent the event, from the mod's clock, in UTC with the Z suffix. Example: 2026-10-18T12:00:00Z.
+
+#### <a name="oneOf_i4_oneOf_i6_data"></a>5.7.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > data`
+
+**Title:** SettingsChangedData
+
+|                           |                             |
+| ------------------------- | --------------------------- |
+| **Type**                  | `object`                    |
+| **Required**              | Yes                         |
+| **Additional properties** | Not allowed                 |
+| **Defined in**            | #/$defs/SettingsChangedData |
+
+**Description:** The new settings. See SettingsChangedData.
+
+| Property                                          | Pattern | Type             | Deprecated | Definition | Title/Description |
+| ------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [language](#oneOf_i4_oneOf_i6_data_language )   | No      | string           | No         | -          | Language          |
+| + [profanity](#oneOf_i4_oneOf_i6_data_profanity ) | No      | enum (of string) | No         | -          | Profanity         |
+
+##### <a name="oneOf_i4_oneOf_i6_data_language"></a>5.7.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > data > language`
+
+**Title:** Language
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** The language he speaks in this game, as the player chose it in the mod's settings. Example: "en".
+
+| Restrictions                      |                                                                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Max length**                    | 16                                                                                                                                              |
+| **Must match regular expression** | ```^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z%5D%7B2%2C3%7D%28-%5BA-Za-z0-9%5D%7B2%2C8%7D%29%3F%24) |
+
+##### <a name="oneOf_i4_oneOf_i6_data_profanity"></a>5.7.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > data > profanity`
+
+**Title:** Profanity
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** How crude he is, as the player chose it in the mod's settings: off, mild or full. Example: "mild".
+
+Must be one of:
+* "off"
+* "mild"
+* "full"
 
 ## <a name="oneOf_i5"></a>6. Property `Machiavillager bridge protocol > oneOf > Error`
 

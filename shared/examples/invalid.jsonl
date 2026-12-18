@@ -185,9 +185,14 @@
 {"name":"GameEventEvent.v.drop_required","message":{"type":"event","event_id":"evt_01HZX8K2M9","event":"game_event","occurred_at":"2026-10-18T12:00:00Z","data":{"player_uuid":"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69","player_name":"Luciano","kind":"gave_gift"}}}
 {"name":"GameEventEvent.v.v_is_2","message":{"v":2,"type":"event","event_id":"evt_01HZX8K2M9","event":"game_event","occurred_at":"2026-10-18T12:00:00Z","data":{"player_uuid":"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69","player_name":"Luciano","kind":"gave_gift"}}}
 {"name":"GameEventEvent.v.v_is_true","message":{"v":true,"type":"event","event_id":"evt_01HZX8K2M9","event":"game_event","occurred_at":"2026-10-18T12:00:00Z","data":{"player_uuid":"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69","player_name":"Luciano","kind":"gave_gift"}}}
+{"name":"Hello.language.null_optional","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"language":null}}
+{"name":"Hello.language.pattern","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":"New World-1234567890","language":"!!","profanity":"full"}}
+{"name":"Hello.language.too_long","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":"New World-1234567890","language":"aaaaaaaaaaaaaaaaa","profanity":"full"}}
 {"name":"Hello.mod_version.drop_required","message":{"v":1,"type":"hello","protocol":1}}
 {"name":"Hello.mod_version.too_long","message":{"v":1,"type":"hello","mod_version":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","protocol":1}}
 {"name":"Hello.mod_version.too_short","message":{"v":1,"type":"hello","mod_version":"","protocol":1}}
+{"name":"Hello.profanity.null_optional","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"profanity":null}}
+{"name":"Hello.profanity.unknown_value","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":"New World-1234567890","language":"pt-BR","profanity":"not_a_known_value"}}
 {"name":"Hello.protocol.drop_required","message":{"v":1,"type":"hello","mod_version":"0.1.0"}}
 {"name":"Hello.protocol.protocol_is_2","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":2}}
 {"name":"Hello.protocol.protocol_is_true","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":true}}
@@ -198,8 +203,8 @@
 {"name":"Hello.v.v_is_2","message":{"v":2,"type":"hello","mod_version":"0.1.0","protocol":1}}
 {"name":"Hello.v.v_is_true","message":{"v":true,"type":"hello","mod_version":"0.1.0","protocol":1}}
 {"name":"Hello.world.null_optional","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":null}}
-{"name":"Hello.world.too_long","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
-{"name":"Hello.world.too_short","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":""}}
+{"name":"Hello.world.too_long","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","language":"pt-BR","profanity":"full"}}
+{"name":"Hello.world.too_short","message":{"v":1,"type":"hello","mod_version":"0.1.0","protocol":1,"world":"","language":"pt-BR","profanity":"full"}}
 {"name":"Interrupted.of.above_maximum","message":{"v":1,"type":"action_status","request_id":"act_01HZX8K2M9","status":"interrupted","spoken":2,"of":9}}
 {"name":"Interrupted.of.below_minimum","message":{"v":1,"type":"action_status","request_id":"act_01HZX8K2M9","status":"interrupted","spoken":2,"of":0}}
 {"name":"Interrupted.of.drop_required","message":{"v":1,"type":"action_status","request_id":"act_01HZX8K2M9","status":"interrupted","spoken":2}}
@@ -451,6 +456,24 @@
 {"name":"Running.v.drop_required","message":{"type":"action_status","request_id":"act_01HZX8K2M9","status":"running"}}
 {"name":"Running.v.v_is_2","message":{"v":2,"type":"action_status","request_id":"act_01HZX8K2M9","status":"running"}}
 {"name":"Running.v.v_is_true","message":{"v":true,"type":"action_status","request_id":"act_01HZX8K2M9","status":"running"}}
+{"name":"SettingsChangedEvent.data.drop_required","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z"}}
+{"name":"SettingsChangedEvent.data.language.drop_required","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"profanity":"mild"}}}
+{"name":"SettingsChangedEvent.data.language.pattern","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"!!","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.data.language.too_long","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"aaaaaaaaaaaaaaaaa","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.data.profanity.drop_required","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en"}}}
+{"name":"SettingsChangedEvent.data.profanity.unknown_value","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"not_a_known_value"}}}
+{"name":"SettingsChangedEvent.data.unknown_field","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild","unexpected_field":true}}}
+{"name":"SettingsChangedEvent.event.drop_required","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.event.unknown_value","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","event":"not_a_known_value","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.event_id.drop_required","message":{"v":1,"type":"event","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.event_id.pattern","message":{"v":1,"type":"event","event_id":"!!","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.occurred_at.drop_required","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","data":{"language":"en","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.root.unknown_field","message":{"v":1,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild"},"unexpected_field":true}}
+{"name":"SettingsChangedEvent.type.drop_required","message":{"v":1,"event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.type.type_not_a_type","message":{"v":1,"type":"not_a_type","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.v.drop_required","message":{"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.v.v_is_2","message":{"v":2,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild"}}}
+{"name":"SettingsChangedEvent.v.v_is_true","message":{"v":true,"type":"event","event_id":"evt_01HZX8K2N1","event":"settings_changed","occurred_at":"2026-10-18T12:00:06Z","data":{"language":"en","profanity":"mild"}}}
 {"name":"SpeakAction.action.drop_required","message":{"v":1,"type":"action","request_id":"act_01HZX8K2M9","args":{"lines":["Hello there, traveller."]},"timeout_ms":30000}}
 {"name":"SpeakAction.action.unknown_value","message":{"v":1,"type":"action","request_id":"act_01HZX8K2M9","action":"not_a_known_value","args":{"lines":["Hello there, traveller."]},"timeout_ms":30000}}
 {"name":"SpeakAction.args.drop_required","message":{"v":1,"type":"action","request_id":"act_01HZX8K2M9","action":"speak","timeout_ms":30000}}

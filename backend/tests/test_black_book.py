@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
 
 from fakes import FakeBridge, FakeClock
@@ -41,6 +42,7 @@ def _keeper(
     *,
     every: int = 6,
     min_seconds: float = 300.0,
+    language: Callable[[], str] = lambda: "en",
 ) -> tuple[BlackBookKeeper, WorldDatabase]:
     db = WorldDatabase(tmp_path / "book.sqlite")
     keeper = BlackBookKeeper(
@@ -52,8 +54,8 @@ def _keeper(
         lambda: PERSONA,
         clock,
         lambda: "act_test00000001",
-        language="en",
-        profanity="mild",
+        language=language,
+        profanity=lambda: "mild",
         every=every,
         min_seconds=min_seconds,
     )
@@ -211,3 +213,20 @@ def test_a_blank_answer_writes_nothing(tmp_path: Path):
     asyncio.run(run())
 
     assert db.book_entries() == []
+
+
+def test_the_book_language_is_read_when_the_entry_is_written(tmp_path: Path):
+    writer = FakeBookWriter()
+    current = {"tag": "en"}
+    keeper, _ = _keeper(
+        tmp_path, writer, FakeBridge(), FakeClock(), language=lambda: current["tag"]
+    )
+    current["tag"] = "pt-BR"
+
+    async def run() -> None:
+        _notes(keeper, 6)
+        await _settle()
+
+    asyncio.run(run())
+
+    assert "pt-BR" in repr(writer.calls[0])

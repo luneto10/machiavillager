@@ -19,6 +19,7 @@ from machiavillager.domain.protocol.common import (
     Dimension,
     EventEnvelope,
     HorizontalCoordinate,
+    LanguageTag,
     LineKind,
     ModelName,
     NpcBand,
@@ -27,6 +28,7 @@ from machiavillager.domain.protocol.common import (
     NpcSituation,
     PlayerName,
     PlayerUuid,
+    ProfanityLevel,
     RelationshipScore,
     Scheme,
     Stance,
@@ -323,6 +325,33 @@ class GameEventEvent(EventEnvelope):
     data: GameEventData = Field(description="What happened and to whom. See GameEventData.")
 
 
+class SettingsChangedData(ClosedModel):
+    """Payload for settings_changed: the player changed the language in the mod's settings."""
+
+    language: LanguageTag = Field(
+        description=(
+            "The language he speaks in this game, as the player chose it in the mod's settings. "
+            'Example: "en".'
+        )
+    )
+    profanity: ProfanityLevel = Field(
+        description=(
+            "How crude he is, as the player chose it in the mod's settings: off, mild or full. "
+            'Example: "mild".'
+        )
+    )
+
+
+class SettingsChangedEvent(EventEnvelope):
+    """Mod reports a setting the player changed while connected. No reply is expected."""
+
+    event: Literal["settings_changed"] = Field(
+        description='Name of the event. "settings_changed" reports a changed setting.'
+    )
+    occurred_at: AwareDatetime = occurred_at_field("sent the event")
+    data: SettingsChangedData = Field(description="The new settings. See SettingsChangedData.")
+
+
 # Every event has type "event", so they are told apart by their event name. The outer union in
 # __init__.py discriminates on type first, then this union discriminates on event.
 ModEvent = Annotated[
@@ -331,6 +360,7 @@ ModEvent = Annotated[
     | LinesNeededEvent
     | MeetingNeededEvent
     | MeetingReplyEvent
-    | GameEventEvent,
+    | GameEventEvent
+    | SettingsChangedEvent,
     Field(discriminator="event"),
 ]

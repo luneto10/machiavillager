@@ -143,7 +143,7 @@ def test_player_chat_gets_the_ai_reply_over_the_real_bridge():
                 services.game_bridge,
                 ConversationStore(),
                 lambda: "Persona.",
-                "mild",
+                lambda: "mild",
                 new_request_id,
                 time.monotonic,
             ),

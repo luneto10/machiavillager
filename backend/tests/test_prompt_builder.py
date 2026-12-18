@@ -81,7 +81,10 @@ def test_state_block_says_nobody_when_no_one_is_near():
 def test_without_npc_the_state_block_says_state_is_unknown():
     state = _state(build_prompt(PERSONA, "Luciano", [], None))
 
-    assert state == "Game state unknown right now; stay vague about it."
+    assert state == (
+        "Always answer in English, whatever language the player uses.\n"
+        "Game state unknown right now; stay vague about it."
+    )
 
 
 def test_a_fifteen_minute_silence_is_mentioned_before_independence():
@@ -245,7 +248,7 @@ def test_near_address_adds_the_overheard_line_last():
 def test_near_address_without_game_state_still_gets_the_overheard_line():
     state = _state(build_prompt(PERSONA, "Luciano", [], None, addressed="near"))
 
-    assert state.startswith("Game state unknown right now; stay vague about it.")
+    assert state.split("\n")[1].startswith("Game state unknown right now; stay vague about it.")
     assert state.splitlines()[-1].startswith("Overheard:")
 
 

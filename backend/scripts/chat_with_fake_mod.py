@@ -126,7 +126,7 @@ async def _ask(writer, phase, text, facts, n, affinity, stance):
         mod,
         ConversationStore(),
         read_persona,
-        "mild",
+        lambda: "mild",
         lambda: "act_0123456789abcdef",
         time.monotonic,
     )

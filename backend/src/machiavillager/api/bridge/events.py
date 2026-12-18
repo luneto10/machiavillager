@@ -25,6 +25,8 @@ from machiavillager.domain.protocol import (
     MeetingReplyEvent,
     ModEvent,
     PlayerChatEvent,
+    SettingsChangedData,
+    SettingsChangedEvent,
     SpeakAction,
 )
 
@@ -97,6 +99,11 @@ async def handle_event(event: ModEvent, services: Services) -> None:
         _apply_dev_model(event.data, services)
         return
 
+    # Settings need no reply either: the new language and profanity apply from the next line on.
+    if isinstance(event, SettingsChangedEvent):
+        _apply_settings(event.data, services)
+        return
+
     route = _ROUTES[type(event)]
     logger.info("%s", route.describe(event))
 
@@ -120,6 +127,13 @@ def _apply_dev_model(data: DevModelData, services: Services) -> None:
     except ValueError as error:
         # The reason names the provider or the pair; the key itself is never in the message.
         logger.info("dev_model %s refused: %s", data.op, error)
+
+
+def _apply_settings(data: SettingsChangedData, services: Services) -> None:
+    """Set the language and profanity the player chose in the mod's settings."""
+
+    services.game_settings.apply(data.language, data.profanity)
+    logger.info("settings_changed language=%s profanity=%s", data.language, data.profanity)
 
 
 def _spawn(work: Coroutine[Any, Any, None]) -> None:

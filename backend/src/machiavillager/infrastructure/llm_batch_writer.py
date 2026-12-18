@@ -9,14 +9,20 @@ from typing import Final
 
 from pydantic import BaseModel, Field
 
+from machiavillager.application.game_settings import GameSettings
 from machiavillager.application.line_batch_prompt import (
     build_band_batch_prompt,
     build_batch_prompt,
 )
-from machiavillager.application.prompt_builder import ProfanityLevel
 from machiavillager.domain.npc_state import BAND_NAMES
 from machiavillager.domain.protocol import LineKind
-from machiavillager.domain.protocol.common import NpcBand, NpcMood, NpcPhase, NpcSituation
+from machiavillager.domain.protocol.common import (
+    NpcBand,
+    NpcMood,
+    NpcPhase,
+    NpcSituation,
+    ProfanityLevel,
+)
 from machiavillager.domain.text_clean import speakable
 from machiavillager.infrastructure.llm_chain import ChainWriter, Pair
 from machiavillager.infrastructure.persona import read_persona
@@ -95,8 +101,8 @@ class LlmBatchWriter(ChainWriter[BatchOutput]):
         *,
         timeout_seconds: float,
         max_tokens: int,
-        language: str,
-        profanity: ProfanityLevel,
+        language: Callable[[], str],
+        profanity: Callable[[], ProfanityLevel],
         batch_size: int,
         band_batch_size: int,
         read_persona: Callable[[], str] = read_persona,
@@ -119,7 +125,7 @@ class LlmBatchWriter(ChainWriter[BatchOutput]):
         self._bands = BandChain(pairs, timeout_seconds=timeout_seconds, max_tokens=max_tokens)
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> "LlmBatchWriter":
+    def from_settings(cls, settings: Settings, game_settings: GameSettings) -> "LlmBatchWriter":
         """Build the batch chain from settings. Pairs whose provider has no key are skipped."""
 
         pairs = cls.pairs_from_settings(settings, settings.llm_chain_batch)
@@ -127,8 +133,8 @@ class LlmBatchWriter(ChainWriter[BatchOutput]):
             pairs,
             timeout_seconds=settings.llm_batch_timeout_seconds,
             max_tokens=settings.llm_batch_max_tokens,
-            language=settings.lines_language,
-            profanity=settings.profanity,
+            language=game_settings.language,
+            profanity=game_settings.profanity,
             batch_size=settings.lines_batch_size,
             band_batch_size=settings.lines_band_batch_size,
         )
@@ -171,8 +177,8 @@ class LlmBatchWriter(ChainWriter[BatchOutput]):
             kind,
             phase,
             mood,
-            language=self._language,
-            profanity=self._profanity,
+            language=self._language(),
+            profanity=self._profanity(),
             count=self._batch_size,
             band=band,
             situation=situation,
@@ -207,8 +213,8 @@ class LlmBatchWriter(ChainWriter[BatchOutput]):
             kind,
             phase,
             mood,
-            language=self._language,
-            profanity=self._profanity,
+            language=self._language(),
+            profanity=self._profanity(),
             count_per_band=self._band_batch_size,
         )
 

@@ -5,7 +5,7 @@ package io.github.luneto10.machiavillager.domain.bridge;
  * exhaustively, so a new type that is not handled fails to compile.
  */
 public sealed interface BridgeMessage
-        permits Hello, Welcome, SpeakAction, SuggestRelationshipAction, DeliverLinesAction, DeliverMeetingAction,
+        permits Hello, Welcome, SettingsChangedEvent, SpeakAction, SuggestRelationshipAction, DeliverLinesAction, DeliverMeetingAction,
                 DeliverMeetingReplyAction, DeliverBlackBookAction, ComeToAction, StopFollowingAction, PlaySoundAction, QueryAction,
                 ActionStatus,
                 PlayerChatEvent, DevModelEvent, LinesNeededEvent, MeetingNeededEvent, MeetingReplyEvent, GameEvent, BridgeError {

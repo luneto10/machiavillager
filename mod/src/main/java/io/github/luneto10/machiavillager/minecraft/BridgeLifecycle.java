@@ -29,7 +29,11 @@ import io.github.luneto10.machiavillager.domain.bridge.PrivateChannel;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
+import io.github.luneto10.machiavillager.domain.bridge.SettingsChangedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
+import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
+import io.github.luneto10.machiavillager.domain.language.Profanity;
+import io.github.luneto10.machiavillager.minecraft.config.MachiavillagerConfig;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.speech.SpeechRules;
 import io.github.luneto10.machiavillager.minecraft.bridge.ActionExecutor;
@@ -172,6 +176,24 @@ public final class BridgeLifecycle {
                 EventIds.newEventId(), Instant.now(), player.getUUID(), player.getPlainTextName(), kind));
     }
 
+    /**
+     * Runs on the server thread after the player saves new settings. The cached lines were written under the old
+     * settings, so they go. The link gets the new values for the next hello, and settings_changed is sent when it is up.
+     */
+    public static void settingsChanged(NpcLanguage language, Profanity profanity) {
+        Session session = activeSession;
+        if (session == null) {
+            return;
+        }
+        session.lines().clear();
+        if (session.client() == null) {
+            return;
+        }
+        session.client().setSettings(language.tag(), profanity.wire());
+        session.client().trySend(new SettingsChangedEvent(
+                EventIds.newEventId(), Instant.now(), language.tag(), profanity.wire()));
+    }
+
     /** Dev: the model label the boss bar shows. Back to "no reply yet" when the bridge is off or restarted. */
     public static String aiLineText() {
         return field(Session::modelLine).map(ModelLine::text).orElse(ModelLabel.NO_REPLY_YET);
@@ -187,7 +209,14 @@ public final class BridgeLifecycle {
             activeSession = Session.bridgeOff(new NpcLines(server, () -> false, event -> false));
             return;
         }
-        BridgeClient started = new BridgeClient(config, modVersion(), worldId(server), server, BridgeLifecycle::onMessage);
+        BridgeClient started = new BridgeClient(
+                config,
+                modVersion(),
+                worldId(server),
+                MachiavillagerConfig.language().tag(),
+                MachiavillagerConfig.profanity().wire(),
+                server,
+                BridgeLifecycle::onMessage);
         // Fresh per start, so a restart shows "no reply yet" again until the next reply.
         ModelLine line = new ModelLine();
         // Built per start too, so a restart starts with no recorded nudges and the same limits.

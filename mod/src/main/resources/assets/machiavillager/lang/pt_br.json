@@ -1,0 +1,12 @@
+{
+	"entity.machiavillager.machiavillager": "Machiavillager",
+	"machiavillager.config.title": "Machiavillager",
+	"machiavillager.config.npc_language": "Idioma do NPC",
+	"machiavillager.language.en": "Inglês",
+	"machiavillager.language.pt_br": "Português (Brasil)",
+	"machiavillager.config.profanity": "Palavrões",
+	"machiavillager.config.profanity.tooltip": "Desligado: nenhum palavrão. Leve: pouco. Completo: ele xinga à vontade.",
+	"machiavillager.profanity.off": "Desligado",
+	"machiavillager.profanity.mild": "Leve",
+	"machiavillager.profanity.full": "Completo"
+}

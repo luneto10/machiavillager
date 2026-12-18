@@ -22,6 +22,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
+import io.github.luneto10.machiavillager.domain.bridge.SettingsChangedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
@@ -84,7 +85,11 @@ final class MessageDecoder {
 
     static BridgeMessage decode(JsonObject object) {
         return switch (string(object, "type")) {
-            case "hello" -> new Hello(string(object, "mod_version"), optionalString(object, "world").orElse(null));
+            case "hello" -> new Hello(
+                    string(object, "mod_version"),
+                    optionalString(object, "world").orElse(null),
+                    optionalString(object, "language").orElse(null),
+                    optionalString(object, "profanity").orElse(null));
             case "welcome" -> new Welcome(object.has("models") ? stringList(object.get("models")) : List.of());
             case "action" -> actionMessage(object);
             case "action_status" -> actionStatus(object);
@@ -236,6 +241,7 @@ final class MessageDecoder {
             case "meeting_needed" -> meetingNeeded(object);
                         case "meeting_reply" -> meetingReply(object);
             case "game_event" -> gameEvent(object);
+            case "settings_changed" -> settingsChanged(object);
 
             default -> playerChat(object);
         };
@@ -263,6 +269,13 @@ final class MessageDecoder {
                 uuid(data, "player_uuid"),
                 string(data, PLAYER_NAME),
                 wire(GameEventKind.class, string(data, "kind")));
+    }
+
+    // The mod writes this event; decoding it keeps the contract examples round-tripping.
+    private static SettingsChangedEvent settingsChanged(JsonObject object) {
+        JsonObject data = data(object);
+        return new SettingsChangedEvent(
+                eventId(object), occurredAt(object), string(data, "language"), string(data, "profanity"));
     }
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.

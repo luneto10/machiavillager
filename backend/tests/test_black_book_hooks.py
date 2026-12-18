@@ -58,7 +58,7 @@ def _chat_handler(bridge: FakeBridge, seen: list[tuple[str, str, str | None]]) -
         bridge,
         ConversationStore(),
         lambda: PERSONA,
-        "mild",
+        lambda: "mild",
         lambda: "act_test00000001",
         FakeClock(),
         on_activity=lambda *args: seen.append(args),

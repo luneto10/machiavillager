@@ -67,8 +67,8 @@ class SpeakOutput(BaseModel):
     # in the prompt did not (English lines came back in Portuguese). Voice reads it later.
     language: Literal["en", "pt"] = Field(
         description=(
-            "The language of the player's last line: en for English, pt for Portuguese. Every "
-            "line you write is in this language, whatever language the earlier lines used."
+            "The language you write every line in, the one the game is set to: en for English, pt "
+            "for Portuguese. It does not change with the language the player writes in."
         ),
     )
 

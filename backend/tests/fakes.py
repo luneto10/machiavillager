@@ -15,6 +15,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from machiavillager.api.app import create_app
 from machiavillager.api.services import Services
+from machiavillager.application.game_settings import GameSettings
 from machiavillager.domain.protocol import PROTOCOL_VERSION, Succeeded
 from machiavillager.infrastructure.settings import Settings, get_settings
 
@@ -48,7 +49,16 @@ class FakeBridge:
 def make_services(**fields: Any) -> Services:
     """Services with a fake bridge and no chat model, except the fields a test sets itself."""
 
-    return Services(**({"game_bridge": FakeBridge(), "llm_writer": None} | fields))
+    return Services(
+        **(
+            {
+                "game_bridge": FakeBridge(),
+                "llm_writer": None,
+                "game_settings": GameSettings("en", "mild"),
+            }
+            | fields
+        )
+    )
 
 
 class FakeClock:

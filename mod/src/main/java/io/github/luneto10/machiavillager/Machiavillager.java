@@ -3,6 +3,7 @@ package io.github.luneto10.machiavillager;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.DevCommands;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
+import io.github.luneto10.machiavillager.minecraft.config.MachiavillagerConfig;
 import io.github.luneto10.machiavillager.minecraft.ServerLifecycleLog;
 import io.github.luneto10.machiavillager.minecraft.notice.Notices;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcRespawn;
@@ -19,6 +20,7 @@ public class Machiavillager implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		LOGGER.info("Machiavillager is plotting. Emerald prices will never recover.");
+		MachiavillagerConfig.load(); // before the bridge starts: its hello carries the language and profanity
 		ModEntities.register(); // first: commands below use the entity type
 		ServerLifecycleLog.register();
         BridgeLifecycle.register(); // starts the backend link with the server; off without a token

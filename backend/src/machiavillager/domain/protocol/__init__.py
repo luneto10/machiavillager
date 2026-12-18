@@ -85,6 +85,8 @@ from machiavillager.domain.protocol.events import (
     NpcSnapshot,
     PlayerChatData,
     PlayerChatEvent,
+    SettingsChangedData,
+    SettingsChangedEvent,
 )
 from machiavillager.domain.protocol.handshake import Hello, Welcome
 from machiavillager.domain.protocol.meeting import (
@@ -190,8 +192,10 @@ __all__ = [
     "Rejected",
     "Running",
     "SpeakAction",
-    "SpeakArgs",
+    "SettingsChangedData",
+    "SettingsChangedEvent",
     "SoundName",
+    "SpeakArgs",
     "SpeakLine",
     "SuggestRelationshipAction",
     "SuggestRelationshipArgs",

@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from machiavillager.application.prompt_builder import build_prompt
-from machiavillager.application.prompt_parts import CHAT_BRAND_RULE
+from machiavillager.application.prompt_parts import CHAT_BRAND_HOLD, brand_rule
 from machiavillager.domain.protocol import NpcSnapshot, parse_message
 
 PERSONA = "## Shared\nYou are a townsman.\n"
@@ -67,9 +67,10 @@ def test_stance_words_are_in_the_state_when_the_mod_sent_it():
 
 
 def test_the_chat_brand_rule_comes_with_the_plan_line_only():
-    assert CHAT_BRAND_RULE in _state_text("ally", _npc(), scheme="legion")
-    assert CHAT_BRAND_RULE not in _state_text("dissident", _npc(), scheme="legion")
-    assert CHAT_BRAND_RULE not in _state_text("ally", _npc())
+    assert brand_rule("en") in _state_text("ally", _npc(), scheme="legion")
+    assert CHAT_BRAND_HOLD in _state_text("ally", _npc(), scheme="legion")
+    assert brand_rule("en") not in _state_text("dissident", _npc(), scheme="legion")
+    assert CHAT_BRAND_HOLD not in _state_text("ally", _npc())
 
 
 def test_no_plan_line_without_a_stance():
