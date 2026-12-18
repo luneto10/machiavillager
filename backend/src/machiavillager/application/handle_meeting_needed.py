@@ -157,9 +157,18 @@ class HandleMeetingNeeded:
     def _gossip_notes(self, about: str | None) -> list[str] | None:
         """His Black Book notes on the gossiped player, by name; None when no book is open."""
 
-        if about is None or self._book is None:
+        if about is None or (self._book is None and self._memories is None):
             return None
-        return [text for name, text in self._book.book_entries() if name == about]
+        notes = []
+        if self._book is not None:
+            notes = [text for name, text in self._book.book_entries() if name == about]
+        # What others told him about the target is gossip too, sourced as the talk should name it.
+        if self._memories is not None:
+            notes += [
+                f"{item.source or 'someone'} said {about} {item.text}."
+                for item in self._memories.hearsay(about)
+            ]
+        return notes
 
     async def _deliver(self, data: MeetingNeededData) -> None:
         """Write the whole talk in one call and send it, only when it passes the checks."""

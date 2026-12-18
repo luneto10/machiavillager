@@ -1,5 +1,6 @@
-"""The memory tools the model may call: remember a lasting fact about a player, forget one, and
-ask a player for an item for his plans."""
+"""The memory tools the model may call: remember a lasting fact about a player (or what another
+player said about a third), forget one, call out a lie, make a promise, and ask a player for an
+item for his plans."""
 
 import logging
 from collections.abc import Awaitable, Callable
@@ -10,6 +11,7 @@ from pydantic_ai.toolsets import FunctionToolset
 from machiavillager.application.ports import MemoryStore
 from machiavillager.domain.debt_rules import request_days
 from machiavillager.domain.protocol.common import DebtItem
+from machiavillager.infrastructure.world_memory import LIE_NOTED, PROMISE_MADE
 
 logger = logging.getLogger(__name__)
 
@@ -17,13 +19,30 @@ logger = logging.getLogger(__name__)
 DEBT_NOT_TRACKED: Final = (
     "refused: the game did not record the request (no such player online or known)"
 )
+# A lie is called out and a promise made only to the player who is speaking, never to a bystander.
+NOT_THE_SPEAKER: Final = "refused: only to the player you are talking to"
 
 REMEMBER_DESCRIPTION: Final = (
     "Note a lasting fact about the player you are talking to, under a short key: a name they "
-    "prefer, a like, a dislike, a promise, a grudge. Same key replaces the old note."
+    "prefer, a like, a dislike, a promise, a grudge. Same key replaces the old note. Pass about "
+    "only when this player told you something about another player: give that player's exact "
+    "name, and text is the claim without the name (for example 'stole bread'). Such a note is "
+    "hearsay, sourced to this player."
 )
 FORGET_DESCRIPTION: Final = (
     "Delete the note with this key. Call it when the player says it is wrong."
+)
+CALL_OUT_LIE_DESCRIPTION: Final = (
+    "Call out the player you are talking to for a lie. Use it only when their statement "
+    "contradicts a fact shown in your prompt (an open request with the amount paid, the ledger, "
+    "or a system line), never on a hunch. Pass their exact name, what they claimed, and the real "
+    "fact with its number. It lowers how you feel about them a little and is kept as a note."
+)
+MAKE_PROMISE_DESCRIPTION: Final = (
+    "Commit to something with the player you are talking to: a promise you will keep (a reward) "
+    "or a threat you will carry out (a punishment). Pass their exact name, kind ('promise' or "
+    "'threat'), the text in your own words, and goal_id when it is about one of your requests. At "
+    "most 5 are open at once; the oldest lapses when a new one would pass that."
 )
 SET_GOAL_DESCRIPTION: Final = (
     "Ask a player for something for your plans: bread for the bakery, iron for your guards, "
@@ -37,9 +56,15 @@ SET_GOAL_DESCRIPTION: Final = (
 )
 
 
-def _remember_tool(store: MemoryStore, player: str) -> Callable[[str, str], str]:
-    def remember(key: str, text: str) -> str:
-        result = store.remember(player, key, text)
+def _is_speaker(player: str, name: str) -> bool:
+    """Whether the name given is the player who is speaking; an unknown speaker matches nobody."""
+
+    return bool(name) and player.strip().casefold() == name.casefold()
+
+
+def _remember_tool(store: MemoryStore, player: str, name: str) -> Callable[..., str]:
+    def remember(key: str, text: str, about: str | None = None) -> str:
+        result = store.remember(player, key, text, about=about, source=name or None)
         logger.info("memory remember ok=%s", not result.startswith("refused"))
         return result
 
@@ -53,6 +78,36 @@ def _forget_tool(store: MemoryStore, player: str) -> Callable[[str], str]:
         return result
 
     return forget
+
+
+def _call_out_lie_tool(
+    store: MemoryStore,
+    player_id: str,
+    name: str,
+    nudge: Callable[[], Awaitable[None]] | None,
+) -> Callable[[str, str, str], Awaitable[str]]:
+    async def call_out_lie(player: str, claim: str, fact: str) -> str:
+        if not _is_speaker(player, name):
+            return NOT_THE_SPEAKER
+        result = store.call_out_lie(player_id, claim, fact)
+        logger.info("lie called out ok=%s", result == LIE_NOTED)
+        # The affinity drop is sent only for a lie that was recorded, never for a refused one.
+        if result == LIE_NOTED and nudge is not None:
+            await nudge()
+        return result
+
+    return call_out_lie
+
+
+def _make_promise_tool(store: MemoryStore, player_id: str, name: str) -> Callable[..., str]:
+    def make_promise(player: str, kind: str, text: str, goal_id: int | None = None) -> str:
+        if not _is_speaker(player, name):
+            return NOT_THE_SPEAKER
+        result = store.make_promise(player_id, name, kind, text, goal_id)
+        logger.info("promise made ok=%s", result == PROMISE_MADE)
+        return result
+
+    return make_promise
 
 
 def _set_goal_tool(
@@ -86,12 +141,22 @@ def memory_toolset(
     player: str,
     has_memories: bool,
     track_debt: Callable[[int, str, DebtItem, int, int], Awaitable[bool]] | None = None,
+    *,
+    name: str = "",
+    nudge: Callable[[], Awaitable[None]] | None = None,
 ) -> FunctionToolset:
-    """A toolset with remember and set_goal; forget once there is a note to forget."""
+    """The memory toolset: remember, set_goal, call_out_lie and make_promise; forget once there is
+    a note to forget. name is the speaker's exact name, which lies and promises must match."""
 
     toolset = FunctionToolset()
-    toolset.add_function(_remember_tool(store, player), description=REMEMBER_DESCRIPTION)
+    toolset.add_function(_remember_tool(store, player, name), description=REMEMBER_DESCRIPTION)
     toolset.add_function(_set_goal_tool(store, track_debt), description=SET_GOAL_DESCRIPTION)
+    toolset.add_function(
+        _call_out_lie_tool(store, player, name, nudge), description=CALL_OUT_LIE_DESCRIPTION
+    )
+    toolset.add_function(
+        _make_promise_tool(store, player, name), description=MAKE_PROMISE_DESCRIPTION
+    )
     if has_memories:
         toolset.add_function(_forget_tool(store, player), description=FORGET_DESCRIPTION)
     return toolset

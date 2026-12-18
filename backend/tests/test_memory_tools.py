@@ -57,12 +57,23 @@ def _accepting(sent: list[tuple]):
 
 def test_only_remember_and_set_goal_are_offered_with_no_notes(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "w")) as db:
-        assert _advertised_tools(False, db) == ["remember", "set_goal"]
+        assert _advertised_tools(False, db) == [
+            "remember",
+            "set_goal",
+            "call_out_lie",
+            "make_promise",
+        ]
 
 
 def test_forget_is_offered_once_there_is_a_note_to_forget(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "w")) as db:
-        assert _advertised_tools(True, db) == ["remember", "set_goal", "forget"]
+        assert _advertised_tools(True, db) == [
+            "remember",
+            "set_goal",
+            "call_out_lie",
+            "make_promise",
+            "forget",
+        ]
 
 
 def test_update_goal_is_not_offered_at_all(tmp_path: Path):

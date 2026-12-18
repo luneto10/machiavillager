@@ -79,13 +79,13 @@ def test_a_hostile_world_name_stays_inside_the_data_folder(tmp_path: Path):
     assert files[0].parent == tmp_path / "worlds"
 
 
-def test_schema_version_is_seven(tmp_path: Path):
+def test_schema_version_is_nine(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")):
         pass
 
     files = list((tmp_path / "worlds").glob("*.sqlite"))
     with contextlib.closing(sqlite3.connect(files[0])) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 7
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 9
 
 
 def test_a_game_event_line_keeps_its_system_flag_across_a_reopen(tmp_path: Path):

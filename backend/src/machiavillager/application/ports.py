@@ -61,6 +61,27 @@ class Goal:
 
 
 @dataclass(frozen=True)
+class Hearsay:
+    """Something another player said about the player it is read for. Claimed, never fact."""
+
+    # The speaker who said it; None when the note has no source name.
+    source: str | None
+    # The claim as the speaker made it, about the subject, e.g. "stole bread".
+    text: str
+
+
+@dataclass(frozen=True)
+class Promise:
+    """A promise or a threat he made to a player, tied to a request when goal_id is set."""
+
+    id: int
+    # "promise" for a reward he will give, "threat" for a harm he will carry out.
+    kind: str
+    text: str
+    goal_id: int | None
+
+
+@dataclass(frozen=True)
 class GoalSet:
     """The result of creating a goal: what to read, and the id when a goal was made."""
 
@@ -75,14 +96,46 @@ class MemoryStore(Protocol):
     def active_goals(self) -> list[Goal]:
         """Return the goals still active, oldest first."""
 
-    def list(self, player: str) -> list[Memory]:
-        """Return the player's notes, oldest first."""
+    def remember(
+        self,
+        player: str,
+        key: str,
+        text: str,
+        *,
+        about: str | None = None,
+        source: str | None = None,
+    ) -> str:
+        """Save a note, replacing the text of a note with the same key. Return what to read.
 
-    def remember(self, player: str, key: str, text: str) -> str:
-        """Save a note, replacing the text of a note with the same key. Return what to read."""
+        With about, the note is hearsay: what source said about that other player.
+        """
 
     def forget(self, player: str, key: str) -> str:
         """Delete the note with this key. Return the result to read."""
+
+    def hearsay(self, about: str) -> list[Hearsay]:
+        """Return what other players said about this player, newest first, a few at most."""
+
+    def call_out_lie(self, player: str, claim: str, fact: str) -> str:
+        """Record a caught lie as a system note on the player. Return what to read."""
+
+    def caught_lies(self, player: str) -> int:
+        """How many lies he has caught this player in."""
+
+    def make_promise(
+        self, player: str, name: str, kind: str, text: str, goal_id: int | None
+    ) -> str:
+        """Record a promise or threat; the oldest lapses past the cap. Return the result."""
+
+    def active_promises(self, player: str) -> list[Promise]:
+        """Return the player's open promises and threats, oldest first."""
+
+    def keep_promises(self, goal_id: int) -> list[Promise]:
+        """Mark the open promises tied to a request as kept. Return the ones marked."""
+
+    # Last in the class: once list() exists, the name list in an annotation means the method.
+    def list(self, player: str) -> list[Memory]:
+        """Return the player's notes, oldest first."""
 
     def set_goal(
         self, text: str, player: str | None, item: str | None, amount: int | None
@@ -115,6 +168,10 @@ class MemoryTools:
     has_memories: bool
     # Starts a request in the game: goal id, player name, item, amount and days. True once tracked.
     track_debt: Callable[[int, str, DebtItem, int, int], Awaitable[bool]] | None = None
+    # The player's exact name: hearsay is sourced to it, and a promise or lie must name them.
+    name: str = ""
+    # Sends the small affinity drop for a caught lie; the lie is recorded even when this is None.
+    nudge: Callable[[], Awaitable[None]] | None = None
 
 
 class GameBridge(Protocol):

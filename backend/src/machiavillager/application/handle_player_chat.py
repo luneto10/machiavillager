@@ -4,7 +4,7 @@ import logging
 import random
 from collections import deque
 from collections.abc import Awaitable, Callable
-from typing import Final
+from typing import Final, NamedTuple
 
 from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.debt_tracking import track_debt
@@ -83,6 +83,9 @@ CUT_OFF_MARK: Final = " (cut off)"
 IRRITATED_MOOD: Final = "irritated"
 # The reason the mod shows for each kind floor value: an apology is +1, warm words are +2.
 KINDNESS_REASONS: Final = {1: "apology", 2: "kind words"}
+# A caught lie costs a little affinity: small, so one lie never sours a friendship on its own.
+LIE_AFFINITY_DELTA: Final = -2
+LIE_REASON: Final = "caught in a lie"
 # What a refusal reason means in plain words, for the model to react to; the reason is never quoted.
 REFUSAL_TEXT: Final = {
     "refused": "he is not in the mood",
@@ -107,6 +110,28 @@ INSULT_HINTS: Final[dict[Reaction, str]] = {
         "and make them feel it."
     ),
 }
+
+
+class _Recall(NamedTuple):
+    """What he recalls for one reply: the tools, notes and goals, and what bears on the speaker."""
+
+    tools: MemoryTools | None
+    notes: list[tuple[str, str]]
+    goals: list[tuple[int, str]]
+    hearsay: list[tuple[str | None, str]]
+    promises: list[tuple[str, str]]
+    caught_lies: int
+    ledger: list[str]
+
+
+def _ledger(goals: list[Goal]) -> list[str]:
+    """The requests as exact numbers: what the player has paid of what he was asked."""
+
+    return [
+        f"{goal.player or 'someone'} has paid {goal.paid} of {goal.amount} {ITEM_WORDS[goal.item]}."
+        for goal in goals
+        if goal.item is not None and goal.amount is not None
+    ]
 
 
 def conversation_key(event: PlayerChatEvent) -> str:
@@ -398,7 +423,7 @@ class HandlePlayerChat:
         # A line the detector missed may still need the world: the model gets tools for it instead.
         look = self._look_for(event, detection, places)
         actions = self._actions_for(event)
-        memory, notes, goals = self._memory_for(event)
+        recall = self._memory_for(event)
         past_summary = self._past_summary(key)
         topic = self._topic_for(event, actions)
 
@@ -419,9 +444,13 @@ class HandlePlayerChat:
             tools_offered=look is not None,
             actions_offered=actions is not None,
             quiet_seconds=self._store.gap_seconds(key),
-            memories=notes,
-            memory_tools=memory is not None,
-            goals=goals,
+            memories=recall.notes,
+            memory_tools=recall.tools is not None,
+            goals=recall.goals,
+            hearsay=recall.hearsay,
+            promises=recall.promises,
+            caught_lies=recall.caught_lies,
+            ledger=recall.ledger,
             on_his_mind=topic,
             insult_hint=INSULT_HINTS.get(reaction),
             past_summary=past_summary,
@@ -429,7 +458,7 @@ class HandlePlayerChat:
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
         reply = await self._writer.write_reply(
-            messages, irritated=irritated, look=look, actions=actions, memory=memory
+            messages, irritated=irritated, look=look, actions=actions, memory=recall.tools
         )
         lines = fill_coords(fill_places(reply.lines, places), npc)
 
@@ -496,30 +525,50 @@ class HandlePlayerChat:
         self._grudges[player] = grudge
         return reaction
 
-    def _memory_for(
-        self, event: PlayerChatEvent
-    ) -> tuple[MemoryTools | None, list[tuple[str, str]], list[tuple[int, str]]]:
-        """The memory tools for the player who spoke, his notes about them and his active goals.
+    def _memory_for(self, event: PlayerChatEvent) -> _Recall:
+        """What he recalls of the player who spoke: tools, notes, goals, hearsay, promises, ledger.
 
-        No tools and nothing listed when the memory feature is off.
+        Nothing at all when the memory feature is off.
         """
 
         if self._memories is None:
-            return None, [], []
+            return _Recall(None, [], [], [], [], 0, [])
         player = str(event.data.player_uuid)
+        name = event.data.player_name
         # The game day from the mod; without it a request shows no time left and is not timed.
         today = event.data.npc.day if event.data.npc is not None else None
         if today is not None:
             self._memories.note_day(today)
         notes = [(note.key, note.text) for note in self._memories.list(player)]
-        goals = [(goal.id, _goal_text(goal, today)) for goal in self._memories.active_goals()]
+        open_goals = self._memories.active_goals()
         tools = MemoryTools(
             self._memories,
             player,
             has_memories=bool(notes),
             track_debt=self._debt_tracker(today),
+            name=name,
+            nudge=self._lie_nudge(event),
         )
-        return tools, notes, goals
+        return _Recall(
+            tools=tools,
+            notes=notes,
+            goals=[(goal.id, _goal_text(goal, today)) for goal in open_goals],
+            hearsay=[(item.source, item.text) for item in self._memories.hearsay(name)],
+            promises=[(item.kind, item.text) for item in self._memories.active_promises(player)],
+            caught_lies=self._memories.caught_lies(player),
+            ledger=_ledger(open_goals),
+        )
+
+    def _lie_nudge(self, event: PlayerChatEvent) -> Callable[[], Awaitable[None]]:
+        """The small affinity drop for a caught lie, sent as his feeling about a line is."""
+
+        async def nudge() -> None:
+            feeling = Feeling(affinity_delta=LIE_AFFINITY_DELTA, reason=LIE_REASON)
+            await self._send_quick(
+                suggest_action(event, feeling, self._new_request_id()), "feeling"
+            )
+
+        return nudge
 
     def _past_summary(self, key: str) -> str | None:
         """His rolling summary of the older talk in this thread; None when off or not written."""

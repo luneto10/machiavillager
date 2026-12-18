@@ -7,7 +7,7 @@ import weakref
 from pathlib import Path
 from typing import Final, get_args
 
-from machiavillager.application.ports import Goal, GoalSet, Memory
+from machiavillager.application.ports import Goal, GoalSet, Hearsay, Memory, Promise
 from machiavillager.application.prompt_builder import ConversationLine
 from machiavillager.domain.protocol.common import MAX_DEBT_AMOUNT, MIN_DEBT_AMOUNT, DebtItem
 
@@ -19,6 +19,13 @@ MAX_TEXT_LENGTH: Final = 200
 MAX_MEMORIES_PER_PLAYER: Final = 20
 # His goals across the whole world: a short list he works on at once.
 MAX_ACTIVE_GOALS: Final = 5
+# What other players said about one player, newest first: the few shown to that player.
+HEARSAY_KEPT: Final = 5
+# Promises and threats he has open with one player; past the cap the oldest lapses.
+MAX_ACTIVE_PROMISES: Final = 5
+PROMISE_KINDS: Final = ("promise", "threat")
+# Caught lies are our own notes under this prefix, so a note the model writes may not use it.
+LIE_PREFIX: Final = "lie_"
 # The Black Book keeps only the newest entries; the mod holds the same cap in its protocol.
 BOOK_ENTRIES_KEPT: Final = 16
 DEBT_ITEMS: Final = get_args(DebtItem)
@@ -30,6 +37,12 @@ TOO_LONG: Final = "refused: too long"
 EMPTY: Final = "refused: empty"
 NO_SUCH_NOTE: Final = "refused: no such note"
 GOAL_SET: Final = "goal set"
+LIE_NOTED: Final = "noted: caught lying"
+PROMISE_MADE: Final = "promise made"
+RESERVED_KEY: Final = "refused: that key is reserved"
+ABOUT_SELF: Final = "refused: a note about the player you are talking to has no about"
+BAD_PROMISE_KIND: Final = "refused: kind must be promise or threat"
+NO_SUCH_GOAL: Final = "refused: no such open request of this player"
 
 TOO_MANY_GOALS: Final = "refused: too many active goals"
 DEBT_NEEDS_PLAYER: Final = "refused: a request needs the player's name"
@@ -39,7 +52,14 @@ DEBT_NEEDS_AMOUNT: Final = "refused: a request needs an amount"
 BAD_AMOUNT: Final = f"refused: amount must be {MIN_DEBT_AMOUNT} to {MAX_DEBT_AMOUNT}"
 
 # Every table that holds what he remembers. A wipe empties them; the schema and its version stay.
-WIPED_TABLES: Final[tuple[str, ...]] = ("messages", "memories", "summaries", "goals", "book")
+WIPED_TABLES: Final[tuple[str, ...]] = (
+    "messages",
+    "memories",
+    "summaries",
+    "goals",
+    "book",
+    "promises",
+)
 
 # One entry per schema version: entry n takes the database from user_version n-1 to n. A later
 # slice adds its change as the next entry, so an old file is upgraded when it is opened.
@@ -97,6 +117,21 @@ MIGRATIONS: Final[tuple[str, ...]] = (
     " ALTER TABLE goals ADD COLUMN amount INTEGER;"
     " ALTER TABLE goals ADD COLUMN paid INTEGER NOT NULL DEFAULT 0;"
     " ALTER TABLE goals ADD COLUMN due_day INTEGER;",
+    # A note heard about another player: the subject is in about, the speaker is the source.
+    "ALTER TABLE memories ADD COLUMN about TEXT; ALTER TABLE memories ADD COLUMN source TEXT;",
+    # A promise or threat to a player; goal_id ties it to a request, whose end resolves it.
+    """
+    CREATE TABLE promises (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        player TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('promise','threat')),
+        text TEXT NOT NULL,
+        goal_id INTEGER,
+        status TEXT NOT NULL CHECK (status IN ('active','kept','expired')),
+        created_at REAL NOT NULL DEFAULT (unixepoch())
+    );
+    CREATE INDEX promises_by_player ON promises (player, status);
+    """,
 )
 
 
@@ -196,43 +231,176 @@ class WorldDatabase:
             for goal_id, text, player, item, amount, paid, due_day in rows
         ]
 
-    def list(self, player: str) -> list[Memory]:
+    def hearsay(self, about: str) -> list[Hearsay]:
         rows = self._connection.execute(
-            "SELECT key, text, claimed FROM memories WHERE player = ? ORDER BY updated_at, rowid",
-            (player,),
+            "SELECT source, text FROM memories WHERE about COLLATE NOCASE = ?"
+            " ORDER BY updated_at DESC, rowid DESC LIMIT ?",
+            (about.strip(), HEARSAY_KEPT),
         ).fetchall()
-        return [Memory(key, text, claimed=bool(claimed)) for key, text, claimed in rows]
+        return [Hearsay(source, text) for source, text in rows]
 
-    def remember(self, player: str, key: str, text: str) -> str:
+    def remember(
+        self,
+        player: str,
+        key: str,
+        text: str,
+        *,
+        about: str | None = None,
+        source: str | None = None,
+    ) -> str:
         key, text = key.strip(), text.strip()
+        about = (about or "").strip() or None
         if not key or not text:
             return EMPTY
         if len(key) > MAX_KEY_LENGTH or len(text) > MAX_TEXT_LENGTH:
             return TOO_LONG
+        if key.startswith(LIE_PREFIX):
+            return RESERVED_KEY
+        if about is None:
+            self._put(player, key, text, claimed=True, about=None, source=None)
+            return NOTED
 
+        if len(about) > MAX_KEY_LENGTH:
+            return TOO_LONG
+        if source is not None and about.casefold() == source.casefold():
+            return ABOUT_SELF
+        # The subject is part of the stored key, so notes about two players never collide.
+        self._put(player, f"{about} / {key}", text, claimed=True, about=about, source=source)
+        return NOTED
+
+    def forget(self, player: str, key: str) -> str:
+        key = key.strip()
+        if key.startswith(LIE_PREFIX):
+            return NO_SUCH_NOTE
+        cursor = self._connection.execute(
+            "DELETE FROM memories WHERE player = ? AND key = ? AND about IS NULL", (player, key)
+        )
+        self._connection.commit()
+        return FORGOTTEN if cursor.rowcount else NO_SUCH_NOTE
+
+    def call_out_lie(self, player: str, claim: str, fact: str) -> str:
+        claim, fact = claim.strip(), fact.strip()
+        if not claim or not fact:
+            return EMPTY
+        text = f"caught lying: {claim} vs {fact}"
+        if len(text) > MAX_TEXT_LENGTH:
+            return TOO_LONG
+        # A system note, not the player's words: the model never wrote it from what was said.
+        key = f"{LIE_PREFIX}{self._last_lie_number(player) + 1}"
+        self._put(player, key, text, claimed=False, about=None, source=None)
+        return LIE_NOTED
+
+    def caught_lies(self, player: str) -> int:
+        return self._connection.execute(
+            "SELECT COUNT(*) FROM memories WHERE player = ? AND about IS NULL AND key GLOB ?",
+            (player, f"{LIE_PREFIX}*"),
+        ).fetchone()[0]
+
+    def make_promise(
+        self, player: str, name: str, kind: str, text: str, goal_id: int | None
+    ) -> str:
+        text = text.strip()
+        if kind not in PROMISE_KINDS:
+            return BAD_PROMISE_KIND
+        if not text:
+            return EMPTY
+        if len(text) > MAX_TEXT_LENGTH:
+            return TOO_LONG
+        if goal_id is not None and not self._open_request_of(name, goal_id):
+            return NO_SUCH_GOAL
+
+        active = self._connection.execute(
+            "SELECT COUNT(*) FROM promises WHERE player = ? AND status = 'active'", (player,)
+        ).fetchone()[0]
+        if active >= MAX_ACTIVE_PROMISES:
+            # The oldest lapses, so the newest promise always fits.
+            self._connection.execute(
+                "UPDATE promises SET status = 'expired' WHERE id = (SELECT id FROM promises"
+                " WHERE player = ? AND status = 'active' ORDER BY id LIMIT 1)",
+                (player,),
+            )
+        self._connection.execute(
+            "INSERT INTO promises (player, kind, text, goal_id, status)"
+            " VALUES (?, ?, ?, ?, 'active')",
+            (player, kind, text, goal_id),
+        )
+        self._connection.commit()
+        return PROMISE_MADE
+
+    def active_promises(self, player: str) -> list[Promise]:
+        rows = self._connection.execute(
+            "SELECT id, kind, text, goal_id FROM promises WHERE player = ? AND status = 'active'"
+            " ORDER BY id",
+            (player,),
+        ).fetchall()
+        return [Promise(row_id, kind, text, goal_id) for row_id, kind, text, goal_id in rows]
+
+    def keep_promises(self, goal_id: int) -> list[Promise]:
+        # Read before the update, so the promises returned are the ones this request just closed.
+        rows = self._connection.execute(
+            "SELECT id, kind, text, goal_id FROM promises WHERE goal_id = ? AND status = 'active'"
+            " ORDER BY id",
+            (goal_id,),
+        ).fetchall()
+        self._connection.execute(
+            "UPDATE promises SET status = 'kept' WHERE goal_id = ? AND status = 'active'",
+            (goal_id,),
+        )
+        self._connection.commit()
+        return [Promise(row_id, kind, text, goal_id) for row_id, kind, text, goal_id in rows]
+
+    # Below every method that returns a list[...]: once list() exists, that name means the method.
+    def list(self, player: str) -> list[Memory]:
+        # Hearsay is listed under its subject, never among the speaker's own notes.
+        rows = self._connection.execute(
+            "SELECT key, text, claimed FROM memories WHERE player = ? AND about IS NULL"
+            " ORDER BY updated_at, rowid",
+            (player,),
+        ).fetchall()
+        return [Memory(key, text, claimed=bool(claimed)) for key, text, claimed in rows]
+
+    def _open_request_of(self, name: str, goal_id: int) -> bool:
+        return (
+            self._connection.execute(
+                "SELECT 1 FROM goals WHERE id = ? AND player = ? AND status = 'active'",
+                (goal_id, name),
+            ).fetchone()
+            is not None
+        )
+
+    def _last_lie_number(self, player: str) -> int:
+        return self._connection.execute(
+            "SELECT COALESCE(MAX(CAST(SUBSTR(key, ?) AS INTEGER)), 0) FROM memories"
+            " WHERE player = ? AND about IS NULL AND key GLOB ?",
+            (len(LIE_PREFIX) + 1, player, f"{LIE_PREFIX}*"),
+        ).fetchone()[0]
+
+    def _put(
+        self,
+        player: str,
+        key: str,
+        text: str,
+        *,
+        claimed: bool,
+        about: str | None,
+        source: str | None,
+    ) -> None:
         exists = self._connection.execute(
             "SELECT 1 FROM memories WHERE player = ? AND key = ?", (player, key)
         ).fetchone()
         if exists is None:
             self._make_room(player)
-        # A note with the same key is overwritten in place, so it keeps its key and only its text
-        # and time change. Every note is claimed: the model wrote it from what a player said.
+        # A note with the same key is overwritten in place, so it keeps its key and only its text,
+        # provenance and time change.
         self._connection.execute(
-            "INSERT INTO memories (player, key, text, claimed, updated_at)"
-            " VALUES (?, ?, ?, 1, unixepoch())"
+            "INSERT INTO memories (player, key, text, claimed, updated_at, about, source)"
+            " VALUES (?, ?, ?, ?, unixepoch(), ?, ?)"
             " ON CONFLICT (player, key) DO UPDATE SET"
-            " text = excluded.text, updated_at = excluded.updated_at",
-            (player, key, text),
+            " text = excluded.text, claimed = excluded.claimed, updated_at = excluded.updated_at,"
+            " about = excluded.about, source = excluded.source",
+            (player, key, text, int(claimed), about, source),
         )
         self._connection.commit()
-        return NOTED
-
-    def forget(self, player: str, key: str) -> str:
-        cursor = self._connection.execute(
-            "DELETE FROM memories WHERE player = ? AND key = ?", (player, key.strip())
-        )
-        self._connection.commit()
-        return FORGOTTEN if cursor.rowcount else NO_SUCH_NOTE
 
     def set_goal(
         self, text: str, player: str | None, item: str | None, amount: int | None

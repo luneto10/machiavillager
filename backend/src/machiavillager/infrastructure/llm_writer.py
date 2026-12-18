@@ -318,6 +318,8 @@ def _toolsets(
                 memory.player,
                 memory.has_memories,
                 memory.track_debt,
+                name=memory.name,
+                nudge=memory.nudge,
             )
         )
     return toolsets or None

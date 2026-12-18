@@ -20,6 +20,12 @@ EVENT_TEXT: Final = {
 PAID_TEXT: Final = "{name} gave you {amount} {words}; {remaining} still owed."
 PAID_OFF_TEXT: Final = "{name} delivered all {amount} {words}."
 OVERDUE_TEXT: Final = "{name} let the deadline pass: {remaining} {words} never delivered."
+# Added to the event line when a request he made a promise or threat about closes, so he follows
+# through in words, as the one who said it.
+FOLLOW_THROUGH: Final = {
+    "promise": ' You promised them: "{text}". Say you keep your word.',
+    "threat": ' You warned them: "{text}". Say you warned them, and what comes now.',
+}
 
 
 def _event_text(data: GameEventData, paid_total: int) -> str:
@@ -61,13 +67,23 @@ class HandleGameEvent:
         data = event.data
         name = data.player_name
         paid_total = self._settle_debt(data)
-        line = ConversationLine(
-            speaker=name, text=_event_text(data, paid_total), from_npc=False, system=True
-        )
+        text = _event_text(data, paid_total) + self._follow_through(data)
+        line = ConversationLine(speaker=name, text=text, from_npc=False, system=True)
         self._store.add(f"player:{data.player_uuid}", line, self._clock())
 
         if self._on_activity is not None:
             self._on_activity(str(data.player_uuid), name, None)
+
+    def _follow_through(self, data: GameEventData) -> str:
+        """The promises and threats tied to a request that just closed, kept now; "" otherwise."""
+
+        closed = (data.kind == "paid_debt" and data.remaining == 0) or data.kind == "debt_overdue"
+        if self._memories is None or data.goal_id is None or not closed:
+            return ""
+        promises = self._memories.keep_promises(data.goal_id)
+        return "".join(
+            FOLLOW_THROUGH[promise.kind].format(text=promise.text) for promise in promises
+        )
 
     def _settle_debt(self, data: GameEventData) -> int:
         """Keep a payment or a missed deadline in the request; return the total paid so far."""
