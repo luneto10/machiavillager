@@ -384,3 +384,15 @@ def test_a_payment_uses_the_games_remaining_so_a_lost_event_never_skews_it(tmp_p
 
         # The first payment event (3 of 4) never arrived; the last one says 0 are left.
         assert db.pay_debt(goal_id, 1, "completed", 0) == 4
+
+
+def test_the_last_game_day_survives_a_reopen_and_a_wipe(tmp_path: Path):
+    path = tmp_path / "w.sqlite"
+    with contextlib.closing(WorldDatabase(path)) as first:
+        assert first.last_day() is None
+        first.note_day(46)
+        first.note_day(47)
+        first.wipe()
+
+    with contextlib.closing(WorldDatabase(path)) as reopened:
+        assert reopened.last_day() == 47

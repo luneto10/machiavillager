@@ -535,6 +535,18 @@ class WorldDatabase:
         )
         self._connection.commit()
 
+    def note_day(self, day: int) -> None:
+        with self._connection:
+            self._connection.execute(
+                "INSERT INTO world_day (id, day) VALUES (1, ?)"
+                " ON CONFLICT(id) DO UPDATE SET day = excluded.day",
+                (day,),
+            )
+
+    def last_day(self) -> int | None:
+        row = self._connection.execute("SELECT day FROM world_day WHERE id = 1").fetchone()
+        return None if row is None else row[0]
+
     def wipe(self) -> None:
         """Erase what he remembers of this world. One transaction, so a wipe is never half done."""
 

@@ -30,7 +30,8 @@ class WorldSession:
         """Set the store of the world that just opened, or None when the world closed."""
 
         self._store = store
-        self._last_day = None
+        # The day the world was last at, kept in its file so a restart does not forget it.
+        self._last_day = None if store is None else store.last_day()
 
     def hearsay(self, about: str) -> list[Hearsay]:
         return [] if self._store is None else self._store.hearsay(about)
@@ -136,6 +137,8 @@ class WorldSession:
 
     def note_day(self, day: int) -> None:
         self._last_day = day
+        if self._store is not None:
+            self._store.note_day(day)
 
     def last_day(self) -> int | None:
         return self._last_day

@@ -106,4 +106,12 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         text TEXT NOT NULL
     );
     """,
+    # The latest game day the mod reported, one row, so the chronicle can date events right after
+    # a restart. A wipe keeps it: the world's days go on.
+    """
+    CREATE TABLE world_day (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        day INTEGER NOT NULL
+    );
+    """,
 )
