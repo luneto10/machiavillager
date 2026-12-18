@@ -101,6 +101,8 @@ class StoryDataTest {
         assertEquals(1, data.openDebtOf(debtor, "minecraft:bread").orElseThrow().goalId());
         assertEquals(2, data.openDebtOf(debtor, "minecraft:coal").orElseThrow().goalId());
         assertTrue(data.openDebtOf(debtor, "minecraft:diamond").isEmpty());
+        // The held item's id comes from the registry as a fresh String, never the same instance.
+        assertEquals(1, data.openDebtOf(debtor, new String("minecraft:bread")).orElseThrow().goalId());
     }
 
     @Test

@@ -347,7 +347,7 @@ public final class StoryData extends SavedData {
     /** The oldest open request this player still owes him of this item, empty when they owe none of it. */
     public Optional<Debt> openDebtOf(UUID player, String item) {
         return debts.stream()
-                .filter(debt -> debt.debtor().equals(player) && debt.item() == item && debt.open())
+                .filter(debt -> debt.debtor().equals(player) && debt.item().equals(item) && debt.open())
                 .findFirst();
     }
 
