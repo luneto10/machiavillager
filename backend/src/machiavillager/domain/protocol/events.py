@@ -303,10 +303,12 @@ class GameEventData(ClosedModel):
     player_name: PlayerName = Field(
         description='The player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
     )
-    kind: Literal["hit", "player_died"] = Field(
+    kind: Literal["hit", "player_died", "killed_him", "gave_gift"] = Field(
         description=(
             'What happened. "hit": the player hit him. "player_died": the player died. '
-            'The backend writes the sentence from this; the mod sends no text. Example: "hit".'
+            '"killed_him": the player killed him. "gave_gift": the player gave him a pumpkin pie '
+            "he accepted. The backend writes the sentence from this; the mod sends no text. "
+            'Example: "hit".'
         )
     )
 

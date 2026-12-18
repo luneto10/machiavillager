@@ -8,6 +8,7 @@ from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.prompt_builder import (
     FIXED_RULES,
     PROFANITY_RULES,
+    TOOLS_LINE,
     WHERE_REMINDER,
     ConversationLine,
     build_prompt,
@@ -364,6 +365,35 @@ def test_state_block_says_what_he_does_if_asked_to_come(answer, words):
     state = _state(build_prompt(PERSONA, "Luciano", [], npc))
 
     assert f"If Luciano asks you to come: {words}" in state
+
+
+def test_on_his_mind_line_is_added_only_when_a_topic_is_given():
+    line = (
+        "On his mind today (bring it up only if the talk is idle or small talk, never force it, "
+        "never repeat it word for word): the bread rationing he decreed that nobody respects"
+    )
+
+    without = _state(build_prompt(PERSONA, "Luciano", [], NPC))
+    given = _state(
+        build_prompt(
+            PERSONA,
+            "Luciano",
+            [],
+            NPC,
+            on_his_mind="the bread rationing he decreed that nobody respects",
+        )
+    )
+
+    assert "On his mind today" not in without
+    assert line in given.splitlines()
+
+
+def test_on_his_mind_line_comes_before_the_tool_rules():
+    state = _state(
+        build_prompt(PERSONA, "Luciano", [], NPC, tools_offered=True, on_his_mind="a cat")
+    )
+
+    assert state.index("On his mind today") < state.index(TOOLS_LINE)
 
 
 def test_private_chat_tells_him_only_the_player_reads_it():

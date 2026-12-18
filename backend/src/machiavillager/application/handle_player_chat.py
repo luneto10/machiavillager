@@ -1,6 +1,8 @@
 """Answers one player_chat: builds the prompt, asks the writer, sends the speak action back."""
 
 import logging
+import random
+from collections import deque
 from collections.abc import Callable
 from typing import Final
 
@@ -25,6 +27,7 @@ from machiavillager.application.prompt_builder import (
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.action_gate import ActionKind, offered_actions
 from machiavillager.domain.npc_state import COORDINATE_PLACEHOLDERS, coordinate_values
+from machiavillager.domain.on_his_mind import NO_REPEAT_WINDOW, pick_topic
 from machiavillager.domain.perception import Detection, Need, detect, with_player
 from machiavillager.domain.perception_gate import offered_kinds
 from machiavillager.domain.places import fill_places, mask_places
@@ -243,6 +246,8 @@ class HandlePlayerChat:
         *,
         show_model: bool = False,
         memories: MemoryStore | None = None,
+        roll: Callable[[], float] = random.random,
+        on_activity: Callable[[str, str, str | None], None] | None = None,
     ) -> None:
         self._writer = writer
         self._bridge = bridge
@@ -258,6 +263,12 @@ class HandlePlayerChat:
         self._in_flight: set[str] = set()
         # Lines held during a reply, per player, in arrival order; they join the thread after it.
         self._pending: dict[str, list[PlayerChatEvent]] = {}
+        # Chooses the small-talk topic; injected so a test can pick one.
+        self._roll = roll
+        # Topics recently offered per player, so the same one does not come back soon.
+        self._topics: dict[str, deque[str]] = {}
+        # Told after each reply is sent, so the Black Book can count the talk with this player.
+        self._on_activity = on_activity
 
     async def __call__(self, event: PlayerChatEvent) -> None:
         player = event.data.player_uuid
@@ -333,6 +344,7 @@ class HandlePlayerChat:
         look = self._look_for(event, detection, places)
         actions = self._actions_for(event)
         memory, notes = self._memory_for(event)
+        topic = self._topic_for(event, actions)
 
         npc = event.data.npc
         messages = build_prompt(
@@ -352,6 +364,7 @@ class HandlePlayerChat:
             quiet_seconds=self._store.gap_seconds(key),
             memories=notes,
             memory_tools=memory is not None,
+            on_his_mind=topic,
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
@@ -392,6 +405,10 @@ class HandlePlayerChat:
         self._remember(key, lines, status)
         logger.info("reply %s finished: %s", action.request_id, status.status)
 
+        if self._on_activity is not None:
+            phase = npc.phase if npc is not None else None
+            self._on_activity(str(event.data.player_uuid), event.data.player_name, phase)
+
     def _memory_for(
         self, event: PlayerChatEvent
     ) -> tuple[MemoryTools | None, list[tuple[str, str]]]:
@@ -402,6 +419,19 @@ class HandlePlayerChat:
         player = str(event.data.player_uuid)
         notes = [(note.key, note.text) for note in self._memories.list(player)]
         return MemoryTools(self._memories, player, has_memories=bool(notes)), notes
+
+    def _topic_for(self, event: PlayerChatEvent, actions: GameActions | None) -> str | None:
+        """A small-talk topic the player has not heard lately; None when it is not small talk."""
+
+        # Action turns and overheard or butt-in lines are about the task, not a chat to fill.
+        if actions is not None or event.data.addressed not in ("name", "conversation"):
+            return None
+
+        player = str(event.data.player_uuid)
+        recent = self._topics.setdefault(player, deque(maxlen=NO_REPEAT_WINDOW))
+        topic = pick_topic(recent, self._roll())
+        recent.append(topic)
+        return topic
 
     def _actions_for(self, event: PlayerChatEvent) -> GameActions | None:
         """The action tools for this line, each run for the player who spoke; None when none fit."""

@@ -7,6 +7,7 @@ import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
+import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.lines.LineKey;
 import io.github.luneto10.machiavillager.domain.lines.SavedLinePools;
 import io.github.luneto10.machiavillager.domain.story.Personality;
@@ -56,6 +57,12 @@ public final class StoryData extends SavedData {
             .apply(instance, (stance, opposing, answeredTick) ->
                     new Commitment(Wire.parse(Stance.class, stance).orElse(Stance.UNDECIDED), opposing, answeredTick)));
 
+    // One black book note: the player's name and the text, stored under the same keys the wire uses.
+    private static final Codec<BookEntry> BOOK_ENTRY_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.fieldOf("player_name").forGetter(BookEntry::playerName),
+                    Codec.STRING.fieldOf("text").forGetter(BookEntry::text))
+            .apply(instance, BookEntry::new));
+
     private static final Codec<StoryData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.DOUBLE.fieldOf("ambition").forGetter(data -> data.progress.ambition()),
                     Codec.STRING.fieldOf("phase").forGetter(data -> data.progress.phase().name()),
@@ -80,7 +87,10 @@ public final class StoryData extends SavedData {
                     PlanCodec.FIELD.forGetter(data -> Optional.ofNullable(data.plan)),
                     // Optional, so saves from before the pie gift still load: nobody has been given a pie yet.
                     Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("gift_ticks", Map.of())
-                            .forGetter(data -> data.lastGiftTicks))
+                            .forGetter(data -> data.lastGiftTicks),
+                    // Optional, so saves from before the black book still load: he has written no notes yet.
+                    Codec.list(BOOK_ENTRY_CODEC).optionalFieldOf("black_book", List.of())
+                            .forGetter(data -> data.blackBook))
             .apply(instance, StoryData::restore));
 
     private static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
@@ -96,9 +106,11 @@ public final class StoryData extends SavedData {
     private Plan plan;
     // The game time of each player's last accepted pie. Empty until someone gives him one.
     private Map<UUID, Long> lastGiftTicks;
+    // The notes of his black book, saved whole. Empty until someone is written about.
+    private List<BookEntry> blackBook;
 
     public StoryData() {
-        this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of());
+        this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of(), List.of());
     }
 
     private StoryData(
@@ -108,7 +120,8 @@ public final class StoryData extends SavedData {
             Map<LineKey, List<String>> linePools,
             RespawnPlan respawn,
             Plan plan,
-            Map<UUID, Long> lastGiftTicks) {
+            Map<UUID, Long> lastGiftTicks,
+            List<BookEntry> blackBook) {
         this.progress = progress;
         this.relationships = relationships;
         this.summonOptOut = summonOptOut;
@@ -116,6 +129,7 @@ public final class StoryData extends SavedData {
         this.respawn = respawn;
         this.plan = plan;
         this.lastGiftTicks = lastGiftTicks;
+        this.blackBook = blackBook;
     }
 
     /** Loads the story of this server, or creates a fresh one the first time. */
@@ -200,6 +214,17 @@ public final class StoryData extends SavedData {
         setDirty();
     }
 
+    /** The notes of his black book, empty until someone is written about. */
+    public List<BookEntry> blackBook() {
+        return blackBook;
+    }
+
+    /** Replaces the whole black book. The backend sends every note each time, so the old ones are dropped. */
+    public void setBlackBook(List<BookEntry> entries) {
+        blackBook = List.copyOf(entries);
+        setDirty();
+    }
+
     /** Dev: sets ambition (the ratchet may keep it higher). */
     public void setAmbition(double value, Personality personality) {
         setProgress(progress.withAmbition(value, personality));
@@ -280,7 +305,8 @@ public final class StoryData extends SavedData {
             Map<String, List<String>> linePools,
             Optional<RespawnPlan> respawn,
             Optional<Plan> plan,
-            Map<UUID, Long> lastGiftTicks) {
+            Map<UUID, Long> lastGiftTicks,
+            List<BookEntry> blackBook) {
         // A phase nobody knows (an edited or corrupt save) falls back instead of throwing, like the stance does.
         Phase restoredPhase = savedPhase(phase, Phase.PARTNER);
         // Say so once, so a reset save is never silent; the unknown text itself is not logged.
@@ -296,7 +322,8 @@ public final class StoryData extends SavedData {
                 parsePools(linePools),
                 respawn.orElse(null),
                 plan.orElse(null),
-                Map.copyOf(lastGiftTicks));
+                Map.copyOf(lastGiftTicks),
+                List.copyOf(blackBook));
     }
 
     static Phase savedPhase(String saved, Phase fallback) {

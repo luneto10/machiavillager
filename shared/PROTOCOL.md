@@ -109,6 +109,17 @@
           - [3.9.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > kind`](#oneOf_i2_oneOf_i8_args_queries_items_kind)
           - [3.9.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > args > queries > QueryItem > arg`](#oneOf_i2_oneOf_i8_args_queries_items_arg)
     - [3.9.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > QueryAction > timeout_ms`](#oneOf_i2_oneOf_i8_timeout_ms)
+  - [3.10. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction`](#oneOf_i2_oneOf_i9)
+    - [3.10.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > v`](#oneOf_i2_oneOf_i9_v)
+    - [3.10.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > type`](#oneOf_i2_oneOf_i9_type)
+    - [3.10.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > request_id`](#oneOf_i2_oneOf_i9_request_id)
+    - [3.10.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > action`](#oneOf_i2_oneOf_i9_action)
+    - [3.10.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args`](#oneOf_i2_oneOf_i9_args)
+      - [3.10.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries`](#oneOf_i2_oneOf_i9_args_entries)
+        - [3.10.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries > BookEntry](#oneOf_i2_oneOf_i9_args_entries_items)
+          - [3.10.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries > BookEntry > player_name`](#oneOf_i2_oneOf_i9_args_entries_items_player_name)
+          - [3.10.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries > BookEntry > text`](#oneOf_i2_oneOf_i9_args_entries_items_text)
+    - [3.10.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > timeout_ms`](#oneOf_i2_oneOf_i9_timeout_ms)
 - [4. Property `Machiavillager bridge protocol > oneOf > ActionStatus`](#oneOf_i3)
   - [4.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted`](#oneOf_i3_oneOf_i0)
     - [4.1.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted > v`](#oneOf_i3_oneOf_i0_v)
@@ -475,6 +486,7 @@ Specific value: `1`
 | [StopFollowingAction](#oneOf_i2_oneOf_i6)       |
 | [PlaySoundAction](#oneOf_i2_oneOf_i7)           |
 | [QueryAction](#oneOf_i2_oneOf_i8)               |
+| [DeliverBlackBookAction](#oneOf_i2_oneOf_i9)    |
 
 ### <a name="oneOf_i2_oneOf_i0"></a>3.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > SpeakAction`
 
@@ -2018,6 +2030,189 @@ Must be one of:
 | **Required** | Yes       |
 
 **Description:** How long the mod may take before the action is reported as failed with reason timeout, in milliseconds. Between 100 and 120000. Example: 1500.
+
+| Restrictions |             |
+| ------------ | ----------- |
+| **Minimum**  | &ge; 100    |
+| **Maximum**  | &le; 120000 |
+
+### <a name="oneOf_i2_oneOf_i9"></a>3.10. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction`
+
+**Title:** DeliverBlackBookAction
+
+|                           |                                |
+| ------------------------- | ------------------------------ |
+| **Type**                  | `object`                       |
+| **Required**              | No                             |
+| **Additional properties** | Not allowed                    |
+| **Defined in**            | #/$defs/DeliverBlackBookAction |
+
+**Description:** Backend sends his Black Book; the mod stores it and drops a copy when he dies.
+
+| Property                                       | Pattern | Type    | Deprecated | Definition                      | Title/Description    |
+| ---------------------------------------------- | ------- | ------- | ---------- | ------------------------------- | -------------------- |
+| + [v](#oneOf_i2_oneOf_i9_v )                   | No      | const   | No         | -                               | V                    |
+| + [type](#oneOf_i2_oneOf_i9_type )             | No      | const   | No         | -                               | Type                 |
+| + [request_id](#oneOf_i2_oneOf_i9_request_id ) | No      | string  | No         | -                               | Request Id           |
+| + [action](#oneOf_i2_oneOf_i9_action )         | No      | const   | No         | -                               | Action               |
+| + [args](#oneOf_i2_oneOf_i9_args )             | No      | object  | No         | In #/$defs/DeliverBlackBookArgs | DeliverBlackBookArgs |
+| + [timeout_ms](#oneOf_i2_oneOf_i9_timeout_ms ) | No      | integer | No         | -                               | Timeout Ms           |
+
+#### <a name="oneOf_i2_oneOf_i9_v"></a>3.10.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i2_oneOf_i9_type"></a>3.10.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "action".
+
+Specific value: `"action"`
+
+#### <a name="oneOf_i2_oneOf_i9_request_id"></a>3.10.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > request_id`
+
+**Title:** Request Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the backend: act_ followed by 16 random hex characters. Unique per action; every action_status for this action echoes it. Example: act_3fa9c01b7e2d4f60.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^act_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eact_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i2_oneOf_i9_action"></a>3.10.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > action`
+
+**Title:** Action
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the allowlisted action. "deliver_black_book" replaces his private notes about players. The mod answers succeeded at once.
+
+Specific value: `"deliver_black_book"`
+
+#### <a name="oneOf_i2_oneOf_i9_args"></a>3.10.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args`
+
+**Title:** DeliverBlackBookArgs
+
+|                           |                              |
+| ------------------------- | ---------------------------- |
+| **Type**                  | `object`                     |
+| **Required**              | Yes                          |
+| **Additional properties** | Not allowed                  |
+| **Defined in**            | #/$defs/DeliverBlackBookArgs |
+
+**Description:** Arguments for deliver_black_book. See DeliverBlackBookArgs.
+
+| Property                                      | Pattern | Type  | Deprecated | Definition | Title/Description |
+| --------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
+| + [entries](#oneOf_i2_oneOf_i9_args_entries ) | No      | array | No         | -          | Entries           |
+
+##### <a name="oneOf_i2_oneOf_i9_args_entries"></a>3.10.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries`
+
+**Title:** Entries
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `array` |
+| **Required** | Yes     |
+
+**Description:** Every entry of the book, 0 to 16, one per player. Replaces the old book.
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | N/A                |
+| **Max items**        | 16                 |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                    | Description                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------------- |
+| [BookEntry](#oneOf_i2_oneOf_i9_args_entries_items) | One page of his Black Book: what he privately thinks of one player. |
+
+###### <a name="oneOf_i2_oneOf_i9_args_entries_items"></a>3.10.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries > BookEntry
+
+**Title:** BookEntry
+
+|                           |                   |
+| ------------------------- | ----------------- |
+| **Type**                  | `object`          |
+| **Required**              | No                |
+| **Additional properties** | Not allowed       |
+| **Defined in**            | #/$defs/BookEntry |
+
+**Description:** One page of his Black Book: what he privately thinks of one player.
+
+| Property                                                            | Pattern | Type   | Deprecated | Definition | Title/Description |
+| ------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
+| + [player_name](#oneOf_i2_oneOf_i9_args_entries_items_player_name ) | No      | string | No         | -          | Player Name       |
+| + [text](#oneOf_i2_oneOf_i9_args_entries_items_text )               | No      | string | No         | -          | Text              |
+
+###### <a name="oneOf_i2_oneOf_i9_args_entries_items_player_name"></a>3.10.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries > BookEntry > player_name`
+
+**Title:** Player Name
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** The player the entry is about, 1 to 16 characters. Example: "Luciano".
+
+| Restrictions                      |                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| **Min length**                    | 1                                                                                   |
+| **Max length**                    | 16                                                                                  |
+| **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
+
+###### <a name="oneOf_i2_oneOf_i9_args_entries_items_text"></a>3.10.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries > BookEntry > text`
+
+**Title:** Text
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** His private note about the player, in his voice, 1 to 256 characters. Never logged at INFO. Example: "Gave me a pie. Suspicious generosity."
+
+| Restrictions   |     |
+| -------------- | --- |
+| **Min length** | 1   |
+| **Max length** | 256 |
+
+#### <a name="oneOf_i2_oneOf_i9_timeout_ms"></a>3.10.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > timeout_ms`
+
+**Title:** Timeout Ms
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How long the mod may take before the action is reported as failed with reason timeout, in milliseconds. Between 100 and 120000. Example: 5000.
 
 | Restrictions |             |
 | ------------ | ----------- |
@@ -4199,11 +4394,13 @@ Specific value: `"game_event"`
 | **Type**     | `enum (of string)` |
 | **Required** | Yes                |
 
-**Description:** What happened. "hit": the player hit him. "player_died": the player died. The backend writes the sentence from this; the mod sends no text. Example: "hit".
+**Description:** What happened. "hit": the player hit him. "player_died": the player died. "killed_him": the player killed him. "gave_gift": the player gave him a pumpkin pie he accepted. The backend writes the sentence from this; the mod sends no text. Example: "hit".
 
 Must be one of:
 * "hit"
 * "player_died"
+* "killed_him"
+* "gave_gift"
 
 ## <a name="oneOf_i5"></a>6. Property `Machiavillager bridge protocol > oneOf > Error`
 

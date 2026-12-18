@@ -59,3 +59,23 @@ def test_a_game_event_does_not_count_as_the_player_speaking():
 
     # The gap is still the 10 s between the two chat lines, not reset or measured to the hit.
     assert store.gap_seconds(KEY) == 10.0
+
+
+def test_his_death_names_the_killer():
+    store = ConversationStore()
+
+    _handle(_event("killed_him"), store, FakeClock())
+
+    assert [line.text for line in store.recent(KEY, now=1000.0)] == [
+        "Luciano killed you. You came back, and you remember who did it."
+    ]
+
+
+def test_an_accepted_gift_is_remembered():
+    store = ConversationStore()
+
+    _handle(_event("gave_gift"), store, FakeClock())
+
+    assert [line.text for line in store.recent(KEY, now=1000.0)] == [
+        "Luciano gave you a pumpkin pie."
+    ]

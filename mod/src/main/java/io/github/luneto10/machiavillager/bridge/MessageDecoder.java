@@ -11,9 +11,11 @@ import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.ActionStatus;
 import io.github.luneto10.machiavillager.domain.bridge.Addressed;
+import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeError;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -97,6 +99,7 @@ final class MessageDecoder {
             case "speak" -> speakAction(object);
             case "suggest_relationship" -> suggestRelationship(object);
             case "deliver_lines" -> deliverLines(object);
+            case "deliver_black_book" -> deliverBlackBook(object);
             case "deliver_meeting" -> deliverMeeting(object);
             // The one line he says after the player's answer, which replaces the closing line.
             case "deliver_meeting_reply" -> deliverMeetingReply(object);
@@ -168,6 +171,17 @@ final class MessageDecoder {
                 optionalString(args, SITUATION).orElse(null),
                 stringList(args.get(LINES)),
                 timeoutMs(object));
+    }
+
+    // The whole book: every note he keeps is replaced. The schema bounds the count, the name and the text.
+    private static DeliverBlackBookAction deliverBlackBook(JsonObject object) {
+        List<BookEntry> entries = new ArrayList<>();
+        args(object).getAsJsonArray("entries").forEach(entry -> entries.add(bookEntry(entry.getAsJsonObject())));
+        return new DeliverBlackBookAction(requestId(object), entries, timeoutMs(object));
+    }
+
+    private static BookEntry bookEntry(JsonObject entry) {
+        return new BookEntry(string(entry, PLAYER_NAME), string(entry, "text"));
     }
 
     // The meeting id and the lines; the lines keep the order of the topics they answer.

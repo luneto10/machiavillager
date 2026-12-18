@@ -3,7 +3,9 @@ package io.github.luneto10.machiavillager.minecraft.npc;
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.behavior.DeathRules;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
+import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.story.RespawnPlan;
+import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.Optional;
@@ -14,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
@@ -46,12 +49,21 @@ public final class NpcRespawn {
         if (source.getEntity() instanceof Player killer) {
             chargeKiller(server, killer);
         }
+        if (source.getEntity() instanceof ServerPlayer killer) {
+            BridgeLifecycle.reportGameEvent(killer, GameEventKind.KILLED_HIM);
+        }
 
         // The game time comes from the overworld: it is saved with the world, so it does not reset on restart.
         long deathTick = server.overworld().getGameTime();
         RespawnPlan plan = RespawnPlan.after(
                 deathTick, dimensionId(level), npc.getX(), npc.getY(), npc.getZ());
-        StoryData.get(server).scheduleRespawn(plan);
+        StoryData data = StoryData.get(server);
+        data.scheduleRespawn(plan);
+
+        // A fresh copy of his notes, dropped where he fell. Nothing drops until he has written something.
+        if (!data.blackBook().isEmpty()) {
+            npc.spawnAtLocation(level, BlackBook.create(data.blackBook()));
+        }
     }
 
     /** True while he is dead and has not come back yet. */

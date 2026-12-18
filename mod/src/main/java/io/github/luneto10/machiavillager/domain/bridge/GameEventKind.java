@@ -8,7 +8,11 @@ public enum GameEventKind {
     /** A player hit him. */
     HIT("hit"),
     /** A player died. */
-    PLAYER_DIED("player_died");
+    PLAYER_DIED("player_died"),
+    /** A player killed him. */
+    KILLED_HIM("killed_him"),
+    /** A player gave him a pumpkin pie and he accepted it. */
+    GAVE_GIFT("gave_gift");
 
     private final String wire;
 

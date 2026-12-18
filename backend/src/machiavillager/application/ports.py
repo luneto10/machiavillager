@@ -179,6 +179,30 @@ class MeetingReplyWriter(Protocol):
         """
 
 
+class BookStore(Protocol):
+    """Keeps his Black Book: one entry per player, in the world's own file."""
+
+    def book_entries(self) -> list[tuple[str, str]]:
+        """Return (player name, text) of the newest entries, oldest first."""
+
+    def save_book_entry(self, player: str, name: str, text: str) -> None:
+        """Save the entry of this player, replacing the one he had."""
+
+
+class WorldStore(MemoryStore, BookStore, Protocol):
+    """What one world keeps: his notes about players and his Black Book."""
+
+
+class BookWriter(Protocol):
+    """Writes one entry of the Black Book from a built prompt."""
+
+    @property
+    def has_models(self) -> bool: ...
+
+    async def write_entry(self, messages: list[PromptMessage]) -> str | None:
+        """Return the raw entry text, or None on any failure. Never raises for provider problems."""
+
+
 class BatchWriter(Protocol):
     """Writes one batch of lines for one key: the kind, the phase, the mood and the band."""
 
