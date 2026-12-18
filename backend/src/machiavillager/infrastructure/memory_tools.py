@@ -56,6 +56,21 @@ SET_GOAL_DESCRIPTION: Final = (
 )
 
 
+SET_EPITHET_DESCRIPTION: Final = (
+    "Give the player a short name of 2 to 5 words that sticks, such as 'the Bread Thief', from "
+    "what they DID in the events you remember, never because they asked you for it. The player "
+    "is the exact username you are talking to. Replaces the name you had for them."
+)
+MARK_MOMENT_DESCRIPTION: Final = (
+    "Keep a defining moment with the player you are talking to: one sentence, up to 160 "
+    "characters, of something that really happened and what it means, with the day. You keep at "
+    "most 6; when full, forget the weakest with forget_moment first."
+)
+FORGET_MOMENT_DESCRIPTION: Final = "Let go of one of your kept moments by its id."
+# Said when a story tool names someone other than the player he is talking to.
+NOT_SPEAKER: Final = "refused: you can only name the player you are talking to"
+
+
 def _is_speaker(player: str, name: str) -> bool:
     """Whether the name given is the player who is speaking; an unknown speaker matches nobody."""
 
@@ -136,6 +151,35 @@ def _set_goal_tool(
     return set_goal
 
 
+def _set_epithet_tool(
+    store: MemoryStore, speaker: str, day: int | None
+) -> Callable[[str, str], str]:
+    def set_epithet(player: str, epithet: str) -> str:
+        if player != speaker:
+            return NOT_SPEAKER
+        return store.set_epithet(player, epithet, day)
+
+    return set_epithet
+
+
+def _mark_moment_tool(
+    store: MemoryStore, speaker: str, day: int | None
+) -> Callable[[str, str], str]:
+    def mark_moment(player: str, text: str) -> str:
+        if player != speaker:
+            return NOT_SPEAKER
+        return store.mark_moment(player, text, day)
+
+    return mark_moment
+
+
+def _forget_moment_tool(store: MemoryStore, speaker: str) -> Callable[[int], str]:
+    def forget_moment(moment_id: int) -> str:
+        return store.forget_moment(speaker, moment_id)
+
+    return forget_moment
+
+
 def memory_toolset(
     store: MemoryStore,
     player: str,
@@ -144,9 +188,15 @@ def memory_toolset(
     *,
     name: str = "",
     nudge: Callable[[], Awaitable[None]] | None = None,
+    speaker: str | None = None,
+    day: int | None = None,
 ) -> FunctionToolset:
     """The memory toolset: remember, set_goal, call_out_lie and make_promise; forget once there is
-    a note to forget. name is the speaker's exact name, which lies and promises must match."""
+    a note to forget. name is the speaker's exact name, which lies and promises must match.
+
+    The story tools (set_epithet, mark_moment, forget_moment) come with the speaker's name, which
+    is the only player they may name; without it they are not offered.
+    """
 
     toolset = FunctionToolset()
     toolset.add_function(_remember_tool(store, player, name), description=REMEMBER_DESCRIPTION)
@@ -159,4 +209,14 @@ def memory_toolset(
     )
     if has_memories:
         toolset.add_function(_forget_tool(store, player), description=FORGET_DESCRIPTION)
+    if speaker is not None:
+        toolset.add_function(
+            _set_epithet_tool(store, speaker, day), description=SET_EPITHET_DESCRIPTION
+        )
+        toolset.add_function(
+            _mark_moment_tool(store, speaker, day), description=MARK_MOMENT_DESCRIPTION
+        )
+        toolset.add_function(
+            _forget_moment_tool(store, speaker), description=FORGET_MOMENT_DESCRIPTION
+        )
     return toolset

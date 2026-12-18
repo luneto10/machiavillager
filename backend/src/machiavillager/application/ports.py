@@ -82,6 +82,23 @@ class Promise:
 
 
 @dataclass(frozen=True)
+class Epithet:
+    """The short name he calls a player by, and the one he called them before, if any."""
+
+    text: str
+    previous: str | None
+
+
+@dataclass(frozen=True)
+class Moment:
+    """One defining moment he keeps about a player, with the id he forgets it by."""
+
+    id: int
+    day: int | None
+    text: str
+
+
+@dataclass(frozen=True)
 class GoalSet:
     """The result of creating a goal: what to read, and the id when a goal was made."""
 
@@ -91,6 +108,13 @@ class GoalSet:
 
 class MemoryStore(Protocol):
     """Keeps the notes he makes about each player and his goals, in the world's own file."""
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
+    def moments(self, player: str) -> list[Moment]:
+        """Return the moments kept about the player, oldest first."""
+
+    def chronicle_recent(self, limit: int) -> list[tuple[int, str]]:
+        """Return (day, text) of the newest chronicle days, oldest first."""
 
     # Above list(): once that method exists, the name list in an annotation means the method.
     def active_goals(self) -> list[Goal]:
@@ -157,6 +181,24 @@ class MemoryStore(Protocol):
     def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
         """Add a payment to a request and set its status. Return the total paid so far."""
 
+    def epithet(self, player: str) -> Epithet | None:
+        """The short name he calls the player by, or None when he has none yet."""
+
+    def set_epithet(self, player: str, text: str, day: int | None) -> str:
+        """Name the player, keeping the old name as the previous one. Return what to read."""
+
+    def mark_moment(self, player: str, text: str, day: int | None) -> str:
+        """Keep a moment about the player, when there is room. Return what to read."""
+
+    def forget_moment(self, player: str, moment_id: int) -> str:
+        """Let go of one moment kept about the player. Return what to read."""
+
+    def has_lines(self, key: str) -> bool:
+        """Whether the conversation has any stored line yet."""
+
+    def append_chronicle(self, day: int, line: str) -> None:
+        """Join one line onto the day's chronicle entry, when it still fits."""
+
 
 @dataclass(frozen=True)
 class MemoryTools:
@@ -172,6 +214,10 @@ class MemoryTools:
     name: str = ""
     # Sends the small affinity drop for a caught lie; the lie is recorded even when this is None.
     nudge: Callable[[], Awaitable[None]] | None = None
+    # The name the player who spoke goes by in the game: the only player the story tools may name.
+    speaker: str | None = None
+    # The Minecraft day from the mod, or None when it did not say; moments are dated by it.
+    day: int | None = None
 
 
 class GameBridge(Protocol):

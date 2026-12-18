@@ -55,6 +55,9 @@ class FakeGoals:
     def last_day(self) -> int | None:
         return 10
 
+    def epithet(self, player: str) -> None:
+        return None
+
     def set_due_day(self, goal_id: int, day: int) -> None:
         self.due[goal_id] = day
 

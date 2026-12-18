@@ -154,6 +154,14 @@ class HandleMeetingNeeded:
         with self._in_flight.hold(meeting_id):
             await self._deliver(event.data)
 
+    def _epithet_of(self, name: str | None) -> tuple[str, str | None] | None:
+        """The name he gives this player, as (text, previous); None when he has none or no store."""
+
+        if name is None or self._memories is None:
+            return None
+        found = self._memories.epithet(name)
+        return None if found is None else (found.text, found.previous)
+
     def _gossip_notes(self, about: str | None) -> list[str] | None:
         """His Black Book notes on the gossiped player, by name; None when no book is open."""
 
@@ -184,6 +192,8 @@ class HandleMeetingNeeded:
             language=self._language(),
             profanity=self._profanity(),
             gossip_notes=self._gossip_notes(data.gossip_about),
+            epithet=self._epithet_of(data.player_name),
+            gossip_epithet=self._epithet_of(data.gossip_about),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.
