@@ -32,6 +32,11 @@ EVENT_TEXT: Final = {
     "player_died": "{name} died.",
     "killed_him": "{name} killed you. You came back, and you remember who did it.",
     "gave_gift": "{name} gave you a pumpkin pie.",
+    "took_scepter": (
+        "{name} took the Scepter and rules the empire in your place. "
+        "You are a rebel now, and you plot your return."
+    ),
+    "lost_scepter": "{name} lost the Scepter. The empire is yours to take back.",
 }
 PAID_TEXT: Final = "{name} gave you {amount} {words}; {remaining} still owed."
 PAID_OFF_TEXT: Final = "{name} delivered all {amount} {words}."
@@ -46,6 +51,8 @@ FOLLOW_THROUGH: Final = {
 CHRONICLE_TEXT: Final = {
     "player_died": "{name} died.",
     "killed_him": "{name} killed you.",
+    "took_scepter": "{name} took the Scepter from him.",
+    "lost_scepter": "{name} lost the Scepter.",
     # What he saw with his own eyes is the history worth telling; a few broken blocks are not.
     "villager_killed": "{name} killed a villager in front of him.",
     "iron_golem_killed": "{name} killed an iron golem in front of him.",
@@ -64,6 +71,8 @@ WITNESS_FEELINGS: Final = {
     "villager_killed": (-8, "killed a villager he saw"),
     "iron_golem_killed": (-6, "killed an iron golem he saw"),
     "blocks_broken": (-2, "broke blocks close to him"),
+    # A coup is personal: he does not forgive a hand on his throne.
+    "took_scepter": (-10, "took the Scepter from him"),
 }
 # The mod answers a suggestion at once, so a short wait keeps a silent mod from delaying the rest.
 SUGGESTION_TIMEOUT_MS: Final = 5_000

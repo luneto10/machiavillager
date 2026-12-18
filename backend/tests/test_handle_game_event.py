@@ -79,3 +79,21 @@ def test_an_accepted_gift_is_remembered():
     assert [line.text for line in store.recent(KEY, now=1000.0)] == [
         "Luciano gave you a pumpkin pie."
     ]
+
+
+def test_a_coup_is_remembered_with_who_took_the_scepter():
+    store = ConversationStore()
+
+    _handle(_event("took_scepter"), store, FakeClock())
+
+    [line] = store.recent(KEY, now=1000.0)
+    assert "Luciano took the Scepter" in line.text and "plot your return" in line.text
+
+
+def test_losing_the_scepter_is_remembered():
+    store = ConversationStore()
+
+    _handle(_event("lost_scepter"), store, FakeClock())
+
+    [line] = store.recent(KEY, now=1000.0)
+    assert line.text.startswith("Luciano lost the Scepter")

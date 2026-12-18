@@ -22,7 +22,11 @@ public enum GameEventKind {
     /** A player killed an iron golem he could see. */
     IRON_GOLEM_KILLED("iron_golem_killed", true),
     /** A player broke blocks near him: the count of one window, reported once it closes. */
-    BLOCKS_BROKEN("blocks_broken", true);
+    BLOCKS_BROKEN("blocks_broken", true),
+    /** A player seized the Scepter and rules in his place. */
+    TOOK_SCEPTER("took_scepter"),
+    /** A player lost the Scepter again. */
+    LOST_SCEPTER("lost_scepter");
 
     private final String wire;
     private final boolean witnessed;

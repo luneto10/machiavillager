@@ -5459,7 +5459,7 @@ Specific value: `"game_event"`
 | **Type**     | `enum (of string)` |
 | **Required** | Yes                |
 
-**Description:** What happened. "hit": the player hit him. "player_died": the player died. "killed_him": the player killed him. "gave_gift": the player gave him a pumpkin pie he accepted. "paid_debt": the player paid part or all of a debt. "debt_overdue": the debt ran out unpaid. "villager_killed": the player killed a villager he saw. "iron_golem_killed": the player killed an iron golem he saw. "blocks_broken": the player broke blocks close to him, counted in one window. The backend writes the sentence from this; the mod sends no text. Example: "hit".
+**Description:** What happened. "hit": the player hit him. "player_died": the player died. "killed_him": the player killed him. "gave_gift": the player gave him a pumpkin pie he accepted. "paid_debt": the player paid part or all of a debt. "debt_overdue": the debt ran out unpaid. "villager_killed": the player killed a villager he saw. "iron_golem_killed": the player killed an iron golem he saw. "blocks_broken": the player broke blocks close to him, counted in one window. "took_scepter": the player seized the Scepter and rules the empire in his place. "lost_scepter": the player lost it again. The backend writes the sentence from this; the mod sends no text. Example: "hit".
 
 Must be one of:
 * "hit"
@@ -5471,6 +5471,8 @@ Must be one of:
 * "villager_killed"
 * "iron_golem_killed"
 * "blocks_broken"
+* "took_scepter"
+* "lost_scepter"
 
 ##### <a name="oneOf_i4_oneOf_i5_data_count"></a>5.6.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > count`
 
