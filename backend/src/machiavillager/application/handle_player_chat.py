@@ -17,6 +17,7 @@ from machiavillager.application.ports import (
     LineWriter,
     MemoryStore,
     MemoryTools,
+    SummaryStore,
     WorldLook,
 )
 from machiavillager.application.prompt_builder import (
@@ -26,7 +27,14 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.action_gate import ActionKind, offered_actions
-from machiavillager.domain.grudge import SULK_AT, SULK_AT_ADORED, Grudge, Reaction, react
+from machiavillager.domain.grudge import (
+    SULK_AT,
+    SULK_AT_ADORED,
+    Grudge,
+    Reaction,
+    is_sulking,
+    react,
+)
 from machiavillager.domain.npc_state import (
     COORDINATE_PLACEHOLDERS,
     band_for_affinity,
@@ -88,8 +96,8 @@ INSULT_HINTS: Final[dict[Reaction, str]] = {
     "stop_it": "They insulted you twice in a few minutes. Tell them, in character, to cut it out.",
     "cold": "That is the third insult in a few minutes. Answer in one short, cold line.",
     "last_word": (
-        "That is enough insults. Say, in one short line, that you are done talking to them "
-        "until they apologize properly."
+        "That is enough insults. Your whole reply is one short line saying you are done talking "
+        "to them until they apologize properly. No joke, no question, nothing else."
     ),
     "forgive": (
         "They apologized more than once. Forgive them grudgingly, in character, "
@@ -266,6 +274,7 @@ class HandlePlayerChat:
         memories: MemoryStore | None = None,
         roll: Callable[[], float] = random.random,
         on_activity: Callable[[str, str, str | None], None] | None = None,
+        summaries: SummaryStore | None = None,
     ) -> None:
         self._writer = writer
         self._bridge = bridge
@@ -287,6 +296,8 @@ class HandlePlayerChat:
         self._topics: dict[str, deque[str]] = {}
         # Told after each reply is sent, so the Black Book can count the talk with this player.
         self._on_activity = on_activity
+        # None turns the rolling summary off: no older talk is read back into the prompt.
+        self._summaries = summaries
         # Grudges are not persisted: a backend restart forgives everyone.
         self._grudges: dict[str, Grudge] = {}
 
@@ -370,6 +381,7 @@ class HandlePlayerChat:
         look = self._look_for(event, detection, places)
         actions = self._actions_for(event)
         memory, notes = self._memory_for(event)
+        past_summary = self._past_summary(key)
         topic = self._topic_for(event, actions)
 
         npc = event.data.npc
@@ -392,6 +404,7 @@ class HandlePlayerChat:
             memory_tools=memory is not None,
             on_his_mind=topic,
             insult_hint=INSULT_HINTS.get(reaction),
+            past_summary=past_summary,
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
@@ -439,13 +452,15 @@ class HandlePlayerChat:
     def _grudge_reaction(self, event: PlayerChatEvent) -> Reaction:
         """How he takes this line given his grudge against the player; only lines said to him."""
 
+        # A line said near him never counts, but a sulk still means he ignores everything they say.
+        player = str(event.data.player_uuid)
         if event.data.addressed == "near":
-            return "normal"
+            sulking = is_sulking(self._grudges.get(player, Grudge()), self._clock())
+            return "silent" if sulking else "normal"
 
         # Adored players are harder to push into a sulk; the band is read from his affinity.
         npc = event.data.npc
         adored = npc is not None and band_for_affinity(npc.affinity) == "adored"
-        player = str(event.data.player_uuid)
         grudge, reaction = react(
             self._grudges.get(player, Grudge()),
             rude=rudeness_floor(event.data.text) < 0,
@@ -466,6 +481,14 @@ class HandlePlayerChat:
         player = str(event.data.player_uuid)
         notes = [(note.key, note.text) for note in self._memories.list(player)]
         return MemoryTools(self._memories, player, has_memories=bool(notes)), notes
+
+    def _past_summary(self, key: str) -> str | None:
+        """His rolling summary of the older talk in this thread; None when off or not written."""
+
+        if self._summaries is None:
+            return None
+        saved = self._summaries.summary(key)
+        return None if saved is None else saved[0]
 
     def _topic_for(self, event: PlayerChatEvent, actions: GameActions | None) -> str | None:
         """A small-talk topic the player has not heard lately; None when it is not small talk."""

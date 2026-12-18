@@ -3,6 +3,7 @@
 from typing import Final
 
 from machiavillager.application.ports import Memory, WorldStore
+from machiavillager.application.prompt_builder import ConversationLine
 
 # Read by the model when no world is open, so it knows a note could not be kept.
 NO_WORLD: Final = "refused: no memory right now"
@@ -26,6 +27,20 @@ class WorldSession:
     def save_book_entry(self, player: str, name: str, text: str) -> None:
         if self._store is not None:
             self._store.save_book_entry(player, name, text)
+
+    def summary(self, key: str) -> tuple[str, int] | None:
+        return None if self._store is None else self._store.summary(key)
+
+    def save_summary(self, key: str, text: str, upto_id: int) -> None:
+        if self._store is not None:
+            self._store.save_summary(key, text, upto_id)
+
+    def lines_outside_window(
+        self, key: str, after_id: int, window: int
+    ) -> list[tuple[int, ConversationLine]]:
+        return (
+            [] if self._store is None else self._store.lines_outside_window(key, after_id, window)
+        )
 
     def list(self, player: str) -> list[Memory]:
         return [] if self._store is None else self._store.list(player)

@@ -1329,6 +1329,20 @@ def test_lines_said_near_him_never_count_toward_a_sulk():
     assert not any(hint in _system_text(writer.calls[4][0]) for hint in INSULT_HINTS.values())
 
 
+def test_while_sulking_he_ignores_lines_said_near_him_too():
+    writer = FakeWriter()
+    clock = [0.0]
+    handler = _clocked_handler(writer, FakeBridge(_succeeded()), clock)
+
+    for n in range(4):
+        clock[0] = float(n)
+        _run(handler, _numbered_line("idiota", n))
+    clock[0] = 4.0
+    _run(handler, _numbered_line("Machiavillager is quiet today", 4, addressed="near"))
+
+    assert len(writer.calls) == 4
+
+
 def test_an_adored_player_is_sulked_at_only_after_six_insults():
     npc = _npc("calm").model_copy(update={"affinity": 90})
     writer = FakeWriter()
