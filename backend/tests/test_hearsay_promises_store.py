@@ -118,7 +118,7 @@ def test_promises_are_listed_and_past_five_the_oldest_lapses(tmp_path: Path):
 
 def test_a_promise_needs_a_known_kind_text_and_an_open_request_of_that_player(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "w")) as db:
-        bob_goal = db.set_goal("get bread", "Bob", "bread", 5).goal_id
+        bob_goal = db.set_goal("get bread", "Bob", "minecraft:bread", 5).goal_id
 
         assert db.make_promise(PLAYER, "Ana", "bribe", "gold", None) == BAD_PROMISE_KIND
         assert db.make_promise(PLAYER, "Ana", "promise", "   ", None) == EMPTY
@@ -129,7 +129,7 @@ def test_a_promise_needs_a_known_kind_text_and_an_open_request_of_that_player(tm
 
 def test_closing_a_request_keeps_the_promises_tied_to_it_only(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "w")) as db:
-        goal_id = db.set_goal("get bread", "Ana", "bread", 5).goal_id
+        goal_id = db.set_goal("get bread", "Ana", "minecraft:bread", 5).goal_id
         db.make_promise(PLAYER, "Ana", "promise", "I will reward you.", goal_id)
         db.make_promise(PLAYER, "Ana", "threat", "I will tell the village.", None)
 
@@ -165,7 +165,7 @@ def test_a_version_seven_file_keeps_its_notes_and_gains_hearsay_and_promises(tmp
         assert upgraded.remember(PLAYER, "rumor", "stole", about="Bob", source="Ana") == NOTED
         assert upgraded.make_promise(PLAYER, "Ana", "promise", "a reward", None) == PROMISE_MADE
         version = upgraded._connection.execute("PRAGMA user_version").fetchone()[0]
-    assert version == 9
+    assert version == len(MIGRATIONS)
 
 
 def test_a_version_eight_file_gains_the_promises_table(tmp_path: Path):

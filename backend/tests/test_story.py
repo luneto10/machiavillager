@@ -309,9 +309,11 @@ def test_the_chronicle_block_keeps_the_newest_days_within_its_budget():
 
 def test_a_settled_debt_is_written_to_the_chronicle_of_the_game_day(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "w")) as db:
-        goal_id = db.set_goal("get bread", NAME, "bread", 5).goal_id
+        goal_id = db.set_goal("get bread", NAME, "minecraft:bread", 5).goal_id
         world = DatedWorld(db, day=3)
-        event = _game_event("paid_debt", item="bread", goal_id=goal_id, amount=5, remaining=0)
+        event = _game_event(
+            "paid_debt", item="minecraft:bread", goal_id=goal_id, amount=5, remaining=0
+        )
 
         asyncio.run(HandleGameEvent(ConversationStore(), FakeClock(), memories=world)(event))
 
@@ -320,8 +322,10 @@ def test_a_settled_debt_is_written_to_the_chronicle_of_the_game_day(tmp_path: Pa
 
 def test_a_partial_payment_a_hit_and_an_unknown_day_are_not_written(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "w")) as db:
-        goal_id = db.set_goal("get bread", NAME, "bread", 5).goal_id
-        partial = _game_event("paid_debt", item="bread", goal_id=goal_id, amount=2, remaining=3)
+        goal_id = db.set_goal("get bread", NAME, "minecraft:bread", 5).goal_id
+        partial = _game_event(
+            "paid_debt", item="minecraft:bread", goal_id=goal_id, amount=2, remaining=3
+        )
         hit = _game_event("hit")
         death = _game_event("player_died")
         handle = HandleGameEvent(ConversationStore(), FakeClock(), memories=DatedWorld(db, None))

@@ -84,7 +84,7 @@ def test_schema_version_is_nine(tmp_path: Path):
 
     files = list((tmp_path / "worlds").glob("*.sqlite"))
     with contextlib.closing(sqlite3.connect(files[0])) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 9
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == len(MIGRATIONS)
 
 
 def test_a_game_event_line_keeps_its_system_flag_across_a_reopen(tmp_path: Path):

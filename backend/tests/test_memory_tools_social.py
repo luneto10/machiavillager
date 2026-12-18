@@ -130,7 +130,7 @@ def test_a_promise_to_someone_else_is_refused(tmp_path: Path):
 
 def test_a_promise_with_a_bad_kind_or_another_players_request_is_refused(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "w")) as db:
-        bob_goal = db.set_goal("get bread", "Bob", "bread", 5).goal_id
+        bob_goal = db.set_goal("get bread", "Bob", "minecraft:bread", 5).goal_id
         toolset = memory_toolset(db, PLAYER, False, name="Ana")
 
         bad_kind = _run("make_promise", {"player": "Ana", "kind": "bribe", "text": "gold"}, toolset)
