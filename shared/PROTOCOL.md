@@ -251,6 +251,12 @@
         - [5.4.6.12.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > item`](#oneOf_i4_oneOf_i3_data_debt_item)
         - [5.4.6.12.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > owed`](#oneOf_i4_oneOf_i3_data_debt_owed)
         - [5.4.6.12.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > paid`](#oneOf_i4_oneOf_i3_data_debt_paid)
+      - [5.4.6.13. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request`](#oneOf_i4_oneOf_i3_data_request)
+        - [5.4.6.13.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > item`](#oneOf_i4_oneOf_i3_data_request_item)
+        - [5.4.6.13.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > amount`](#oneOf_i4_oneOf_i3_data_request_amount)
+      - [5.4.6.14. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request`](#oneOf_i4_oneOf_i3_data_last_request)
+        - [5.4.6.14.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > item`](#oneOf_i4_oneOf_i3_data_last_request_item)
+        - [5.4.6.14.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > outcome`](#oneOf_i4_oneOf_i3_data_last_request_outcome)
   - [5.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent`](#oneOf_i4_oneOf_i4)
     - [5.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > v`](#oneOf_i4_oneOf_i4_v)
     - [5.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > type`](#oneOf_i4_oneOf_i4_type)
@@ -1180,6 +1186,8 @@ Must be one of:
 * "rain"
 * "despised_near"
 * "debtor_near"
+* "failed_request_near"
+* "delivered_request_near"
 
 ###### <a name="oneOf_i2_oneOf_i2_args_situation_anyOf_i1"></a>3.3.5.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverLinesAction > args > situation > anyOf > item 1`
 
@@ -3960,6 +3968,8 @@ Must be one of:
 * "rain"
 * "despised_near"
 * "debtor_near"
+* "failed_request_near"
+* "delivered_request_near"
 
 ###### <a name="oneOf_i4_oneOf_i2_data_situation_anyOf_i1"></a>5.3.6.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > LinesNeededEvent > data > situation > anyOf > item 1`
 
@@ -4069,20 +4079,22 @@ Specific value: `"meeting_needed"`
 
 **Description:** The meeting. See MeetingNeededData.
 
-| Property                                                | Pattern | Type                      | Deprecated | Definition                | Title/Description |
-| ------------------------------------------------------- | ------- | ------------------------- | ---------- | ------------------------- | ----------------- |
-| + [meeting_id](#oneOf_i4_oneOf_i3_data_meeting_id )     | No      | string                    | No         | -                         | Meeting Id        |
-| + [player_name](#oneOf_i4_oneOf_i3_data_player_name )   | No      | string                    | No         | -                         | Player Name       |
-| + [phase](#oneOf_i4_oneOf_i3_data_phase )               | No      | enum (of string)          | No         | -                         | Phase             |
-| + [mood](#oneOf_i4_oneOf_i3_data_mood )                 | No      | enum (of string)          | No         | -                         | Mood              |
-| + [affinity](#oneOf_i4_oneOf_i3_data_affinity )         | No      | integer                   | No         | -                         | Affinity          |
-| + [independence](#oneOf_i4_oneOf_i3_data_independence ) | No      | integer                   | No         | -                         | Independence      |
-| + [stance](#oneOf_i4_oneOf_i3_data_stance )             | No      | enum (of string)          | No         | -                         | Stance            |
-| - [scheme](#oneOf_i4_oneOf_i3_data_scheme )             | No      | enum (of string)          | No         | -                         | Scheme            |
-| + [topics](#oneOf_i4_oneOf_i3_data_topics )             | No      | array of enum (of string) | No         | -                         | Topics            |
-| - [village](#oneOf_i4_oneOf_i3_data_village )           | No      | object                    | No         | In #/$defs/MeetingVillage | MeetingVillage    |
-| - [gossip_about](#oneOf_i4_oneOf_i3_data_gossip_about ) | No      | string                    | No         | -                         | Gossip About      |
-| - [debt](#oneOf_i4_oneOf_i3_data_debt )                 | No      | object                    | No         | In #/$defs/MeetingDebt    | MeetingDebt       |
+| Property                                                | Pattern | Type                      | Deprecated | Definition                    | Title/Description  |
+| ------------------------------------------------------- | ------- | ------------------------- | ---------- | ----------------------------- | ------------------ |
+| + [meeting_id](#oneOf_i4_oneOf_i3_data_meeting_id )     | No      | string                    | No         | -                             | Meeting Id         |
+| + [player_name](#oneOf_i4_oneOf_i3_data_player_name )   | No      | string                    | No         | -                             | Player Name        |
+| + [phase](#oneOf_i4_oneOf_i3_data_phase )               | No      | enum (of string)          | No         | -                             | Phase              |
+| + [mood](#oneOf_i4_oneOf_i3_data_mood )                 | No      | enum (of string)          | No         | -                             | Mood               |
+| + [affinity](#oneOf_i4_oneOf_i3_data_affinity )         | No      | integer                   | No         | -                             | Affinity           |
+| + [independence](#oneOf_i4_oneOf_i3_data_independence ) | No      | integer                   | No         | -                             | Independence       |
+| + [stance](#oneOf_i4_oneOf_i3_data_stance )             | No      | enum (of string)          | No         | -                             | Stance             |
+| - [scheme](#oneOf_i4_oneOf_i3_data_scheme )             | No      | enum (of string)          | No         | -                             | Scheme             |
+| + [topics](#oneOf_i4_oneOf_i3_data_topics )             | No      | array of enum (of string) | No         | -                             | Topics             |
+| - [village](#oneOf_i4_oneOf_i3_data_village )           | No      | object                    | No         | In #/$defs/MeetingVillage     | MeetingVillage     |
+| - [gossip_about](#oneOf_i4_oneOf_i3_data_gossip_about ) | No      | string                    | No         | -                             | Gossip About       |
+| - [debt](#oneOf_i4_oneOf_i3_data_debt )                 | No      | object                    | No         | In #/$defs/MeetingDebt        | MeetingDebt        |
+| - [request](#oneOf_i4_oneOf_i3_data_request )           | No      | object                    | No         | In #/$defs/MeetingAsk         | MeetingAsk         |
+| - [last_request](#oneOf_i4_oneOf_i3_data_last_request ) | No      | object                    | No         | In #/$defs/MeetingLastRequest | MeetingLastRequest |
 
 ##### <a name="oneOf_i4_oneOf_i3_data_meeting_id"></a>5.4.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > meeting_id`
 
@@ -4251,6 +4263,7 @@ Must be one of:
 * "village"
 * "gossip"
 * "debt"
+* "request"
 * "bond"
 * "independence"
 * "question"
@@ -4394,6 +4407,115 @@ Must be one of:
 | ------------ | ------- |
 | **Minimum**  | &ge; 0  |
 | **Maximum**  | &le; 64 |
+
+##### <a name="oneOf_i4_oneOf_i3_data_request"></a>5.4.6.13. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request`
+
+**Title:** MeetingAsk
+
+|                           |                    |
+| ------------------------- | ------------------ |
+| **Type**                  | `object`           |
+| **Required**              | No                 |
+| **Additional properties** | Not allowed        |
+| **Defined in**            | #/$defs/MeetingAsk |
+
+**Description:** The new request he asks for. Required when "request" is in topics, and omitted otherwise. Explicit null is rejected. Example: {"item": "bread", "amount": 10}.
+
+| Property                                            | Pattern | Type             | Deprecated | Definition | Title/Description |
+| --------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [item](#oneOf_i4_oneOf_i3_data_request_item )     | No      | enum (of string) | No         | -          | Item              |
+| + [amount](#oneOf_i4_oneOf_i3_data_request_amount ) | No      | integer          | No         | -          | Amount            |
+
+###### <a name="oneOf_i4_oneOf_i3_data_request_item"></a>5.4.6.13.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > item`
+
+**Title:** Item
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** The item asked for. Set by the mod. Example: "bread".
+
+Must be one of:
+* "emerald"
+* "bread"
+* "wheat"
+* "iron_ingot"
+* "gold_ingot"
+* "coal"
+* "diamond"
+* "cooked_beef"
+
+###### <a name="oneOf_i4_oneOf_i3_data_request_amount"></a>5.4.6.13.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > amount`
+
+**Title:** Amount
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How many of the item, set by the mod. Example: 10.
+
+| Restrictions |         |
+| ------------ | ------- |
+| **Minimum**  | &ge; 1  |
+| **Maximum**  | &le; 64 |
+
+##### <a name="oneOf_i4_oneOf_i3_data_last_request"></a>5.4.6.14. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request`
+
+**Title:** MeetingLastRequest
+
+|                           |                            |
+| ------------------------- | -------------------------- |
+| **Type**                  | `object`                   |
+| **Required**              | No                         |
+| **Additional properties** | Not allowed                |
+| **Defined in**            | #/$defs/MeetingLastRequest |
+
+**Description:** The outcome of the player's last request, set when it ended since the last meeting. Omitted when there is none. Explicit null is rejected. Example: {"item": "bread", "outcome": "failed"}.
+
+| Property                                                   | Pattern | Type             | Deprecated | Definition | Title/Description |
+| ---------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [item](#oneOf_i4_oneOf_i3_data_last_request_item )       | No      | enum (of string) | No         | -          | Item              |
+| + [outcome](#oneOf_i4_oneOf_i3_data_last_request_outcome ) | No      | enum (of string) | No         | -          | Outcome           |
+
+###### <a name="oneOf_i4_oneOf_i3_data_last_request_item"></a>5.4.6.14.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > item`
+
+**Title:** Item
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** The item of that request. Set by the mod. Example: "bread".
+
+Must be one of:
+* "emerald"
+* "bread"
+* "wheat"
+* "iron_ingot"
+* "gold_ingot"
+* "coal"
+* "diamond"
+* "cooked_beef"
+
+###### <a name="oneOf_i4_oneOf_i3_data_last_request_outcome"></a>5.4.6.14.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > outcome`
+
+**Title:** Outcome
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** "failed": it ran out unpaid. "delivered": it was paid off. Set by the mod. Example: "failed".
+
+Must be one of:
+* "failed"
+* "delivered"
 
 ### <a name="oneOf_i4_oneOf_i4"></a>5.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent`
 

@@ -1,0 +1,1 @@
+{"v": 1, "type": "action", "request_id": "act_01HZX8K2P4", "action": "deliver_lines", "args": {"kind": "mutter", "phase": "seeds", "mood": "calm", "situation": "delivered_request_near", "lines": ["{player}, the bread arrived. Good, for once you did as you were told.", "{player}, thanks are not my habit, but consider this one given."]}, "timeout_ms": 30000}

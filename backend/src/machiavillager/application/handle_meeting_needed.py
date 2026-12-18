@@ -7,10 +7,18 @@ from collections.abc import Callable
 from typing import Final
 
 from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
+from machiavillager.application.debt_tracking import track_debt
 from machiavillager.application.delivery import send_logged
 from machiavillager.application.meeting_prompt import build_meeting_prompt
-from machiavillager.application.ports import BookStore, GameBridge, MeetingRequest, MeetingWriter
+from machiavillager.application.ports import (
+    BookStore,
+    GameBridge,
+    MeetingRequest,
+    MeetingWriter,
+    MemoryStore,
+)
 from machiavillager.application.prompt_builder import ProfanityLevel
+from machiavillager.domain.debt_rules import ITEM_WORDS, request_days
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
     PROTOCOL_VERSION,
@@ -35,8 +43,11 @@ def _mentions_number(line: str, number: int) -> bool:
     return re.search(rf"(?<![\d-]){re.escape(str(number))}(?!\d)", line) is not None
 
 
-def checked_lines(data: MeetingNeededData, raw: list[str]) -> list[str] | None:
-    """The talk's lines when all pass the rules, or None when the whole script is refused."""
+def checked_lines(data: MeetingNeededData, raw: list[str], days: int | None) -> list[str] | None:
+    """The talk's lines when all pass the rules, or None when the whole script is refused.
+
+    days is the effective days of the request, or None when the talk asks none.
+    """
 
     # The count comes first: a short or long script is refused without reading its text.
     if len(raw) != len(data.topics):
@@ -80,6 +91,19 @@ def checked_lines(data: MeetingNeededData, raw: list[str]) -> list[str] | None:
         ):
             logger.info("meeting %s refused: the village line lacks its numbers", data.meeting_id)
             return None
+
+    # The request line must carry its amount and its days, or the player hears another deadline.
+    if data.request is not None:
+        request_line = cleaned[data.topics.index("request")]
+        if not (
+            _mentions_number(request_line, data.request.amount)
+            and days is not None
+            and _mentions_number(request_line, days)
+        ):
+            logger.info(
+                "meeting %s refused: the request line lacks its amount or days", data.meeting_id
+            )
+            return None
     return cleaned
 
 
@@ -98,11 +122,14 @@ class HandleMeetingNeeded:
         profanity: Callable[[], ProfanityLevel],
         meetings_per_hour: int,
         book: BookStore | None = None,
+        memories: MemoryStore | None = None,
     ) -> None:
         self._writer = writer
         self._bridge = bridge
         # Read for the gossip: the Black Book is the only notes store keyed by name.
         self._book = book
+        # Where a request the talk asks for is written, so it exists like one made in chat.
+        self._memories = memories
         self._new_request_id = new_request_id
         self._read_persona = read_persona
         self._language = language
@@ -137,6 +164,11 @@ class HandleMeetingNeeded:
     async def _deliver(self, data: MeetingNeededData) -> None:
         """Write the whole talk in one call and send it, only when it passes the checks."""
 
+        # A request needs a store to live in and no open request for the same player.
+        if data.request is not None and not self._can_open_request(data.player_name):
+            logger.info("meeting %s refused: a request cannot be opened", data.meeting_id)
+            return
+
         messages = build_meeting_prompt(
             self._read_persona(),
             data,
@@ -147,14 +179,26 @@ class HandleMeetingNeeded:
 
         # The writer does not raise for provider problems; this guards against anything else.
         try:
-            raw = await self._writer.write_meeting(MeetingRequest(messages=messages))
+            draft = await self._writer.write_meeting(MeetingRequest(messages=messages))
         except Exception as error:
             # Type name only: the error text can hold provider details.
             logger.warning("meeting %s writer failed: %s", data.meeting_id, type(error).__name__)
             return
 
-        lines = checked_lines(data, raw)
+        days = (
+            None if data.request is None else request_days(data.request.amount, draft.request_days)
+        )
+        lines = checked_lines(data, draft.lines, days)
         if lines is None:
+            return
+
+        # A request is written and tracked before the talk goes out, so the talk never promises a
+        # request the game does not hold.
+        if (
+            data.request is not None
+            and days is not None
+            and not await self._open_request(data, days)
+        ):
             return
 
         # Timeout matches deliver_lines: the mod may take as long as it needs to store the talk.
@@ -172,3 +216,44 @@ class HandleMeetingNeeded:
 
         # Only the request id and the status are logged, never the lines.
         logger.info("meeting %s finished: %s", action.request_id, status.status)
+
+    def _can_open_request(self, player: str) -> bool:
+        """Whether a request may be written for this player: a store is open, none is still owed."""
+
+        if self._memories is None:
+            return False
+        return not any(
+            goal.player == player and goal.item is not None
+            for goal in self._memories.active_goals()
+        )
+
+    async def _open_request(self, data: MeetingNeededData, days: int) -> bool:
+        """Write the request as a goal, then ask the mod to track it. False when either fails."""
+
+        ask = data.request
+        if ask is None or self._memories is None:
+            return False
+        made = self._memories.set_goal(
+            f"{ITEM_WORDS[ask.item]} for the village", data.player_name, ask.item, ask.amount
+        )
+        if made.goal_id is None:
+            logger.info("meeting %s refused: the request was not written", data.meeting_id)
+            return False
+
+        tracked = await track_debt(
+            self._bridge,
+            self._new_request_id(),
+            made.goal_id,
+            data.player_name,
+            ask.item,
+            ask.amount,
+            days,
+        )
+        today = self._memories.last_day()
+        if tracked and today is not None:
+            self._memories.set_due_day(made.goal_id, today + days)
+        if not tracked:
+            # A request the game refuses is dropped, as a chat request is.
+            self._memories.discard_goal(made.goal_id)
+            logger.info("meeting %s refused: the game did not track the request", data.meeting_id)
+        return tracked

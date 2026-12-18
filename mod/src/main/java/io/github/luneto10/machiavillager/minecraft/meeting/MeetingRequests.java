@@ -6,8 +6,12 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.meeting.Briefing;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
+import io.github.luneto10.machiavillager.domain.debt.LastRequest;
+import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
+import io.github.luneto10.machiavillager.domain.debt.RequestNews;
+import io.github.luneto10.machiavillager.domain.meeting.RequestChoice;
 import io.github.luneto10.machiavillager.domain.meeting.GossipChoice;
-import io.github.luneto10.machiavillager.domain.meeting.GossipOdds;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingOdds;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingTalk;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Plan;
@@ -45,7 +49,7 @@ final class MeetingRequests {
      */
     static String gossipAbout(ServerLevel level, StoryData data, UUID target) {
         Map<UUID, String> names = nameablePlayers(level, data);
-        boolean rolled = GossipOdds.rolls(
+        boolean rolled = MeetingOdds.rolls(
                 data.meetingsSinceGossip(), data.progress().phase(), level.getRandom()::nextDouble);
         Optional<UUID> who = rolled
                 ? GossipChoice.pick(
@@ -81,8 +85,32 @@ final class MeetingRequests {
                 .orElse(null);
     }
 
+    /**
+     * The new request this talk asks for, or null when it asks none. A player who owes him one gets none; otherwise the
+     * odds roll, and the meeting is counted so the next one knows how long it has been.
+     */
+    static RequestAsk requestAsk(ServerLevel level, StoryData data, UUID target) {
+        boolean owes = data.openDebtOf(target).isPresent();
+        boolean rolled = !owes && MeetingOdds.rolls(
+                data.meetingsSinceRequest(), data.progress().phase(), level.getRandom()::nextDouble);
+        RequestAsk ask = rolled ? RequestChoice.pick(data.progress().phase(), level.getRandom()::nextDouble) : null;
+        data.recordRequestMeeting(ask != null);
+        return ask;
+    }
+
+    /** The news of the player's last request, cleared once taken: a meeting brings it up only once. Null when none. */
+    static RequestNews takeNews(StoryData data, UUID target) {
+        Optional<LastRequest> last = data.lastRequestOf(target);
+        if (last.isEmpty()) {
+            return null;
+        }
+        data.clearLastRequest(target);
+        return last.get().news();
+    }
+
     /** The facts the domain reads to pick which topics come up. */
-    static Briefing briefing(StoryData data, UUID target, boolean villageKnown, String gossipAbout, DebtOwed debt) {
+    static Briefing briefing(
+            StoryData data, UUID target, boolean villageKnown, String gossipAbout, DebtOwed debt, RequestAsk request) {
         return new Briefing(
                 data.progress().phase(),
                 villageKnown,
@@ -91,7 +119,8 @@ final class MeetingRequests {
                 data.stanceOf(target),
                 planReady(data),
                 gossipAbout,
-                debt);
+                debt,
+                request);
     }
 
     /** The request for the whole talk, asked once at the warning. */
@@ -104,7 +133,9 @@ final class MeetingRequests {
             List<Topic> agenda,
             Optional<Plan.Target> village,
             String gossipAbout,
-            DebtOwed debt) {
+            DebtOwed debt,
+            RequestAsk request,
+            RequestNews lastRequest) {
         return new MeetingNeededEvent(
                 EventIds.newEventId(),
                 Instant.now(),
@@ -119,7 +150,9 @@ final class MeetingRequests {
                 village.orElse(null),
                 planScheme(data),
                 gossipAbout,
-                debt);
+                debt,
+                request,
+                lastRequest);
     }
 
     /** The request for the line that answers what the player said; {@code spoken} is what he already said. */

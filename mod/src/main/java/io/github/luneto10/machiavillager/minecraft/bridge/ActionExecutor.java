@@ -157,8 +157,8 @@ public final class ActionExecutor {
     }
 
     /**
-     * The backend starts a debt the named player owes him. The player is found online, then in the server's name cache;
-     * a name neither knows is refused, so no debt is kept for nobody. Server thread only.
+     * The backend starts a debt the named player owes him. The player must be online;
+     * any other name is refused, so no debt is kept for nobody. Server thread only.
      */
     public void trackDebt(TrackDebtAction action) {
         String id = action.requestId();
@@ -177,19 +177,18 @@ public final class ActionExecutor {
                 action.item(),
                 action.amount(),
                 action.days(),
-                server.getTickCount()));
+                // World time, not the server's tick count: that one restarts at zero with the game, and a deadline must not.
+                server.overworld().getGameTime()));
         data.setDebts(updated);
         status.succeededAtOnce(id);
         // Logged by id, goal and amount only: the name stays out of the log.
         Machiavillager.LOGGER.info("track_debt id={} goal={} item={} amount={}", id, action.goalId(), action.item(), action.amount());
     }
 
+    // Online players only: the name cache asks Mojang over the network for a name it lacks, which would block the tick
+    // and could match a stranger's account. A request is made face to face, so the debtor is online.
     private Optional<UUID> findPlayer(String name) {
-        ServerPlayer online = server.getPlayerList().getPlayerByName(name);
-        if (online != null) {
-            return Optional.of(online.getUUID());
-        }
-        return server.services().nameToIdCache().get(name).map(known -> known.id());
+        return Optional.ofNullable(server.getPlayerList().getPlayerByName(name)).map(ServerPlayer::getUUID);
     }
 
     /**

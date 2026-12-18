@@ -4,6 +4,8 @@ import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
+import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
+import io.github.luneto10.machiavillager.domain.debt.RequestNews;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.SummonBlocker;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
@@ -83,6 +85,10 @@ public final class Meeting {
     private String gossipAbout;
     // What the player still owes him, null when nothing: set with the agenda, like gossipAbout.
     private DebtOwed debt;
+    // The new request the talk asks for, null when it asks none: set with the agenda, like debt.
+    private RequestAsk request;
+    // The news of the player's last request, null when none: sent once, then cleared.
+    private RequestNews lastRequest;
     // True once the backend was asked for the talk; the question is only put when it was.
     private boolean talkRequested;
     // The question turn is used once: after it, the held closing line is spoken and the meeting ends.
@@ -266,9 +272,12 @@ public final class Meeting {
         // The domain decides which topics come up; the same topics are asked for and later spoken.
         gossipAbout = MeetingRequests.gossipAbout(context.level(), data, target);
         debt = MeetingRequests.debtOf(data, target);
-        agenda = SummonAgenda.build(MeetingRequests.briefing(data, target, village.isPresent(), gossipAbout, debt));
-        MeetingNeededEvent event =
-                MeetingRequests.needed(meetingId, mood, player, target, data, agenda, village, gossipAbout, debt);
+        request = MeetingRequests.requestAsk(context.level(), data, target);
+        lastRequest = MeetingRequests.takeNews(data, target);
+        agenda = SummonAgenda.build(
+                MeetingRequests.briefing(data, target, village.isPresent(), gossipAbout, debt, request));
+        MeetingNeededEvent event = MeetingRequests.needed(
+                meetingId, mood, player, target, data, agenda, village, gossipAbout, debt, request, lastRequest);
 
         // Registered only once the request is queued, so a talk is never awaited for a meeting nobody asked.
         talkRequested = BridgeLifecycle.requestMeeting(event);
@@ -298,6 +307,7 @@ public final class Meeting {
                 affinity,
                 gossipAbout,
                 debt,
+                request,
                 script,
                 topic -> TopicLineKind.of(topic).flatMap(kind -> linePools()
                         .flatMap(pools -> pools.takeScripted(kind, phase, mood, band))));

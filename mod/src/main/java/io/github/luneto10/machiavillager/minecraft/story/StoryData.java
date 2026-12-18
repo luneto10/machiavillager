@@ -12,6 +12,8 @@ import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.DebtItem;
+import io.github.luneto10.machiavillager.domain.debt.LastRequest;
+import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.domain.lines.LineKey;
@@ -83,6 +85,20 @@ public final class StoryData extends SavedData {
                     Codec.LONG.fieldOf("due_tick").forGetter(Debt::dueTick))
             .apply(instance, Debt::new));
 
+    // The mark a request leaves on its player: the outcome, the item and the amount.
+    private static final Codec<LastRequest> LAST_REQUEST_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.xmap(
+                                    name -> Wire.parse(RequestOutcome.class, name).orElse(RequestOutcome.FAILED),
+                                    Wire::name)
+                            .fieldOf("outcome")
+                            .forGetter(LastRequest::outcome),
+                    Codec.STRING.xmap(
+                                    name -> Wire.parse(DebtItem.class, name).orElse(DebtItem.EMERALD), Wire::name)
+                            .fieldOf("item")
+                            .forGetter(LastRequest::item),
+                    Codec.INT.fieldOf("amount").forGetter(LastRequest::amount))
+            .apply(instance, LastRequest::new));
+
     // Read with the wire names; a value nobody knows falls back instead of failing the whole save.
     private static final Codec<NpcLanguage> LANGUAGE_CODEC = Codec.STRING.xmap(NpcLanguage::fromTag, NpcLanguage::tag);
     private static final Codec<Profanity> PROFANITY_CODEC = Codec.STRING.xmap(Profanity::fromWire, Profanity::wire);
@@ -133,8 +149,16 @@ public final class StoryData extends SavedData {
                     UUIDUtil.STRING_CODEC.optionalFieldOf("last_gossip_target")
                             .forGetter(carried -> Optional.ofNullable(carried.lastGossipTarget())),
                     // Optional, so saves from before the pending page still load: nothing is pending.
-                    Codec.list(Codec.STRING).optionalFieldOf("pending", List.of()).forGetter(Carried::pending))
-            .apply(instance, (meetings, target, pending) -> new Carried(meetings, target.orElse(null), pending)));
+                    Codec.list(Codec.STRING).optionalFieldOf("pending", List.of()).forGetter(Carried::pending),
+                    // Optional, so saves from before the requests still load: no meeting has counted toward one yet.
+                    Codec.INT.optionalFieldOf("meetings_since_request", 0)
+                            .forGetter(Carried::meetingsSinceRequest),
+                    // Optional, so saves from before the request marks still load: no player has news yet.
+                    Codec.unboundedMap(UUIDUtil.STRING_CODEC, LAST_REQUEST_CODEC)
+                            .optionalFieldOf("last_requests", Map.of())
+                            .forGetter(Carried::lastRequests))
+            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests) -> new Carried(
+                    meetings, target.orElse(null), pending, sinceRequest, lastRequests)));
 
     // One flat map: the main group and the carried fields are saved together.
     static final Codec<StoryData> CODEC = Codec.mapPair(CORE_CODEC, CARRIED_CODEC)
@@ -168,6 +192,9 @@ public final class StoryData extends SavedData {
     private UUID lastGossipTarget;
     // The unfinished goals he last wrote down. Empty until he has one.
     private List<String> pending = List.of();
+    // How many summoned meetings passed since a request was asked, and the mark each player's request left.
+    private int meetingsSinceRequest;
+    private Map<UUID, LastRequest> lastRequests = Map.of();
 
     public StoryData() {
         this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of(), List.of(),
@@ -421,16 +448,23 @@ public final class StoryData extends SavedData {
     }
 
     // The fields saved beside the main group, gathered for the codec.
-    private record Carried(int meetingsSinceGossip, UUID lastGossipTarget, List<String> pending) {}
+    private record Carried(
+            int meetingsSinceGossip,
+            UUID lastGossipTarget,
+            List<String> pending,
+            int meetingsSinceRequest,
+            Map<UUID, LastRequest> lastRequests) {}
 
     private Carried carried() {
-        return new Carried(meetingsSinceGossip, lastGossipTarget, pending);
+        return new Carried(meetingsSinceGossip, lastGossipTarget, pending, meetingsSinceRequest, lastRequests);
     }
 
     private StoryData withCarried(Carried carried) {
         meetingsSinceGossip = carried.meetingsSinceGossip();
         lastGossipTarget = carried.lastGossipTarget();
         pending = List.copyOf(carried.pending());
+        meetingsSinceRequest = carried.meetingsSinceRequest();
+        lastRequests = Map.copyOf(carried.lastRequests());
         return this;
     }
 
@@ -470,6 +504,45 @@ public final class StoryData extends SavedData {
     /** Replaces the pending goals. The backend sends the whole list each time. */
     public void setPending(List<String> texts) {
         pending = List.copyOf(texts);
+        setDirty();
+    }
+
+    /** How many summoned meetings passed since a request was asked. */
+    public int meetingsSinceRequest() {
+        return meetingsSinceRequest;
+    }
+
+    /** Counts one summoned meeting: one that asked a request resets the count, one that did not adds to it. */
+    public void recordRequestMeeting(boolean asked) {
+        meetingsSinceRequest = asked ? 0 : meetingsSinceRequest + 1;
+        setDirty();
+    }
+
+    /** The mark this player's last request left, empty when he has no news to bring up. */
+    public Optional<LastRequest> lastRequestOf(UUID player) {
+        return Optional.ofNullable(lastRequests.get(player));
+    }
+
+    /** Marks this player's request as ended. Replaces the map, so the saved value is never edited in place. */
+    public void recordLastRequest(UUID player, LastRequest last) {
+        Map<UUID, LastRequest> updated = new HashMap<>(lastRequests);
+        updated.put(player, last);
+        lastRequests = Map.copyOf(updated);
+        setDirty();
+    }
+
+    /** Clears this player's mark, once he has spoken of it. */
+    public void clearLastRequest(UUID player) {
+        Map<UUID, LastRequest> updated = new HashMap<>(lastRequests);
+        updated.remove(player);
+        lastRequests = Map.copyOf(updated);
+        setDirty();
+    }
+
+    /** Forgets the request count and every request mark: a wiped world starts with no news. */
+    public void clearRequestState() {
+        meetingsSinceRequest = 0;
+        lastRequests = Map.of();
         setDirty();
     }
 

@@ -12,6 +12,8 @@ public enum Topic {
     GOSSIP,
     /** He charges the player for the emeralds they still owe him. */
     DEBT,
+    /** He asks the player for a new request: an item, and how many of it. Never with a debt. */
+    REQUEST,
     /** How he feels about you. */
     BOND,
     /** That he needs nobody. */

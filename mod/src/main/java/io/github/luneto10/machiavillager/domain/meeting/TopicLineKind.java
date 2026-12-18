@@ -23,6 +23,7 @@ public final class TopicLineKind {
             // No pool for gossip or the question: their fixed text speaks.
             case GOSSIP -> Optional.empty();
             case DEBT -> Optional.empty();
+            case REQUEST -> Optional.empty();
             case QUESTION -> Optional.empty();
             case CLOSING -> Optional.of(LineKind.MEETING_CLOSING);
         };

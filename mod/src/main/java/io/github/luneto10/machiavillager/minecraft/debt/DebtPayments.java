@@ -1,11 +1,17 @@
 package io.github.luneto10.machiavillager.minecraft.debt;
 
+import io.github.luneto10.machiavillager.domain.debt.DebtReceipt;
+import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
+import io.github.luneto10.machiavillager.minecraft.settings.ServerSettings;
+import net.minecraft.world.entity.Entity;
+
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.bridge.DebtFacts;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import io.github.luneto10.machiavillager.domain.debt.DebtRules;
+import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.ArrayList;
@@ -24,7 +30,7 @@ public final class DebtPayments {
      * backend. Returns false and takes nothing when the item is not one he asked for, or the player owes none of it,
      * so those items stay in the player's hand.
      */
-    public static boolean pay(ServerLevel level, Player player, ItemStack held) {
+    public static boolean pay(Entity npc, ServerLevel level, Player player, ItemStack held) {
         Optional<DebtItem> item = DebtItems.of(held.getItem());
         if (item.isEmpty()) {
             return false;
@@ -32,6 +38,7 @@ public final class DebtPayments {
         StoryData data = StoryData.get(level.getServer());
         Optional<Debt> open = data.openDebtOf(player.getUUID(), item.get());
         if (open.isEmpty()) {
+            Machiavillager.LOGGER.info("no open request for {}; debts held={}", item.get(), data.debts().size());
             return false;
         }
 
@@ -48,8 +55,17 @@ public final class DebtPayments {
             updated.set(index, after);
         } else {
             updated.remove(index);
+            // Paid in full: he keeps the news of the delivery until he next speaks of it.
+            data.recordLastRequest(after.debtor(), LastRequest.delivered(after));
         }
         data.setDebts(updated);
+        // Said at once and by the game, so the player always hears what counted and what is still owed.
+        NpcSpeech.say(npc, DebtReceipt.line(
+                ServerSettings.current(level.getServer()).language(),
+                after.item(),
+                payment.taken(),
+                after.remaining(),
+                after.owed()));
 
         BridgeLifecycle.reportDebtEvent(
                 after.debtor(),

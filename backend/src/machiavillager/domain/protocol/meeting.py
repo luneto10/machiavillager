@@ -63,6 +63,31 @@ class MeetingDebt(ClosedModel):
     )
 
 
+class MeetingAsk(ClosedModel):
+    """A new request the talk asks for: the item and the amount. The backend sets the deadline."""
+
+    item: DebtItem = Field(description='The item asked for. Set by the mod. Example: "bread".')
+    amount: int = Field(
+        ge=MIN_DEBT_AMOUNT,
+        le=MAX_DEBT_AMOUNT,
+        description="How many of the item, set by the mod. Example: 10.",
+    )
+
+
+class MeetingLastRequest(ClosedModel):
+    """The outcome of the player's last request, which the talk may bring up once."""
+
+    item: DebtItem = Field(
+        description='The item of that request. Set by the mod. Example: "bread".'
+    )
+    outcome: Literal["failed", "delivered"] = Field(
+        description=(
+            '"failed": it ran out unpaid. "delivered": it was paid off. Set by the mod. '
+            'Example: "failed".'
+        ),
+    )
+
+
 class MeetingNeededData(ClosedModel):
     """Payload for meeting_needed: he summoned a player, and the backend writes the whole talk."""
 
@@ -150,6 +175,26 @@ class MeetingNeededData(ClosedModel):
             'Explicit null is rejected. Example: {"owed": 12, "paid": 4}.'
         ),
     )  # type: ignore[assignment]
+    # Not Optional on purpose: explicit null is rejected. Required when "request" is in topics,
+    # refused otherwise: the model validator below checks it.
+    request: MeetingAsk = Field(
+        default=None,
+        description=(
+            'The new request he asks for. Required when "request" is in topics, and omitted '
+            "otherwise. "
+            'Explicit null is rejected. Example: {"item": "bread", "amount": 10}.'
+        ),
+    )  # type: ignore[assignment]
+    # Optional: the outcome of the player's last request, which the talk may bring up.
+    # Explicit null is rejected.
+    last_request: MeetingLastRequest = Field(
+        default=None,
+        description=(
+            "The outcome of the player's last request, set when it ended since the last meeting. "
+            "Omitted when there is none. Explicit null is rejected. "
+            'Example: {"item": "bread", "outcome": "failed"}.'
+        ),
+    )  # type: ignore[assignment]
 
     @model_validator(mode="after")
     def _topics_fit_the_talk(self) -> "MeetingNeededData":
@@ -175,6 +220,14 @@ class MeetingNeededData(ClosedModel):
             raise ValueError('debt must be omitted when "debt" is not in topics')
         if self.debt is not None and self.debt.paid >= self.debt.owed:
             raise ValueError("debt must still have an amount owed")
+        has_request_topic = "request" in self.topics
+        if has_request_topic and self.request is None:
+            raise ValueError('request is required when "request" is in topics')
+        if self.request is not None and not has_request_topic:
+            raise ValueError('request must be omitted when "request" is not in topics')
+        # One open request per player: no new request while an old one is still owed.
+        if has_request_topic and has_debt_topic:
+            raise ValueError('"request" and "debt" cannot be in topics together')
         # A JSON Schema cannot place one value relative to another, so this rule lives here too.
         if "question" in self.topics and self.topics[-2] != "question":
             raise ValueError('"question" must be the second to last topic, right before "closing"')

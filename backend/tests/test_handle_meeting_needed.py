@@ -7,7 +7,7 @@ from fakes import FakeBridge
 
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.meeting_prompt import MEETING_USER_MESSAGE
-from machiavillager.application.ports import BridgeUnavailable, MeetingRequest
+from machiavillager.application.ports import BridgeUnavailable, MeetingDraft, MeetingRequest
 from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
     MeetingNeededData,
@@ -34,19 +34,21 @@ class FakeMeetingWriter:
         answer: list[str] | None = None,
         error: Exception | None = None,
         gate: asyncio.Event | None = None,
+        request_days: int | None = None,
     ) -> None:
         self._answer = answer or []
+        self._request_days = request_days
         self._error = error
         self._gate = gate
         self.requests: list[MeetingRequest] = []
 
-    async def write_meeting(self, request: MeetingRequest) -> list[str]:
+    async def write_meeting(self, request: MeetingRequest) -> MeetingDraft:
         self.requests.append(request)
         if self._gate is not None:
             await self._gate.wait()
         if self._error is not None:
             raise self._error
-        return list(self._answer)
+        return MeetingDraft(list(self._answer), self._request_days)
 
 
 def _event(

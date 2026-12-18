@@ -12,15 +12,30 @@ public enum LineSituation {
     NIGHT,
     RAIN,
     DESPISED_NEAR,
-    DEBTOR_NEAR;
+    DEBTOR_NEAR,
+    FAILED_REQUEST_NEAR,
+    DELIVERED_REQUEST_NEAR;
 
     /**
-     * The situation the facts name. A debtor nearby outranks a despised player, a despised player outranks rain, and
-     * rain outranks night; with none of them, the plain NONE pool.
+     * The situation the facts name. A debtor nearby outranks a request that just failed or was delivered, those outrank
+     * a despised player, a despised player outranks rain, and rain outranks night; with none of them, the plain NONE
+     * pool.
      */
-    public static LineSituation pick(boolean debtorNear, boolean despisedNear, boolean raining, boolean night) {
+    public static LineSituation pick(
+            boolean debtorNear,
+            boolean failedRequestNear,
+            boolean deliveredRequestNear,
+            boolean despisedNear,
+            boolean raining,
+            boolean night) {
         if (debtorNear) {
             return DEBTOR_NEAR;
+        }
+        if (failedRequestNear) {
+            return FAILED_REQUEST_NEAR;
+        }
+        if (deliveredRequestNear) {
+            return DELIVERED_REQUEST_NEAR;
         }
         if (despisedNear) {
             return DESPISED_NEAR;
@@ -32,6 +47,11 @@ public enum LineSituation {
             return NIGHT;
         }
         return NONE;
+    }
+
+    /** Whether a mutter in this situation names the player it speaks to, so the line carries {player}. */
+    public boolean namesPlayer() {
+        return this == DEBTOR_NEAR || this == FAILED_REQUEST_NEAR || this == DELIVERED_REQUEST_NEAR;
     }
 
     /** The lowercase name used on the wire and in saved ids, such as "despised_near". Empty for NONE. */

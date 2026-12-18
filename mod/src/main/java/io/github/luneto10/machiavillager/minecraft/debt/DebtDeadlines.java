@@ -6,6 +6,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DebtFacts;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.DebtRules;
+import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.List;
@@ -22,10 +23,11 @@ public final class DebtDeadlines {
     }
 
     static void tick(MinecraftServer server) {
-        long now = server.getTickCount();
-        if (now % DebtRules.DEADLINE_CHECK_TICKS != 0) {
+        if (server.getTickCount() % DebtRules.DEADLINE_CHECK_TICKS != 0) {
             return;
         }
+        // Deadlines are in world time, which the save keeps, so a restart neither resets nor skips them.
+        long now = server.overworld().getGameTime();
 
         StoryData data = StoryData.get(server);
         List<Debt> overdue = data.debts().stream().filter(debt -> debt.overdue(now)).toList();
@@ -37,6 +39,8 @@ public final class DebtDeadlines {
         for (Debt debt : overdue) {
             int lowered = DebtRules.affinityAfterOverdue(relationships.affinityOf(debt.debtor()));
             relationships = relationships.withAffinity(debt.debtor(), lowered);
+            // The player's request ran out: he keeps the news until he next speaks of it.
+            data.recordLastRequest(debt.debtor(), LastRequest.failed(debt));
             BridgeLifecycle.reportDebtEvent(
                     debt.debtor(),
                     debt.debtorName(),

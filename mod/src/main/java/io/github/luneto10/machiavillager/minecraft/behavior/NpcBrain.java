@@ -437,14 +437,24 @@ public final class NpcBrain {
     private void mutter(PathfinderMob npc, ServerLevel level, boolean forced) {
         StoryData data = story(level);
         LineSituation situation = LineSituationReader.read(npc, level, data);
-        scriptedLine(level, LineKind.MUTTER, AffinityBand.NONE, situation, forced).ifPresent(line -> {
-            // A debtor line names the player it reminds, so the nearest debtor's name goes in.
-            Optional<String> debtor = LineSituationReader.debtorName(npc, level, data);
-            String spoken = situation == LineSituation.DEBTOR_NEAR && debtor.isPresent()
-                    ? LineRules.fill(line, debtor.get(), 0, 0)
-                    : line;
+        // A debtor or request line names the player it speaks to, so the nearest such player's name goes in.
+        Optional<LineSituationReader.Named> named = LineSituationReader.named(npc, level, data, situation);
+        Optional<String> situational = scriptedLine(level, LineKind.MUTTER, AffinityBand.NONE, situation, forced);
+        if (situational.isPresent()) {
+            String line = situational.get();
+            String spoken = named.map(player -> LineRules.fill(line, player.name(), 0, 0)).orElse(line);
             NpcSpeech.whisper(npc, spoken);
-        });
+            // A request line used up the news of that request: the mark clears only once the line is said.
+            named.filter(LineSituationReader.Named::requestMark)
+                    .ifPresent(player -> story(level).clearLastRequest(player.player()));
+            return;
+        }
+
+        // No line for this situation yet (its pool is being written): a plain mutter instead of silence, mark kept.
+        if (situation != LineSituation.NONE) {
+            scriptedLine(level, LineKind.MUTTER, AffinityBand.NONE, LineSituation.NONE, forced)
+                    .ifPresent(line -> NpcSpeech.whisper(npc, line));
+        }
     }
 
     private Optional<String> scriptedLine(ServerLevel level, LineKind kind, AffinityBand band, boolean forced) {

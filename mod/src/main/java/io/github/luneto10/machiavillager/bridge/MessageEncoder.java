@@ -311,6 +311,19 @@ final class MessageEncoder {
             debt.addProperty("paid", event.debt().paid());
             data.add("debt", debt);
         }
+        // The new request is written only when the talk asks one, and the news only when a request ended.
+        if (event.request() != null) {
+            JsonObject request = new JsonObject();
+            request.addProperty("item", Wire.name(event.request().item()));
+            request.addProperty("amount", event.request().amount());
+            data.add("request", request);
+        }
+        if (event.lastRequest() != null) {
+            JsonObject last = new JsonObject();
+            last.addProperty("item", Wire.name(event.lastRequest().item()));
+            last.addProperty("outcome", Wire.name(event.lastRequest().outcome()));
+            data.add("last_request", last);
+        }
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }
 

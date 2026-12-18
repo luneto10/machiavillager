@@ -27,6 +27,7 @@ public final class MemoryWipe {
         data.setBlackBook(List.of());
         data.setPending(List.of());
         data.clearGossip();
+        data.clearRequestState();
         // The backend drops the goals these debts point to, so they go too.
         data.setDebts(List.of());
         BridgeLifecycle.memoryWiped();
