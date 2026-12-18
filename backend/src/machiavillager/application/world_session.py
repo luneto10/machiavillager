@@ -2,7 +2,16 @@
 
 from typing import Final
 
-from machiavillager.application.ports import Epithet, Goal, GoalSet, Memory, Moment, WorldStore
+from machiavillager.application.ports import (
+    Epithet,
+    Goal,
+    GoalSet,
+    Hearsay,
+    Memory,
+    Moment,
+    Promise,
+    WorldStore,
+)
 from machiavillager.application.prompt_builder import ConversationLine
 
 # Read by the model when no world is open, so it knows a note could not be kept.
@@ -22,6 +31,15 @@ class WorldSession:
 
         self._store = store
         self._last_day = None
+
+    def hearsay(self, about: str) -> list[Hearsay]:
+        return [] if self._store is None else self._store.hearsay(about)
+
+    def active_promises(self, player: str) -> list[Promise]:
+        return [] if self._store is None else self._store.active_promises(player)
+
+    def keep_promises(self, goal_id: int) -> list[Promise]:
+        return [] if self._store is None else self._store.keep_promises(goal_id)
 
     # Above list(): once that method exists, the name list in an annotation means the method.
     def book_entries(self) -> list[tuple[str, str]]:
@@ -63,8 +81,30 @@ class WorldSession:
     def list(self, player: str) -> list[Memory]:
         return [] if self._store is None else self._store.list(player)
 
-    def remember(self, player: str, key: str, text: str) -> str:
-        return NO_WORLD if self._store is None else self._store.remember(player, key, text)
+    def remember(
+        self,
+        player: str,
+        key: str,
+        text: str,
+        about: str | None = None,
+        source: str | None = None,
+    ) -> str:
+        if self._store is None:
+            return NO_WORLD
+        return self._store.remember(player, key, text, about=about, source=source)
+
+    def call_out_lie(self, player: str, claim: str, fact: str) -> str:
+        return NO_WORLD if self._store is None else self._store.call_out_lie(player, claim, fact)
+
+    def caught_lies(self, player: str) -> int:
+        return 0 if self._store is None else self._store.caught_lies(player)
+
+    def make_promise(
+        self, player: str, name: str, kind: str, text: str, goal_id: int | None
+    ) -> str:
+        if self._store is None:
+            return NO_WORLD
+        return self._store.make_promise(player, name, kind, text, goal_id)
 
     def forget(self, player: str, key: str) -> str:
         return NO_WORLD if self._store is None else self._store.forget(player, key)
