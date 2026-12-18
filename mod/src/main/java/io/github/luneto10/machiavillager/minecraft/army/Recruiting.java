@@ -7,7 +7,6 @@ import io.github.luneto10.machiavillager.minecraft.ModEntities;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 
 /** Turns villagers into soldiers, keeping their name. Server thread only. */
@@ -47,15 +46,5 @@ public final class Recruiting {
             BridgeLifecycle.reportSoldierRecruited(soldier.getUUID(), rank);
         }
         return Result.RECRUITED;
-    }
-
-    /** Turns the soldier back into a villager, keeping its name. */
-    public static void free(ServerLevel level, SoldierEntity soldier) {
-        Villager villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.CONVERSION);
-        villager.snapTo(soldier.getX(), soldier.getY(), soldier.getZ(), soldier.getYRot(), soldier.getXRot());
-        villager.setCustomName(soldier.getCustomName());
-        villager.setCustomNameVisible(soldier.getCustomName() != null);
-        soldier.discard();
-        level.addFreshEntity(villager);
     }
 }

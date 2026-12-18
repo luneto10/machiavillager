@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
+import io.github.luneto10.machiavillager.domain.story.Phase;
 import org.junit.jupiter.api.Test;
 
 class ArmyRulesTest {
@@ -29,5 +30,20 @@ class ArmyRulesTest {
         assertTrue(Rank.SOLDIER.maxHealth() < Rank.SECRET_POLICE.maxHealth());
         assertTrue(Rank.SECRET_POLICE.maxHealth() < Rank.OFFICER.maxHealth());
         assertTrue(Rank.SOLDIER.attackDamage() < Rank.OFFICER.attackDamage());
+    }
+
+    @Test
+    void heConscriptsOnlyInTheRegimeAndInWarAndFasterInWar() {
+        assertEquals(0, ArmyRules.reinforcementInterval(Phase.PROPOSAL));
+        assertTrue(ArmyRules.reinforcementInterval(Phase.WAR) < ArmyRules.reinforcementInterval(Phase.REGIME));
+        assertTrue(ArmyRules.reinforcementInterval(Phase.REGIME) > 0);
+    }
+
+    @Test
+    void conscriptsAreSoldiersExceptSomeHarderOnesInWar() {
+        assertEquals(Rank.SOLDIER, ArmyRules.conscriptRank(Phase.REGIME, 0));
+        assertEquals(Rank.OFFICER, ArmyRules.conscriptRank(Phase.WAR, 2));
+        assertEquals(Rank.SECRET_POLICE, ArmyRules.conscriptRank(Phase.WAR, 10));
+        assertEquals(Rank.SOLDIER, ArmyRules.conscriptRank(Phase.WAR, 50));
     }
 }

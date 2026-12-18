@@ -1,27 +1,33 @@
 package io.github.luneto10.machiavillager.domain.faction;
 
+import static io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction.CHASE;
+import static io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction.IGNORE;
+import static io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction.WARN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.luneto10.machiavillager.domain.army.Rank;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class FactionRulesTest {
     @Test
-    void onlyTheResistanceIsAttackedAndOnlyInWar() {
-        assertTrue(FactionRules.soldiersAttack(Faction.RESISTANCE, Phase.WAR));
-        assertFalse(FactionRules.soldiersAttack(Faction.RESISTANCE, Phase.REGIME));
-        assertFalse(FactionRules.soldiersAttack(Faction.LOYAL, Phase.WAR));
-        assertFalse(FactionRules.soldiersAttack(Faction.NEUTRAL, Phase.WAR));
+    void onlyTheHarderRanksChaseAndOnlyInWarAndOnlyClose() {
+        assertEquals(CHASE, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.OFFICER, 5));
+        assertEquals(CHASE, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.SECRET_POLICE, 5));
+        assertEquals(WARN, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.SOLDIER, 5));
+        assertEquals(WARN, FactionRules.reaction(Faction.RESISTANCE, Phase.REGIME, Rank.OFFICER, 5));
+        // Farther than the chase range, the chase is over and he only warns.
+        assertEquals(WARN, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.OFFICER, 10));
+        assertEquals(IGNORE, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.OFFICER, 20));
     }
 
     @Test
-    void theResistanceIsWatchedFromTheRegimeOn() {
-        assertFalse(FactionRules.watched(Faction.RESISTANCE, Phase.PROPOSAL));
-        assertTrue(FactionRules.watched(Faction.RESISTANCE, Phase.REGIME));
-        assertFalse(FactionRules.watched(Faction.NEUTRAL, Phase.WAR));
+    void workersNeutralsAndLoyalsAreLeftAlone() {
+        assertEquals(IGNORE, FactionRules.reaction(Faction.RESISTANCE, Phase.WAR, Rank.WORKER, 2));
+        assertEquals(IGNORE, FactionRules.reaction(Faction.NEUTRAL, Phase.WAR, Rank.OFFICER, 2));
+        assertEquals(IGNORE, FactionRules.reaction(Faction.LOYAL, Phase.WAR, Rank.OFFICER, 2));
+        assertEquals(IGNORE, FactionRules.reaction(Faction.RESISTANCE, Phase.PROPOSAL, Rank.OFFICER, 2));
     }
 
     @Test
