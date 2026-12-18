@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.luneto10.machiavillager.domain.army.Rank;
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,14 @@ class FactionRulesTest {
         assertTrue(FactionRules.mayChase(FactionRules.GRACE_TICKS, 0));
         assertTrue(FactionRules.mayChase(FactionRules.GRACE_TICKS, FactionRules.MAX_CHASERS - 1));
         assertFalse(FactionRules.mayChase(FactionRules.GRACE_TICKS, FactionRules.MAX_CHASERS));
+    }
+
+    @Test
+    void aNeutralPlayerIsJudgedByTheirStanceAndATakenSideCountsFirst() {
+        assertEquals(Faction.LOYAL, FactionRules.standing(Faction.NEUTRAL, Stance.ALLY));
+        assertEquals(Faction.RESISTANCE, FactionRules.standing(Faction.NEUTRAL, Stance.DISSIDENT));
+        assertEquals(Faction.NEUTRAL, FactionRules.standing(Faction.NEUTRAL, Stance.UNDECIDED));
+        assertEquals(Faction.RESISTANCE, FactionRules.standing(Faction.RESISTANCE, Stance.ALLY));
     }
 
     @Test

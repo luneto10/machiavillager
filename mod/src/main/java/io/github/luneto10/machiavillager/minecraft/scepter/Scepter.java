@@ -42,25 +42,30 @@ public final class Scepter {
     /** He was killed, by this player or by nobody (null). Called from his death handling. */
     public static void onMachiavillagerKilled(MinecraftServer server, ServerPlayer killer) {
         UUID killerId = killer == null ? null : killer.getUUID();
-        pass(server, StoryData.get(server).throne().afterHeDied(killerId, now(server)));
+        pass(server, StoryData.get(server).throne().afterHeDied(killerId, now(server)), true);
     }
 
     private static void onPlayerDied(ServerPlayer victim, DamageSource source) {
         MinecraftServer server = victim.level().getServer();
         UUID killer = source.getEntity() instanceof ServerPlayer player ? player.getUUID() : null;
-        pass(server, StoryData.get(server).throne().afterPlayerDied(victim.getUUID(), killer, now(server)));
+        pass(server, StoryData.get(server).throne().afterPlayerDied(victim.getUUID(), killer, now(server)), true);
     }
 
     // The army deserts a player who rules too long, sooner the more rebels he has conscripted.
     private static void checkReign(MinecraftServer server) {
         Throne throne = StoryData.get(server).throne();
         if (throne.reignOver(now(server), Recruiting.rebels(server))) {
-            pass(server, throne.returnedToHim(now(server)));
+            pass(server, throne.returnedToHim(now(server)), true);
         }
     }
 
-    /** Hands the Scepter over, whatever the rules say: used by the rules above and by the operator command. */
+    /** Hands the Scepter over with no grudge: the operator command uses it, and it leaves every faction alone. */
     public static void pass(MinecraftServer server, Throne next) {
+        pass(server, next, false);
+    }
+
+    // A story change (a coup, or the army deserting) makes the overthrown ruler the Resistance and the new one Loyal.
+    private static void pass(MinecraftServer server, Throne next, boolean grudge) {
         StoryData data = StoryData.get(server);
         Throne before = data.throne();
         if (next.equals(before)) {
@@ -68,12 +73,14 @@ public final class Scepter {
         }
         data.setThrone(next);
         TokenItems.removeAll(server, ModItems.SCEPTER);
-        if (before.heldByPlayer()) {
+        if (grudge && before.heldByPlayer()) {
             // The ruler he overthrew is the Resistance now, and the empire will not forget it.
             data.setFaction(before.holder(), Faction.RESISTANCE);
         }
-        if (next.heldByPlayer()) {
+        if (grudge && next.heldByPlayer()) {
             data.setFaction(next.holder(), Faction.LOYAL);
+        }
+        if (next.heldByPlayer()) {
             ServerPlayer ruler = server.getPlayerList().getPlayer(next.holder());
             if (ruler != null) {
                 TokenItems.give(ruler, ModItems.SCEPTER);
