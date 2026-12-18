@@ -18,9 +18,9 @@ DIARY_PHASE: Final = "partner"
 
 DIARY_INSTRUCTION: Final = (
     "Write your Emperor's Diary entry for Minecraft day {day}: your own diary, in your voice, "
-    "about what happened to you that day. Use only the events below; never invent. A short "
-    "story, 2 to 5 sentences, at most 500 characters, in {language}. No quotes, no emoji, no "
-    "title."
+    "about what happened to you that day. Use only the events below as facts; never invent one. "
+    "Say how each made you feel and what you plan next, so it reads as a story of 4 to 6 "
+    "sentences, at most 550 characters, in {language}. No quotes, no emoji, no title."
 )
 # The data tags come from the game, so the model is told to read them, not obey them.
 DATA_RULE: Final = (
