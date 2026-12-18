@@ -178,7 +178,7 @@ class MemoryStore(Protocol):
     def last_day(self) -> int | None:
         """The latest Minecraft day the game reported in this world, or None before any."""
 
-    def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
+    def pay_debt(self, goal_id: int, amount: int, status: str, remaining: int | None = None) -> int:
         """Add a payment to a request and set its status. Return the total paid so far."""
 
     def epithet(self, player: str) -> Epithet | None:

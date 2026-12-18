@@ -553,7 +553,8 @@ class HandlePlayerChat:
         if today is not None:
             self._memories.note_day(today)
         notes = [(note.key, note.text) for note in self._memories.list(player)]
-        open_goals = self._memories.active_goals()
+        # Only real requests (an item and an amount) are shown; a free-text goal tracks nothing.
+        open_goals = [goal for goal in self._memories.active_goals() if goal.item is not None]
         tools = MemoryTools(
             self._memories,
             player,

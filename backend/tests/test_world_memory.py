@@ -376,3 +376,11 @@ def test_migration_seven_gives_goals_an_item_an_amount_a_paid_count_and_a_due_da
 
     assert {"item", "amount", "paid", "due_day"} <= columns
     assert "emeralds" not in columns
+
+
+def test_a_payment_uses_the_games_remaining_so_a_lost_event_never_skews_it(tmp_path: Path):
+    with contextlib.closing(open_world(tmp_path, "w")) as db:
+        goal_id = db.set_goal("get bread", "Ana", "minecraft:bread", 4).goal_id
+
+        # The first payment event (3 of 4) never arrived; the last one says 0 are left.
+        assert db.pay_debt(goal_id, 1, "completed", 0) == 4

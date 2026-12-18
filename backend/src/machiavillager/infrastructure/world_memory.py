@@ -515,11 +515,20 @@ class WorldDatabase:
         self._connection.execute("UPDATE goals SET due_day = ? WHERE id = ?", (day, goal_id))
         self._connection.commit()
 
-    def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
-        self._connection.execute(
-            "UPDATE goals SET paid = paid + ?, status = ?, updated_at = unixepoch() WHERE id = ?",
-            (amount, status, goal_id),
-        )
+    def pay_debt(self, goal_id: int, amount: int, status: str, remaining: int | None = None) -> int:
+        if remaining is None:
+            self._connection.execute(
+                "UPDATE goals SET paid = paid + ?, status = ?, updated_at = unixepoch()"
+                " WHERE id = ?",
+                (amount, status, goal_id),
+            )
+        else:
+            # The game's own count of what is left is the truth, so a lost event never skews it.
+            self._connection.execute(
+                "UPDATE goals SET paid = MAX(0, COALESCE(amount, 0) - ?), status = ?,"
+                " updated_at = unixepoch() WHERE id = ?",
+                (remaining, status, goal_id),
+            )
         self._connection.commit()
         # The total paid so far: a request paid in full names the whole of what was asked.
         row = self._connection.execute("SELECT paid FROM goals WHERE id = ?", (goal_id,)).fetchone()

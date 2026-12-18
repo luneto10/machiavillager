@@ -130,8 +130,10 @@ class WorldSession:
         if self._store is not None:
             self._store.set_due_day(goal_id, day)
 
-    def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
-        return 0 if self._store is None else self._store.pay_debt(goal_id, amount, status)
+    def pay_debt(self, goal_id: int, amount: int, status: str, remaining: int | None = None) -> int:
+        if self._store is None:
+            return 0
+        return self._store.pay_debt(goal_id, amount, status, remaining)
 
     def epithet(self, player: str) -> Epithet | None:
         return None if self._store is None else self._store.epithet(player)

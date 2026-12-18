@@ -203,5 +203,5 @@ class HandleGameEvent:
             return data.amount or 0
         if data.kind == "paid_debt":
             status = "completed" if data.remaining == 0 else "active"
-            return self._memories.pay_debt(data.goal_id, data.amount, status)
-        return self._memories.pay_debt(data.goal_id, 0, "failed")
+            return self._memories.pay_debt(data.goal_id, data.amount, status, data.remaining)
+        return self._memories.pay_debt(data.goal_id, 0, "failed", data.remaining)

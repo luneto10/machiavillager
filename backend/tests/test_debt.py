@@ -219,7 +219,7 @@ class FakeMemories:
         self.payments: list[tuple[int | None, int | None, str]] = []
         self._total = total
 
-    def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
+    def pay_debt(self, goal_id: int, amount: int, status: str, remaining: int | None = None) -> int:
         self.payments.append((goal_id, amount, status))
         return self._total
 
