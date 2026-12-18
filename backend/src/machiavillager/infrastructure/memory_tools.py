@@ -31,7 +31,9 @@ SET_GOAL_DESCRIPTION: Final = (
     "the item and the amount; the game then keeps "
     "the request and reminds you of what is still owed. Pick days from how you feel about the "
     "player: a despised player gets one day, a friend more. Ask only when the conversation gives "
-    "you a real reason."
+    "you a real reason. You can only ask for emeralds, bread, wheat, iron ingots, gold ingots, "
+    "coal, diamonds or cooked beef; if a player offers anything else, say in character which of "
+    "these you would take instead."
 )
 
 
