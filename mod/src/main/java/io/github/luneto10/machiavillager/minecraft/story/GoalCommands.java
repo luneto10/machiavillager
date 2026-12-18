@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.story;
 
+import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import static io.github.luneto10.machiavillager.minecraft.CommandSupport.OPERATOR;
 import static io.github.luneto10.machiavillager.minecraft.CommandSupport.reply;
 
@@ -20,7 +21,8 @@ public final class GoalCommands {
 
     private static int run(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        List<String> pending = StoryData.get(source.getServer()).pending();
+        StoryData data = StoryData.get(source.getServer());
+        List<String> pending = data.openRequests(data.npcLanguage().orElse(NpcLanguage.ENGLISH));
         if (pending.isEmpty()) {
             reply(source, "He has no pending goals.");
             return 1;

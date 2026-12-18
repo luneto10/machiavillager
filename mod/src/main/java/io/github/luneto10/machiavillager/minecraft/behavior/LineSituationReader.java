@@ -40,6 +40,7 @@ final class LineSituationReader {
                 debtorName(npc, level, data).isPresent(),
                 outcome.filter(RequestOutcome.FAILED::equals).isPresent(),
                 outcome.filter(RequestOutcome.DELIVERED::equals).isPresent(),
+                returnedNear(npc, level, data).isPresent(),
                 despisedNear(npc, level, data.relationships()),
                 level.isRaining() || level.isThundering(),
                 isNight(level));
@@ -50,6 +51,7 @@ final class LineSituationReader {
         return switch (situation) {
             case DEBTOR_NEAR -> debtorName(npc, level, data);
             case FAILED_REQUEST_NEAR, DELIVERED_REQUEST_NEAR -> markedNear(npc, level, data);
+            case RETURNED_NEAR -> returnedNear(npc, level, data);
             default -> Optional.empty();
         };
     }
@@ -69,6 +71,16 @@ final class LineSituationReader {
         for (ServerPlayer player : level.players()) {
             if (inWhisperRange(npc, player) && data.lastRequestOf(player.getUUID()).isPresent()) {
                 return Optional.of(new Named(player.getUUID(), player.getPlainTextName(), true));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** A player in whisper range who came back after a long absence and has not been remarked on yet, or empty. */
+    private static Optional<Named> returnedNear(PathfinderMob npc, ServerLevel level, StoryData data) {
+        for (ServerPlayer player : level.players()) {
+            if (inWhisperRange(npc, player) && data.isReturned(player.getUUID())) {
+                return Optional.of(new Named(player.getUUID(), player.getPlainTextName(), false));
             }
         }
         return Optional.empty();

@@ -2,7 +2,16 @@
 
 from typing import Final
 
-from machiavillager.application.ports import Goal, GoalSet, Memory, WorldStore
+from machiavillager.application.ports import (
+    Epithet,
+    Goal,
+    GoalSet,
+    Hearsay,
+    Memory,
+    Moment,
+    Promise,
+    WorldStore,
+)
 from machiavillager.application.prompt_builder import ConversationLine
 
 # Read by the model when no world is open, so it knows a note could not be kept.
@@ -21,7 +30,17 @@ class WorldSession:
         """Set the store of the world that just opened, or None when the world closed."""
 
         self._store = store
-        self._last_day = None
+        # The day the world was last at, kept in its file so a restart does not forget it.
+        self._last_day = None if store is None else store.last_day()
+
+    def hearsay(self, about: str) -> list[Hearsay]:
+        return [] if self._store is None else self._store.hearsay(about)
+
+    def active_promises(self, player: str) -> list[Promise]:
+        return [] if self._store is None else self._store.active_promises(player)
+
+    def keep_promises(self, goal_id: int) -> list[Promise]:
+        return [] if self._store is None else self._store.keep_promises(goal_id)
 
     # Above list(): once that method exists, the name list in an annotation means the method.
     def book_entries(self) -> list[tuple[str, str]]:
@@ -30,6 +49,16 @@ class WorldSession:
     def save_book_entry(self, player: str, name: str, text: str) -> None:
         if self._store is not None:
             self._store.save_book_entry(player, name, text)
+
+    def diary_entries(self) -> list[tuple[int, str]]:
+        return [] if self._store is None else self._store.diary_entries()
+
+    def days_to_write(self, before_day: int, limit: int) -> list[tuple[int, str]]:
+        return [] if self._store is None else self._store.days_to_write(before_day, limit)
+
+    def save_diary_entry(self, day: int, text: str) -> None:
+        if self._store is not None:
+            self._store.save_diary_entry(day, text)
 
     def summary(self, key: str) -> tuple[str, int] | None:
         return None if self._store is None else self._store.summary(key)
@@ -50,14 +79,47 @@ class WorldSession:
             self._store.wipe()
 
     # Above list(): once that method exists, the name list in an annotation means the method.
+    def moments(self, player: str) -> list[Moment]:
+        return [] if self._store is None else self._store.moments(player)
+
+    def chronicle_recent(self, limit: int) -> list[tuple[int, str]]:
+        return [] if self._store is None else self._store.chronicle_recent(limit)
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
+    def request_history(self, player_name: str) -> list[tuple[str, int, int, str]]:
+        return [] if self._store is None else self._store.request_history(player_name)
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
     def active_goals(self) -> list[Goal]:
         return [] if self._store is None else self._store.active_goals()
 
     def list(self, player: str) -> list[Memory]:
         return [] if self._store is None else self._store.list(player)
 
-    def remember(self, player: str, key: str, text: str) -> str:
-        return NO_WORLD if self._store is None else self._store.remember(player, key, text)
+    def remember(
+        self,
+        player: str,
+        key: str,
+        text: str,
+        about: str | None = None,
+        source: str | None = None,
+    ) -> str:
+        if self._store is None:
+            return NO_WORLD
+        return self._store.remember(player, key, text, about=about, source=source)
+
+    def call_out_lie(self, player: str, claim: str, fact: str) -> str:
+        return NO_WORLD if self._store is None else self._store.call_out_lie(player, claim, fact)
+
+    def caught_lies(self, player: str) -> int:
+        return 0 if self._store is None else self._store.caught_lies(player)
+
+    def make_promise(
+        self, player: str, name: str, kind: str, text: str, goal_id: int | None
+    ) -> str:
+        if self._store is None:
+            return NO_WORLD
+        return self._store.make_promise(player, name, kind, text, goal_id)
 
     def forget(self, player: str, key: str) -> str:
         return NO_WORLD if self._store is None else self._store.forget(player, key)
@@ -75,6 +137,8 @@ class WorldSession:
 
     def note_day(self, day: int) -> None:
         self._last_day = day
+        if self._store is not None:
+            self._store.note_day(day)
 
     def last_day(self) -> int | None:
         return self._last_day
@@ -83,5 +147,26 @@ class WorldSession:
         if self._store is not None:
             self._store.set_due_day(goal_id, day)
 
-    def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
-        return 0 if self._store is None else self._store.pay_debt(goal_id, amount, status)
+    def pay_debt(self, goal_id: int, amount: int, status: str, remaining: int | None = None) -> int:
+        if self._store is None:
+            return 0
+        return self._store.pay_debt(goal_id, amount, status, remaining)
+
+    def epithet(self, player: str) -> Epithet | None:
+        return None if self._store is None else self._store.epithet(player)
+
+    def set_epithet(self, player: str, text: str, day: int | None) -> str:
+        return NO_WORLD if self._store is None else self._store.set_epithet(player, text, day)
+
+    def mark_moment(self, player: str, text: str, day: int | None) -> str:
+        return NO_WORLD if self._store is None else self._store.mark_moment(player, text, day)
+
+    def forget_moment(self, player: str, moment_id: int) -> str:
+        return NO_WORLD if self._store is None else self._store.forget_moment(player, moment_id)
+
+    def has_lines(self, key: str) -> bool:
+        return False if self._store is None else self._store.has_lines(key)
+
+    def append_chronicle(self, day: int, line: str) -> None:
+        if self._store is not None:
+            self._store.append_chronicle(day, line)

@@ -1,6 +1,7 @@
 from machiavillager.application.black_book_prompt import (
     BOOK_INSTRUCTION,
     MAX_ENTRY_LENGTH,
+    REQUESTS_RULE,
     book_prompt,
     clamp_entry,
 )
@@ -13,6 +14,7 @@ def _prompt(
     notes: list[tuple[str, str]] | None = None,
     lines: list[ConversationLine] | None = None,
     phase: str = "partner",
+    requests: list[str] | None = None,
 ) -> list:
     return book_prompt(
         PERSONA,
@@ -20,6 +22,7 @@ def _prompt(
         "Luciano",
         notes or [],
         lines or [],
+        requests or [],
         language="en",
         profanity="mild",
     )
@@ -39,6 +42,7 @@ def test_the_system_messages_are_persona_then_profanity_then_instruction():
     assert "Seeds text." not in messages[0].content
     assert messages[1].content == PROFANITY_RULES["mild"]
     assert messages[2].content.startswith("Write one entry of your Black Book")
+    assert messages[3].content == REQUESTS_RULE
 
 
 def test_the_data_arrives_in_one_user_message_with_notes_and_events():
@@ -84,7 +88,7 @@ def test_a_short_entry_is_stripped_and_kept():
 
 
 def test_a_long_entry_is_cut_at_a_word_boundary_within_the_limit():
-    text = ("word " * 80).strip()
+    text = ("word " * 400).strip()
 
     clamped = clamp_entry(text)
 
@@ -96,4 +100,11 @@ def test_a_long_entry_is_cut_at_a_word_boundary_within_the_limit():
 
 
 def test_a_long_entry_without_spaces_is_cut_at_the_limit():
-    assert clamp_entry("x" * 300) == "x" * MAX_ENTRY_LENGTH
+    assert clamp_entry("x" * 1000) == "x" * MAX_ENTRY_LENGTH
+
+
+def test_the_real_request_record_reaches_the_model_as_data():
+    messages = _prompt(requests=["4 of 4 bread: completed"])
+
+    assert "4 of 4 bread: completed" in messages[-1].content
+    assert "<requests>" in messages[-1].content

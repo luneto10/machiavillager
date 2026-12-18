@@ -6,6 +6,7 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeConfig;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeState;
 import io.github.luneto10.machiavillager.domain.bridge.DebtFacts;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -16,6 +17,8 @@ import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.minecraft.meeting.MeetingAnswers;
+import io.github.luneto10.machiavillager.minecraft.story.PlayerLedgers;
+import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import java.util.UUID;
 import java.util.function.Consumer;
 import io.github.luneto10.machiavillager.domain.bridge.ModelLabel;
@@ -181,6 +184,19 @@ public final class BridgeLifecycle {
     }
 
     /**
+     * Reports something he saw a player do, with how many: the kill is 1, the broken blocks are the count of a window.
+     * Dropped silently when the bridge is off or the link is down, like the other game events.
+     */
+    public static void reportWitnessed(ServerPlayer player, GameEventKind kind, int count) {
+        Session session = activeSession;
+        if (session == null || session.client() == null) {
+            return;
+        }
+        session.client().trySend(new GameEvent(
+                EventIds.newEventId(), Instant.now(), player.getUUID(), player.getPlainTextName(), kind, null, count));
+    }
+
+    /**
      * Reports a debt event about a player by name and id, so it still goes out when the player is offline. Dropped
      * silently when the bridge is off or the link is down, like the other game events.
      */
@@ -291,6 +307,7 @@ public final class BridgeLifecycle {
             case SuggestRelationshipAction suggest -> actions.suggestRelationship(suggest);
             case DeliverLinesAction deliver -> actions.deliverLines(deliver);
             case DeliverBlackBookAction book -> actions.deliverBlackBook(book);
+            case DeliverDiaryAction diary -> actions.deliverDiary(diary);
             case DeliverMeetingAction meeting -> actions.deliverMeeting(meeting);
             case DeliverMeetingReplyAction reply -> actions.deliverMeetingReply(reply);
             case ComeToAction come -> actions.comeTo(come);
@@ -413,6 +430,7 @@ public final class BridgeLifecycle {
     private static void onDeath(LivingEntity entity, DamageSource source) {
         if (entity instanceof ServerPlayer player) {
             reportGameEvent(player, GameEventKind.PLAYER_DIED);
+            PlayerLedgers.count(player.level().getServer(), player.getUUID(), PlayerLedger::withPlayerDeath);
         }
     }
 

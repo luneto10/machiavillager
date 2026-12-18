@@ -1,5 +1,6 @@
 """Actions the backend asks the mod to run: speak, suggest_relationship, deliver_lines,
-come_to, stop_following, play_sound, query, deliver_black_book and track_debt. The meeting actions
+come_to, stop_following, play_sound, query, deliver_black_book, deliver_diary and track_debt. The
+meeting actions
 are in meeting.py.
 
 New actions go in this file, then add them to BackendAction below and to the Message union in
@@ -26,8 +27,8 @@ from machiavillager.domain.protocol.common import (
     BatchLine,
     ClosedModel,
     ConversationId,
-    DebtItem,
     EventId,
+    ItemId,
     LineKind,
     ModelName,
     NpcBand,
@@ -382,7 +383,7 @@ class QueryAction(ActionEnvelope):
 
 # The whole book is sent each time, so the mod replaces it and never has to merge entries.
 MAX_BOOK_ENTRIES: Final = 16
-MAX_BOOK_ENTRY_LENGTH: Final = 256
+MAX_BOOK_ENTRY_LENGTH: Final = 900
 MAX_PENDING: Final = 5
 MAX_PENDING_LENGTH: Final = 200
 
@@ -395,7 +396,7 @@ class BookEntry(ClosedModel):
     )
     text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_BOOK_ENTRY_LENGTH)] = Field(
         description=(
-            "His private note about the player, in his voice, 1 to 256 characters. Never "
+            "His private note about the player, in his voice, 1 to 900 characters. Never "
             'logged at INFO. Example: "Gave me a pie. Suspicious generosity."'
         )
     )
@@ -434,6 +435,49 @@ class DeliverBlackBookAction(ActionEnvelope):
     timeout_ms: TimeoutMs = timeout_ms_field(5000)
 
 
+# The whole diary is sent each time, so the mod replaces it: one entry per game day, oldest first.
+MAX_DIARY_ENTRIES: Final = 60
+MAX_DIARY_ENTRY_LENGTH: Final = 600
+
+
+class DiaryEntry(ClosedModel):
+    """One day of his Emperor's Diary: what he wrote about that Minecraft day."""
+
+    day: int = Field(
+        ge=0,
+        description="The Minecraft day the entry is about, counted from 0. Example: 4.",
+    )
+    text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_DIARY_ENTRY_LENGTH)] = (
+        Field(
+            description=(
+                "His diary entry for that day, in his voice, 1 to 600 characters. Never logged at "
+                'INFO. Example: "Day four. The villagers brought bread and the hall smells of it."'
+            )
+        )
+    )
+
+
+class DeliverDiaryArgs(ClosedModel):
+    """Arguments for deliver_diary: the whole diary, which replaces the one he carries."""
+
+    entries: Annotated[list[DiaryEntry], Field(max_length=MAX_DIARY_ENTRIES)] = Field(
+        description="Every entry of the diary, 0 to 60, one per day. Replaces the old diary."
+    )
+
+
+class DeliverDiaryAction(ActionEnvelope):
+    """Backend sends his Emperor's Diary; the mod stores it and drops a copy when he dies."""
+
+    action: Literal["deliver_diary"] = Field(
+        description=(
+            'Name of the allowlisted action. "deliver_diary" replaces his diary, one entry per '
+            "game day. The mod answers succeeded at once."
+        )
+    )
+    args: DeliverDiaryArgs = Field(description="Arguments for deliver_diary. See DeliverDiaryArgs.")
+    timeout_ms: TimeoutMs = timeout_ms_field(5000)
+
+
 class TrackDebtArgs(ClosedModel):
     """Arguments for track_debt: the debt goal, the player who owes, and how much."""
 
@@ -450,10 +494,10 @@ class TrackDebtArgs(ClosedModel):
             'player online or in its name cache. Example: "Luciano".'
         )
     )
-    item: DebtItem = Field(
+    item: ItemId = Field(
         description=(
-            'The item the player owes him: "emerald", "bread", "wheat", "iron_ingot", '
-            '"gold_ingot", "coal", "diamond" or "cooked_beef". Example: "bread".'
+            "The item the player owes him: a namespaced Minecraft item id the mod allows. "
+            'The mod refuses the rest. Example: "minecraft:bread".'
         )
     )
     amount: int = Field(
@@ -495,6 +539,7 @@ BackendAction = Annotated[
     | PlaySoundAction
     | QueryAction
     | DeliverBlackBookAction
+    | DeliverDiaryAction
     | TrackDebtAction,
     Field(discriminator="action"),
 ]

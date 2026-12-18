@@ -15,6 +15,7 @@ from machiavillager.application.ports import (
     MemoryStore,
 )
 from machiavillager.application.prompt_builder import ProfanityLevel
+from machiavillager.domain.debt_rules import item_words
 from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
     BookEntry,
@@ -127,6 +128,7 @@ class BlackBookKeeper:
             name,
             notes,
             lines,
+            self._requests(name),
             language=self._language(),
             profanity=self._profanity(),
         )
@@ -142,6 +144,14 @@ class BlackBookKeeper:
         self._counts[player] = 0
         self._last_at[player] = self._clock()
         await self._send_book()
+
+    def _requests(self, name: str) -> list[str]:
+        """The requests made of the player as exact numbers with their status, for the prompt."""
+
+        return [
+            f"{paid} of {amount} {item_words(item)}: {status}"
+            for item, amount, paid, status in self._memories.request_history(name)
+        ]
 
     async def _send_book(self) -> None:
         """Send every entry of the book; the mod replaces the one it carries."""

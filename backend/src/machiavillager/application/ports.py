@@ -9,7 +9,7 @@ from machiavillager.domain.action_gate import ActionKind
 from machiavillager.domain.perception import Need
 from machiavillager.domain.protocol import BackendAction, LineKind, TerminalStatus
 from machiavillager.domain.protocol.common import (
-    DebtItem,
+    ItemId,
     NpcBand,
     NpcMood,
     NpcPhase,
@@ -52,12 +52,50 @@ class Goal:
     # The player the goal is about, or None when it is about no one in particular.
     player: str | None
     # The item he asked the player for, and how many of it; None when the goal is not a request.
-    item: DebtItem | None = None
+    item: ItemId | None = None
     amount: int | None = None
     # The amount the player has paid toward the request so far.
     paid: int = 0
     # The Minecraft day the request runs out, once the game has tracked it; None until then.
     due_day: int | None = None
+
+
+@dataclass(frozen=True)
+class Hearsay:
+    """Something another player said about the player it is read for. Claimed, never fact."""
+
+    # The speaker who said it; None when the note has no source name.
+    source: str | None
+    # The claim as the speaker made it, about the subject, e.g. "stole bread".
+    text: str
+
+
+@dataclass(frozen=True)
+class Promise:
+    """A promise or a threat he made to a player, tied to a request when goal_id is set."""
+
+    id: int
+    # "promise" for a reward he will give, "threat" for a harm he will carry out.
+    kind: str
+    text: str
+    goal_id: int | None
+
+
+@dataclass(frozen=True)
+class Epithet:
+    """The short name he calls a player by, and the one he called them before, if any."""
+
+    text: str
+    previous: str | None
+
+
+@dataclass(frozen=True)
+class Moment:
+    """One defining moment he keeps about a player, with the id he forgets it by."""
+
+    id: int
+    day: int | None
+    text: str
 
 
 @dataclass(frozen=True)
@@ -72,17 +110,60 @@ class MemoryStore(Protocol):
     """Keeps the notes he makes about each player and his goals, in the world's own file."""
 
     # Above list(): once that method exists, the name list in an annotation means the method.
+    def moments(self, player: str) -> list[Moment]:
+        """Return the moments kept about the player, oldest first."""
+
+    def chronicle_recent(self, limit: int) -> list[tuple[int, str]]:
+        """Return (day, text) of the newest chronicle days, oldest first."""
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
+    def request_history(self, player_name: str) -> list[tuple[str, int, int, str]]:
+        """Return (item, amount, paid, status) of every request made of the player, oldest first."""
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
     def active_goals(self) -> list[Goal]:
         """Return the goals still active, oldest first."""
 
-    def list(self, player: str) -> list[Memory]:
-        """Return the player's notes, oldest first."""
+    def remember(
+        self,
+        player: str,
+        key: str,
+        text: str,
+        *,
+        about: str | None = None,
+        source: str | None = None,
+    ) -> str:
+        """Save a note, replacing the text of a note with the same key. Return what to read.
 
-    def remember(self, player: str, key: str, text: str) -> str:
-        """Save a note, replacing the text of a note with the same key. Return what to read."""
+        With about, the note is hearsay: what source said about that other player.
+        """
 
     def forget(self, player: str, key: str) -> str:
         """Delete the note with this key. Return the result to read."""
+
+    def hearsay(self, about: str) -> list[Hearsay]:
+        """Return what other players said about this player, newest first, a few at most."""
+
+    def call_out_lie(self, player: str, claim: str, fact: str) -> str:
+        """Record a caught lie as a system note on the player. Return what to read."""
+
+    def caught_lies(self, player: str) -> int:
+        """How many lies he has caught this player in."""
+
+    def make_promise(
+        self, player: str, name: str, kind: str, text: str, goal_id: int | None
+    ) -> str:
+        """Record a promise or threat; the oldest lapses past the cap. Return the result."""
+
+    def active_promises(self, player: str) -> list[Promise]:
+        """Return the player's open promises and threats, oldest first."""
+
+    def keep_promises(self, goal_id: int) -> list[Promise]:
+        """Mark the open promises tied to a request as kept. Return the ones marked."""
+
+    # Last in the class: once list() exists, the name list in an annotation means the method.
+    def list(self, player: str) -> list[Memory]:
+        """Return the player's notes, oldest first."""
 
     def set_goal(
         self, text: str, player: str | None, item: str | None, amount: int | None
@@ -101,8 +182,26 @@ class MemoryStore(Protocol):
     def last_day(self) -> int | None:
         """The latest Minecraft day the game reported in this world, or None before any."""
 
-    def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
+    def pay_debt(self, goal_id: int, amount: int, status: str, remaining: int | None = None) -> int:
         """Add a payment to a request and set its status. Return the total paid so far."""
+
+    def epithet(self, player: str) -> Epithet | None:
+        """The short name he calls the player by, or None when he has none yet."""
+
+    def set_epithet(self, player: str, text: str, day: int | None) -> str:
+        """Name the player, keeping the old name as the previous one. Return what to read."""
+
+    def mark_moment(self, player: str, text: str, day: int | None) -> str:
+        """Keep a moment about the player, when there is room. Return what to read."""
+
+    def forget_moment(self, player: str, moment_id: int) -> str:
+        """Let go of one moment kept about the player. Return what to read."""
+
+    def has_lines(self, key: str) -> bool:
+        """Whether the conversation has any stored line yet."""
+
+    def append_chronicle(self, day: int, line: str) -> None:
+        """Join one line onto the day's chronicle entry, when it still fits."""
 
 
 @dataclass(frozen=True)
@@ -113,8 +212,16 @@ class MemoryTools:
     player: str
     # forget is offered only when the player has at least one note to forget.
     has_memories: bool
-    # Starts a request in the game: goal id, player name, item, amount and days. True once tracked.
-    track_debt: Callable[[int, str, DebtItem, int, int], Awaitable[bool]] | None = None
+    # Starts a request in the game: goal id, player name, item, amount and days.
+    # None once tracked, else the refusal reason.
+    track_debt: Callable[[int, str, ItemId, int, int], Awaitable[str | None]] | None = None
+    # The speaker's exact name: hearsay is sourced to it, and a promise, lie, epithet or moment
+    # may name only them.
+    name: str = ""
+    # Sends the small affinity drop for a caught lie; the lie is recorded even when this is None.
+    nudge: Callable[[], Awaitable[None]] | None = None
+    # The Minecraft day from the mod, or None when it did not say; moments are dated by it.
+    day: int | None = None
 
 
 class GameBridge(Protocol):
@@ -251,6 +358,19 @@ class BookStore(Protocol):
         """Save the entry of this player, replacing the one he had."""
 
 
+class DiaryStore(Protocol):
+    """Keeps his Emperor's Diary: one entry per game day, in the world's own file."""
+
+    def diary_entries(self) -> list[tuple[int, str]]:
+        """Return (day, text) of the newest entries, oldest first."""
+
+    def days_to_write(self, before_day: int, limit: int) -> list[tuple[int, str]]:
+        """Return (day, chronicle text) of the oldest days before before_day with no entry yet."""
+
+    def save_diary_entry(self, day: int, text: str) -> None:
+        """Save the entry of this day, replacing the one it had."""
+
+
 class SummaryStore(Protocol):
     """Keeps the rolling summary of each conversation: what he remembers of its older lines."""
 
@@ -266,15 +386,25 @@ class SummaryStore(Protocol):
         """Return (id, line) of the lines after after_id outside the newest window, oldest first."""
 
 
-class WorldStore(MemoryStore, BookStore, SummaryStore, Protocol):
-    """What one world keeps: his notes about players, his Black Book and the rolling summaries."""
+class WorldStore(MemoryStore, BookStore, DiaryStore, SummaryStore, Protocol):
+    """What one world keeps: his notes, his Black Book, his diary and the rolling summaries."""
 
     def wipe(self) -> None:
-        """Erase this world's chat, notes, summaries, goals and Black Book."""
+        """Erase this world's chat, notes, summaries, goals, Black Book and diary."""
 
 
 class BookWriter(Protocol):
     """Writes one entry of the Black Book from a built prompt."""
+
+    @property
+    def has_models(self) -> bool: ...
+
+    async def write_entry(self, messages: list[PromptMessage]) -> str | None:
+        """Return the raw entry text, or None on any failure. Never raises for provider problems."""
+
+
+class DiaryWriter(Protocol):
+    """Writes one entry of the Emperor's Diary from a built prompt."""
 
     @property
     def has_models(self) -> bool: ...

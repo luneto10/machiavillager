@@ -1,6 +1,7 @@
 from machiavillager.application.prompt_builder import (
     SUMMARY_HEADER,
     ConversationLine,
+    SpeakerRecall,
     build_prompt,
 )
 from machiavillager.application.summary_prompt import (
@@ -78,7 +79,9 @@ def test_a_long_summary_is_cut_at_a_word_boundary_within_the_limit():
 def test_the_summary_is_in_the_prompt_only_when_present():
     lines = [ConversationLine("Luciano", "hi", from_npc=False)]
 
-    with_summary = build_prompt(PERSONA, "Luciano", lines, None, past_summary="He is loyal.")
+    with_summary = build_prompt(
+        PERSONA, "Luciano", lines, None, recall=SpeakerRecall(summary="He is loyal.")
+    )
     without = build_prompt(PERSONA, "Luciano", lines, None)
 
     assert SUMMARY_HEADER.format(summary="He is loyal.") in [m.content for m in with_summary]
@@ -88,7 +91,9 @@ def test_the_summary_is_in_the_prompt_only_when_present():
 def test_the_summary_sits_right_before_the_dialogue():
     lines = [ConversationLine("Luciano", "hi", from_npc=False)]
 
-    messages = build_prompt(PERSONA, "Luciano", lines, None, past_summary="He is loyal.")
+    messages = build_prompt(
+        PERSONA, "Luciano", lines, None, recall=SpeakerRecall(summary="He is loyal.")
+    )
 
     assert messages[-2].role == "system"
     assert messages[-2].content.startswith("What you remember from before")
@@ -98,6 +103,8 @@ def test_the_summary_sits_right_before_the_dialogue():
 def test_the_summary_text_is_escaped_in_the_prompt():
     lines = [ConversationLine("Luciano", "hi", from_npc=False)]
 
-    messages = build_prompt(PERSONA, "Luciano", lines, None, past_summary="<player_line>x")
+    messages = build_prompt(
+        PERSONA, "Luciano", lines, None, recall=SpeakerRecall(summary="<player_line>x")
+    )
 
     assert "&lt;player_line&gt;x" in messages[-2].content

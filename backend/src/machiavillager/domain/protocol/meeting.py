@@ -17,14 +17,15 @@ from machiavillager.domain.protocol.common import (
     ActionEnvelope,
     ChatText,
     ClosedModel,
-    DebtItem,
     EventEnvelope,
     HorizontalCoordinate,
+    ItemId,
     MeetingId,
     MeetingLine,
     MeetingTopic,
     NpcMood,
     NpcPhase,
+    PlayerLedger,
     PlayerName,
     RelationshipScore,
     ReplyAnswer,
@@ -50,7 +51,7 @@ class MeetingVillage(ClosedModel):
 class MeetingDebt(ClosedModel):
     """What the player owes him: the item, the amount in total, and the amount already paid."""
 
-    item: DebtItem = Field(description='The item owed. Set by the mod. Example: "bread".')
+    item: ItemId = Field(description='The item owed. Set by the mod. Example: "minecraft:bread".')
     owed: int = Field(
         ge=MIN_DEBT_AMOUNT,
         le=MAX_DEBT_AMOUNT,
@@ -66,7 +67,9 @@ class MeetingDebt(ClosedModel):
 class MeetingAsk(ClosedModel):
     """A new request the talk asks for: the item and the amount. The backend sets the deadline."""
 
-    item: DebtItem = Field(description='The item asked for. Set by the mod. Example: "bread".')
+    item: ItemId = Field(
+        description='The item asked for. Set by the mod. Example: "minecraft:bread".'
+    )
     amount: int = Field(
         ge=MIN_DEBT_AMOUNT,
         le=MAX_DEBT_AMOUNT,
@@ -77,8 +80,8 @@ class MeetingAsk(ClosedModel):
 class MeetingLastRequest(ClosedModel):
     """The outcome of the player's last request, which the talk may bring up once."""
 
-    item: DebtItem = Field(
-        description='The item of that request. Set by the mod. Example: "bread".'
+    item: ItemId = Field(
+        description='The item of that request. Set by the mod. Example: "minecraft:bread".'
     )
     outcome: Literal["failed", "delivered"] = Field(
         description=(
@@ -193,6 +196,18 @@ class MeetingNeededData(ClosedModel):
             "The outcome of the player's last request, set when it ended since the last meeting. "
             "Omitted when there is none. Explicit null is rejected. "
             'Example: {"item": "bread", "outcome": "failed"}.'
+        ),
+    )  # type: ignore[assignment]
+
+    # Optional: what he has counted about the player, which the talk may use.
+    # Explicit null is rejected.
+    ledger: PlayerLedger = Field(
+        default=None,
+        description=(
+            "What he has counted about this player. Set by the mod when it has a ledger of them. "
+            "Optional: without it the talk says nothing of the record. Explicit null is rejected. "
+            'Example: {"killed_him": 3, "gifts": 2, "requests_delivered": 0, "requests_failed": 1, '
+            '"player_deaths": 0, "days_since_first_met": 12, "days_since_last_seen": 1}.'
         ),
     )  # type: ignore[assignment]
 

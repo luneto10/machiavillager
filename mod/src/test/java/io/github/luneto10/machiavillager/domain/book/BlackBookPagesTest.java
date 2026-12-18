@@ -1,6 +1,7 @@
 package io.github.luneto10.machiavillager.domain.book;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.luneto10.machiavillager.domain.book.BlackBookPages.Page;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
@@ -59,5 +60,27 @@ class BlackBookPagesTest {
 
         assertEquals(List.of(new Page("", "Nothing worth writing. Yet."), new Page("Unfinished business", "- Win.")),
                 pages);
+    }
+
+    @Test
+    void aLongNoteRunsOverSeveralPagesWithoutSplittingAWord() {
+        String text = "word ".repeat(120).strip();
+
+        var pages = BlackBookPages.pages(List.of(new BookEntry("Luciano", text)), List.of(), NpcLanguage.ENGLISH);
+
+        assertTrue(pages.size() > 1);
+        for (Page page : pages) {
+            assertEquals("Luciano", page.heading());
+            assertTrue(page.body().length() <= BlackBookPages.PAGE_CHARS);
+            assertTrue(page.body().matches("(word ?)+"));
+        }
+    }
+
+    @Test
+    void aWordLongerThanAPageIsCutWhereThePageEnds() {
+        var chunks = BlackBookPages.split("x".repeat(BlackBookPages.PAGE_CHARS + 5));
+
+        assertEquals(2, chunks.size());
+        assertEquals(BlackBookPages.PAGE_CHARS, chunks.get(0).length());
     }
 }

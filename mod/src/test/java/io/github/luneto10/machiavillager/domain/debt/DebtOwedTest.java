@@ -8,6 +8,6 @@ class DebtOwedTest {
 
     @Test
     void remaining_isOwedMinusPaid() {
-        assertEquals(8, new DebtOwed(DebtItem.BREAD, 12, 4).remaining());
+        assertEquals(8, new DebtOwed("minecraft:bread", 12, 4).remaining());
     }
 }

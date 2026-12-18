@@ -10,10 +10,13 @@ import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
+import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
-import io.github.luneto10.machiavillager.domain.debt.DebtItem;
+import io.github.luneto10.machiavillager.domain.debt.ItemRules;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
+import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
+import io.github.luneto10.machiavillager.domain.debt.DebtReceipt;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.domain.lines.LineKey;
@@ -34,6 +37,7 @@ import java.util.OptionalLong;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -71,13 +75,18 @@ public final class StoryData extends SavedData {
                     Codec.STRING.fieldOf("text").forGetter(BookEntry::text))
             .apply(instance, BookEntry::new));
 
+    // One diary entry: the day it is about, and the text he wrote for it.
+    private static final Codec<DiaryEntry> DIARY_ENTRY_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.INT.fieldOf("day").forGetter(DiaryEntry::day),
+                    Codec.STRING.fieldOf("text").forGetter(DiaryEntry::text))
+            .apply(instance, DiaryEntry::new));
+
     // One debt the player owes him. The debtor is stored by UUID, the name only for the events sent when it runs out.
     private static final Codec<Debt> DEBT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.INT.fieldOf("goal_id").forGetter(Debt::goalId),
                     UUIDUtil.STRING_CODEC.fieldOf("debtor").forGetter(Debt::debtor),
                     Codec.STRING.fieldOf("debtor_name").forGetter(Debt::debtorName),
-                    Codec.STRING.xmap(
-                                    name -> Wire.parse(DebtItem.class, name).orElse(DebtItem.EMERALD), Wire::name)
+                    Codec.STRING.xmap(ItemRules::fromSaved, id -> id)
                             .fieldOf("item")
                             .forGetter(Debt::item),
                     Codec.INT.fieldOf("owed").forGetter(Debt::owed),
@@ -92,12 +101,22 @@ public final class StoryData extends SavedData {
                                     Wire::name)
                             .fieldOf("outcome")
                             .forGetter(LastRequest::outcome),
-                    Codec.STRING.xmap(
-                                    name -> Wire.parse(DebtItem.class, name).orElse(DebtItem.EMERALD), Wire::name)
+                    Codec.STRING.xmap(ItemRules::fromSaved, id -> id)
                             .fieldOf("item")
                             .forGetter(LastRequest::item),
                     Codec.INT.fieldOf("amount").forGetter(LastRequest::amount))
             .apply(instance, LastRequest::new));
+
+    // One player's counts and the world days they were first met and last seen, saved by the keys the backend reads.
+    private static final Codec<PlayerLedger> LEDGER_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.INT.fieldOf("killed_him").forGetter(PlayerLedger::killedHim),
+                    Codec.INT.fieldOf("gifts").forGetter(PlayerLedger::giftsAccepted),
+                    Codec.INT.fieldOf("requests_delivered").forGetter(PlayerLedger::requestsDelivered),
+                    Codec.INT.fieldOf("requests_failed").forGetter(PlayerLedger::requestsFailed),
+                    Codec.INT.fieldOf("player_deaths").forGetter(PlayerLedger::playerDeaths),
+                    Codec.INT.fieldOf("first_met_day").forGetter(PlayerLedger::firstMetDay),
+                    Codec.INT.fieldOf("last_seen_day").forGetter(PlayerLedger::lastSeenDay))
+            .apply(instance, PlayerLedger::new));
 
     // Read with the wire names; a value nobody knows falls back instead of failing the whole save.
     private static final Codec<NpcLanguage> LANGUAGE_CODEC = Codec.STRING.xmap(NpcLanguage::fromTag, NpcLanguage::tag);
@@ -156,9 +175,20 @@ public final class StoryData extends SavedData {
                     // Optional, so saves from before the request marks still load: no player has news yet.
                     Codec.unboundedMap(UUIDUtil.STRING_CODEC, LAST_REQUEST_CODEC)
                             .optionalFieldOf("last_requests", Map.of())
-                            .forGetter(Carried::lastRequests))
-            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests) -> new Carried(
-                    meetings, target.orElse(null), pending, sinceRequest, lastRequests)));
+                            .forGetter(Carried::lastRequests),
+                    // Optional, so saves from before the ledger still load: nobody has been counted yet.
+                    Codec.unboundedMap(UUIDUtil.STRING_CODEC, LEDGER_CODEC)
+                            .optionalFieldOf("ledgers", Map.of())
+                            .forGetter(Carried::ledgers),
+                    // Optional, so saves from before the absence mark still load: nobody has come back yet.
+                    Codec.list(UUIDUtil.STRING_CODEC).optionalFieldOf("returned", List.of())
+                            .forGetter(carried -> List.copyOf(carried.returned())),
+                    // Optional, so saves from before the diary still load: he has written no entries yet.
+                    Codec.list(DIARY_ENTRY_CODEC).optionalFieldOf("diary", List.of())
+                            .forGetter(Carried::diary))
+            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests, ledgers, returned, diary) -> new Carried(
+                    meetings, target.orElse(null), pending, sinceRequest, lastRequests, ledgers, Set.copyOf(returned),
+                    diary)));
 
     // One flat map: the main group and the carried fields are saved together.
     static final Codec<StoryData> CODEC = Codec.mapPair(CORE_CODEC, CARRIED_CODEC)
@@ -180,6 +210,8 @@ public final class StoryData extends SavedData {
     private Map<UUID, Long> lastGiftTicks;
     // The notes of his black book, saved whole. Empty until someone is written about.
     private List<BookEntry> blackBook;
+    // His Emperor's Diary, one entry per game day, saved whole. Empty until a day is written.
+    private List<DiaryEntry> diary = List.of();
     // Empty until the world's settings are set; the first read then takes the config default and saves it here.
     private Optional<NpcLanguage> npcLanguage;
     private Optional<Profanity> profanity;
@@ -195,6 +227,9 @@ public final class StoryData extends SavedData {
     // How many summoned meetings passed since a request was asked, and the mark each player's request left.
     private int meetingsSinceRequest;
     private Map<UUID, LastRequest> lastRequests = Map.of();
+    // Each player's ledger, empty until someone joins. The returned set holds players to remark on, until he says so.
+    private Map<UUID, PlayerLedger> ledgers = Map.of();
+    private Set<UUID> returned = Set.of();
 
     public StoryData() {
         this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of(), List.of(),
@@ -318,15 +353,27 @@ public final class StoryData extends SavedData {
         return debts;
     }
 
+    /**
+     * The requests really still open, one line each: the owed count is read from the debts themselves, so a paid or
+     * failed request is never listed. The stored {@code pending} list is only what the backend last sent.
+     */
+    public List<String> openRequests(NpcLanguage language) {
+        return debts.stream()
+                .filter(debt -> debt.paid() < debt.owed())
+                .map(debt -> "%s: %d/%d %s"
+                        .formatted(debt.debtorName(), debt.paid(), debt.owed(), DebtReceipt.words(language, debt.item())))
+                .toList();
+    }
+
     /** The first debt this player still owes him, empty when they owe nothing. */
     public Optional<Debt> openDebtOf(UUID player) {
         return debts.stream().filter(debt -> debt.debtor().equals(player) && debt.open()).findFirst();
     }
 
     /** The oldest open request this player still owes him of this item, empty when they owe none of it. */
-    public Optional<Debt> openDebtOf(UUID player, DebtItem item) {
+    public Optional<Debt> openDebtOf(UUID player, String item) {
         return debts.stream()
-                .filter(debt -> debt.debtor().equals(player) && debt.item() == item && debt.open())
+                .filter(debt -> debt.debtor().equals(player) && debt.item().equals(item) && debt.open())
                 .findFirst();
     }
 
@@ -358,6 +405,17 @@ public final class StoryData extends SavedData {
     /** Replaces the whole black book. The backend sends every note each time, so the old ones are dropped. */
     public void setBlackBook(List<BookEntry> entries) {
         blackBook = List.copyOf(entries);
+        setDirty();
+    }
+
+    /** The entries of his Emperor's Diary, empty until a day is written. */
+    public List<DiaryEntry> diary() {
+        return diary;
+    }
+
+    /** Replaces the whole diary. The backend sends every entry each time, so the old ones are dropped. */
+    public void setDiary(List<DiaryEntry> entries) {
+        diary = List.copyOf(entries);
         setDirty();
     }
 
@@ -453,10 +511,15 @@ public final class StoryData extends SavedData {
             UUID lastGossipTarget,
             List<String> pending,
             int meetingsSinceRequest,
-            Map<UUID, LastRequest> lastRequests) {}
+            Map<UUID, LastRequest> lastRequests,
+            Map<UUID, PlayerLedger> ledgers,
+            Set<UUID> returned,
+            List<DiaryEntry> diary) {}
 
     private Carried carried() {
-        return new Carried(meetingsSinceGossip, lastGossipTarget, pending, meetingsSinceRequest, lastRequests);
+        return new Carried(
+                meetingsSinceGossip, lastGossipTarget, pending, meetingsSinceRequest, lastRequests, ledgers, returned,
+                diary);
     }
 
     private StoryData withCarried(Carried carried) {
@@ -465,7 +528,51 @@ public final class StoryData extends SavedData {
         pending = List.copyOf(carried.pending());
         meetingsSinceRequest = carried.meetingsSinceRequest();
         lastRequests = Map.copyOf(carried.lastRequests());
+        ledgers = Map.copyOf(carried.ledgers());
+        returned = Set.copyOf(carried.returned());
+        diary = List.copyOf(carried.diary());
         return this;
+    }
+
+    /** This player's ledger, empty until they have joined the world. */
+    public Optional<PlayerLedger> ledgerOf(UUID player) {
+        return Optional.ofNullable(ledgers.get(player));
+    }
+
+    /** Changes this player's ledger, starting one on the given day when they have none. Replaces the map. */
+    public void updateLedger(UUID player, int today, UnaryOperator<PlayerLedger> change) {
+        Map<UUID, PlayerLedger> updated = new HashMap<>(ledgers);
+        updated.put(player, change.apply(updated.getOrDefault(player, PlayerLedger.firstMet(today))));
+        ledgers = Map.copyOf(updated);
+        setDirty();
+    }
+
+    /** Whether this player came back after a long absence and he has not yet said so. */
+    public boolean isReturned(UUID player) {
+        return returned.contains(player);
+    }
+
+    /** Marks this player as returned, so he remarks on it once when they are near. Replaces the set. */
+    public void markReturned(UUID player) {
+        Set<UUID> updated = new HashSet<>(returned);
+        updated.add(player);
+        returned = Set.copyOf(updated);
+        setDirty();
+    }
+
+    /** Clears this player's returned mark, once he has spoken of it. */
+    public void clearReturned(UUID player) {
+        Set<UUID> updated = new HashSet<>(returned);
+        updated.remove(player);
+        returned = Set.copyOf(updated);
+        setDirty();
+    }
+
+    /** Forgets every ledger and every returned mark: a wiped world starts with nobody counted. */
+    public void clearLedgers() {
+        ledgers = Map.of();
+        returned = Set.of();
+        setDirty();
     }
 
     /** How many summoned meetings passed since he last gossiped. */

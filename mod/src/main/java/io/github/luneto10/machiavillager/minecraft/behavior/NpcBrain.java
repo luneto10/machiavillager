@@ -22,7 +22,9 @@ import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.PlanRules;
 import io.github.luneto10.machiavillager.domain.time.Countdown;
 import io.github.luneto10.machiavillager.domain.time.PerPlayerCooldown;
+import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
+import io.github.luneto10.machiavillager.minecraft.story.PlayerLedgers;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
 import io.github.luneto10.machiavillager.minecraft.npc.SafeTeleport;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
@@ -189,6 +191,7 @@ public final class NpcBrain {
         if (outcome.accepted()) {
             data.setRelationships(data.relationships().withAffinity(playerId, outcome.affinity()));
             data.recordGift(playerId, now);
+            PlayerLedgers.count(level.getServer(), playerId, PlayerLedger::withGift);
             if (player instanceof ServerPlayer serverPlayer) {
                 BridgeLifecycle.reportGameEvent(serverPlayer, GameEventKind.GAVE_GIFT);
             }
@@ -447,6 +450,10 @@ public final class NpcBrain {
             // A request line used up the news of that request: the mark clears only once the line is said.
             named.filter(LineSituationReader.Named::requestMark)
                     .ifPresent(player -> story(level).clearLastRequest(player.player()));
+            // A player who came back is remarked on once: the mark clears only once the line is said.
+            if (situation == LineSituation.RETURNED_NEAR) {
+                named.ifPresent(player -> story(level).clearReturned(player.player()));
+            }
             return;
         }
 

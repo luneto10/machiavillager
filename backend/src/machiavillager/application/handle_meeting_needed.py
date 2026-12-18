@@ -18,7 +18,7 @@ from machiavillager.application.ports import (
     MemoryStore,
 )
 from machiavillager.application.prompt_builder import ProfanityLevel
-from machiavillager.domain.debt_rules import ITEM_WORDS, request_days
+from machiavillager.domain.debt_rules import item_words, request_days
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
     PROTOCOL_VERSION,
@@ -154,12 +154,29 @@ class HandleMeetingNeeded:
         with self._in_flight.hold(meeting_id):
             await self._deliver(event.data)
 
+    def _epithet_of(self, name: str | None) -> tuple[str, str | None] | None:
+        """The name he gives this player, as (text, previous); None when he has none or no store."""
+
+        if name is None or self._memories is None:
+            return None
+        found = self._memories.epithet(name)
+        return None if found is None else (found.text, found.previous)
+
     def _gossip_notes(self, about: str | None) -> list[str] | None:
         """His Black Book notes on the gossiped player, by name; None when no book is open."""
 
-        if about is None or self._book is None:
+        if about is None or (self._book is None and self._memories is None):
             return None
-        return [text for name, text in self._book.book_entries() if name == about]
+        notes = []
+        if self._book is not None:
+            notes = [text for name, text in self._book.book_entries() if name == about]
+        # What others told him about the target is gossip too, sourced as the talk should name it.
+        if self._memories is not None:
+            notes += [
+                f"{item.source or 'someone'} said {about} {item.text}."
+                for item in self._memories.hearsay(about)
+            ]
+        return notes
 
     async def _deliver(self, data: MeetingNeededData) -> None:
         """Write the whole talk in one call and send it, only when it passes the checks."""
@@ -175,6 +192,8 @@ class HandleMeetingNeeded:
             language=self._language(),
             profanity=self._profanity(),
             gossip_notes=self._gossip_notes(data.gossip_about),
+            epithet=self._epithet_of(data.player_name),
+            gossip_epithet=self._epithet_of(data.gossip_about),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.
@@ -234,13 +253,13 @@ class HandleMeetingNeeded:
         if ask is None or self._memories is None:
             return False
         made = self._memories.set_goal(
-            f"{ITEM_WORDS[ask.item]} for the village", data.player_name, ask.item, ask.amount
+            f"{item_words(ask.item)} for the village", data.player_name, ask.item, ask.amount
         )
         if made.goal_id is None:
             logger.info("meeting %s refused: the request was not written", data.meeting_id)
             return False
 
-        tracked = await track_debt(
+        refusal = await track_debt(
             self._bridge,
             self._new_request_id(),
             made.goal_id,
@@ -249,11 +268,12 @@ class HandleMeetingNeeded:
             ask.amount,
             days,
         )
+        tracked = refusal is None
         today = self._memories.last_day()
         if tracked and today is not None:
             self._memories.set_due_day(made.goal_id, today + days)
         if not tracked:
             # A request the game refuses is dropped, as a chat request is.
             self._memories.discard_goal(made.goal_id)
-            logger.info("meeting %s refused: the game did not track the request", data.meeting_id)
+            logger.info("meeting %s refused: %s", data.meeting_id, refusal)
         return tracked

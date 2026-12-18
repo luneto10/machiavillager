@@ -62,6 +62,12 @@ SITUATION_RULES: Final[dict[NpcSituation, str]] = {
         "distrusts or despises them. Start every line with {player} and a comma, and never name an "
         "amount."
     ),
+    "returned_near": (
+        "A player who had been gone for days has come back and is standing close. Every line "
+        "remarks on how long they were gone, to {player}, in the tone his feeling for them sets: "
+        "a needling welcome when he likes them, a sneer when he distrusts or despises them. Start "
+        "every line with {player} and a comma, and never name a number of days."
+    ),
 }
 
 # A plain mutter stays off the weather and the people near him: those lines have their own pools.

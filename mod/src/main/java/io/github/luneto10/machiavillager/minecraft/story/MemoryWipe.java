@@ -25,9 +25,12 @@ public final class MemoryWipe {
     public static void wipe(MinecraftServer server) {
         StoryData data = StoryData.get(server);
         data.setBlackBook(List.of());
+        data.setDiary(List.of());
         data.setPending(List.of());
         data.clearGossip();
         data.clearRequestState();
+        // The ledgers and the return marks go too: a wiped world starts with nobody counted.
+        data.clearLedgers();
         // The backend drops the goals these debts point to, so they go too.
         data.setDebts(List.of());
         BridgeLifecycle.memoryWiped();

@@ -1,0 +1,1 @@
+{"v": 1, "type": "action", "request_id": "act_01HZX8K2MB", "action": "deliver_diary", "args": {"entries": [{"day": 3, "text": "Day three. The villagers brought bread and the hall smells of it. I let them live another day."}, {"day": 4, "text": "Day four. Luciano gave me a pie again. Suspicious generosity."}]}, "timeout_ms": 5000}

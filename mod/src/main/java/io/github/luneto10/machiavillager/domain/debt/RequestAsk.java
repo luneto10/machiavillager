@@ -8,7 +8,7 @@ import java.util.Objects;
  * @param item the item asked for
  * @param amount how many of it, from {@link #MIN_AMOUNT} to {@link #MAX_AMOUNT}
  */
-public record RequestAsk(DebtItem item, int amount) {
+public record RequestAsk(String item, int amount) {
     public static final int MIN_AMOUNT = 1;
     public static final int MAX_AMOUNT = 64;
 

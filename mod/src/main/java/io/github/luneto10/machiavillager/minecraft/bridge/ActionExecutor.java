@@ -8,6 +8,7 @@ import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.behavior.StopAnswer;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -16,6 +17,8 @@ import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.DebtRules;
+import io.github.luneto10.machiavillager.domain.debt.ItemRules;
+import io.github.luneto10.machiavillager.minecraft.debt.DebtItems;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.domain.bridge.Reason;
@@ -157,6 +160,19 @@ public final class ActionExecutor {
     }
 
     /**
+     * The whole diary from the backend, one entry per game day. It replaces every entry he keeps, and is saved with
+     * the story so it survives a restart. Server thread only.
+     */
+    public void deliverDiary(DeliverDiaryAction action) {
+        String id = action.requestId();
+        StoryData.get(server).setDiary(action.entries());
+
+        status.succeededAtOnce(id);
+        // Logged by id and count only, never the entry text.
+        Machiavillager.LOGGER.info("deliver_diary id={} n={}", id, action.entries().size());
+    }
+
+    /**
      * The backend starts a debt the named player owes him. The player must be online;
      * any other name is refused, so no debt is kept for nobody. Server thread only.
      */
@@ -169,6 +185,16 @@ public final class ActionExecutor {
         }
 
         StoryData data = StoryData.get(server);
+        if (!DebtItems.exists(action.item())) {
+            status.rejected(id, Reason.UNKNOWN_ITEM);
+            return;
+        }
+        Optional<Reason> refusal = ItemRules.refusal(action.item(), action.amount(), data.progress().phase());
+        if (refusal.isPresent()) {
+            status.rejected(id, refusal.get());
+            return;
+        }
+
         List<Debt> updated = new ArrayList<>(data.debts());
         updated.add(DebtRules.open(
                 action.goalId(),

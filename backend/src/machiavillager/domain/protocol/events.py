@@ -5,23 +5,24 @@ New events go in this file, then add them to the ModEvent union below and to the
 __init__.py.
 """
 
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import AwareDatetime, Field, model_validator
 
 from machiavillager.domain.protocol.common import (
     MAX_DEBT_AMOUNT,
     MAX_NEARBY_PLAYERS,
+    MAX_WITNESSED_COUNT,
     MIN_DEBT_AMOUNT,
     ChatAddress,
     ChatText,
     ClosedModel,
     ComeAnswer,
     ConversationId,
-    DebtItem,
     Dimension,
     EventEnvelope,
     HorizontalCoordinate,
+    ItemId,
     LanguageTag,
     LineKind,
     ModelName,
@@ -29,6 +30,7 @@ from machiavillager.domain.protocol.common import (
     NpcMood,
     NpcPhase,
     NpcSituation,
+    PlayerLedger,
     PlayerName,
     PlayerUuid,
     ProfanityLevel,
@@ -182,6 +184,19 @@ class PlayerChatData(ClosedModel):
         ),
     )  # type: ignore[assignment]
 
+    # Optional on purpose: absent means the mod has no ledger of this player yet.
+    # Explicit null is rejected, and the default None applies when absent.
+    ledger: PlayerLedger = Field(
+        default=None,
+        description=(
+            "What he has counted about this player. Set by the mod when it has a ledger of them. "
+            "Optional: without it the backend says nothing of the record. "
+            "Explicit null is rejected. "
+            'Example: {"killed_him": 3, "gifts": 2, "requests_delivered": 0, "requests_failed": 1, '
+            '"player_deaths": 0, "days_since_first_met": 12, "days_since_last_seen": 1}.'
+        ),
+    )  # type: ignore[assignment]
+
     # Optional on purpose: absent means the mod did not say, so the plan is not mentioned.
     # Explicit null is rejected, and the default None applies when absent.
     scheme: Scheme = Field(
@@ -313,6 +328,10 @@ class LinesNeededEvent(EventEnvelope):
     data: LinesNeededData = Field(description="The key the batch is for. See LinesNeededData.")
 
 
+# The kinds he saw happen; each carries how many, and the others never do.
+WITNESSED_KINDS: Final = frozenset({"villager_killed", "iron_golem_killed", "blocks_broken"})
+
+
 class GameEventData(ClosedModel):
     """Payload for game_event: something really happened to him in the game, with a player."""
 
@@ -325,23 +344,44 @@ class GameEventData(ClosedModel):
     player_name: PlayerName = Field(
         description='The player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
     )
-    kind: Literal["hit", "player_died", "killed_him", "gave_gift", "paid_debt", "debt_overdue"] = (
-        Field(
-            description=(
-                'What happened. "hit": the player hit him. "player_died": the player died. '
-                '"killed_him": the player killed him. "gave_gift": the player gave him a pumpkin '
-                'pie he accepted. "paid_debt": the player paid part or all of a debt. '
-                '"debt_overdue": the debt ran out unpaid. The backend writes the sentence from '
-                'this; the mod sends no text. Example: "hit".'
-            )
+    kind: Literal[
+        "hit",
+        "player_died",
+        "killed_him",
+        "gave_gift",
+        "paid_debt",
+        "debt_overdue",
+        "villager_killed",
+        "iron_golem_killed",
+        "blocks_broken",
+    ] = Field(
+        description=(
+            'What happened. "hit": the player hit him. "player_died": the player died. '
+            '"killed_him": the player killed him. "gave_gift": the player gave him a pumpkin '
+            'pie he accepted. "paid_debt": the player paid part or all of a debt. '
+            '"debt_overdue": the debt ran out unpaid. "villager_killed": the player killed a '
+            'villager he saw. "iron_golem_killed": the player killed an iron golem he saw. '
+            '"blocks_broken": the player broke blocks close to him, counted in one window. '
+            'The backend writes the sentence from this; the mod sends no text. Example: "hit".'
         )
     )
+    # Only the witnessed kinds carry this; the rules are in the validator below.
+    count: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_WITNESSED_COUNT,
+        description=(
+            'How many he saw. Required for "villager_killed" and "iron_golem_killed" (1 each) and '
+            'for "blocks_broken" (the blocks in one window), omitted otherwise. Explicit null is '
+            "rejected. Example: 24."
+        ),
+    )  # type: ignore[assignment]
     # Only the debt kinds carry these; the rules are in the validator below.
-    item: DebtItem | None = Field(
+    item: ItemId | None = Field(
         default=None,
         description=(
             'The item of the debt. Required for "paid_debt" and "debt_overdue", omitted otherwise. '
-            'Explicit null is rejected. Example: "bread".'
+            'Explicit null is rejected. Example: "minecraft:bread".'
         ),
     )  # type: ignore[assignment]
     goal_id: int | None = Field(
@@ -390,6 +430,16 @@ class GameEventData(ClosedModel):
             raise ValueError("remaining must be above 0 for debt_overdue")
         if self.kind == "debt_overdue" and self.amount is not None:
             raise ValueError("amount is only for paid_debt")
+        return self
+
+    @model_validator(mode="after")
+    def _count_fits_the_kind(self) -> "GameEventData":
+        # Only what he saw carries a count; a JSON Schema cannot tie the two, so it lives here.
+        is_witnessed = self.kind in WITNESSED_KINDS
+        if is_witnessed and self.count is None:
+            raise ValueError(f"count is required for {self.kind}")
+        if not is_witnessed and self.count is not None:
+            raise ValueError("count is only for witnessed kinds")
         return self
 
 

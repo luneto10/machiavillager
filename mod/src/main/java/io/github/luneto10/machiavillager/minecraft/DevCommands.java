@@ -31,12 +31,14 @@ import io.github.luneto10.machiavillager.domain.story.Scheme;
 import io.github.luneto10.machiavillager.domain.story.StoryProgress;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.minecraft.npc.BlackBook;
+import io.github.luneto10.machiavillager.minecraft.npc.Diary;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
 import io.github.luneto10.machiavillager.minecraft.bridge.RelationshipNudger;
 import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcRespawn;
 import io.github.luneto10.machiavillager.minecraft.settings.SettingsCommands;
+import io.github.luneto10.machiavillager.minecraft.debt.DebtCommands;
 import io.github.luneto10.machiavillager.minecraft.story.GoalCommands;
 import io.github.luneto10.machiavillager.minecraft.story.MemoryCommands;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
@@ -80,6 +82,7 @@ import net.minecraft.server.MinecraftServer;
  *   <li>{@code ai model <name>}: ask the backend to answer with this model; tab completes the list (dev, operators).</li>
  *   <li>{@code ai model reset}: go back to the backend's default model (dev, operators).</li>
  *   <li>{@code book}: a copy of his black book for you, with the entry count (dev, operators).</li>
+ *   <li>{@code diary}: a copy of his Emperor's Diary for you, with the entry count (dev, operators).</li>
  * </ul>
  */
 public final class DevCommands {
@@ -133,11 +136,13 @@ public final class DevCommands {
                 .then(PlayerCommands.bridge())
                 .then(SettingsCommands.settings())
                 .then(MemoryCommands.memory())
-                .then(GoalCommands.goals());
+                .then(GoalCommands.goals())
+                .then(DebtCommands.debt());
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
             root.then(brain()); // dev only: debugging shortcuts
             root.then(ai()); // dev only: pick the model that answers
             root.then(book()); // dev only: a copy of his black book, so testers can read it without killing him
+            root.then(diary()); // dev only: a copy of his diary, the same way
         }
         return root;
     }
@@ -147,12 +152,29 @@ public final class DevCommands {
         return Commands.literal("book").requires(OPERATOR).executes(DevCommands::runBook);
     }
 
+    // /machiavillager diary: a copy of his Emperor's Diary for the player who typed it (dev only, operators).
+    private static LiteralArgumentBuilder<CommandSourceStack> diary() {
+        return Commands.literal("diary").requires(OPERATOR).executes(DevCommands::runDiary);
+    }
+
+    private static int runDiary(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        var player = source.getPlayerOrException();
+        StoryData data = StoryData.get(source.getServer());
+        if (!player.addItem(Diary.create(data.diary(), data.npcLanguage().orElse(NpcLanguage.ENGLISH)))) {
+            fail(source, "No room in your inventory for the Emperor's Diary.");
+            return 0;
+        }
+        reply(source, "Gave you the Emperor's Diary: " + data.diary().size() + " entries.");
+        return 1;
+    }
+
     private static int runBook(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         var player = source.getPlayerOrException();
         StoryData data = StoryData.get(source.getServer());
         if (!player.addItem(BlackBook.create(
-                data.blackBook(), data.pending(), data.npcLanguage().orElse(NpcLanguage.ENGLISH)))) {
+                data.blackBook(), data.openRequests(data.npcLanguage().orElse(NpcLanguage.ENGLISH)), data.npcLanguage().orElse(NpcLanguage.ENGLISH)))) {
             fail(source, "No room in your inventory for the Black Book.");
             return 0;
         }

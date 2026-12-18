@@ -8,7 +8,7 @@ from machiavillager.domain.protocol.common import LineKind, NpcBand, NpcSituatio
 # The situations whose mutter names a player in every line: the debtor, and a player whose request
 # ended.
 PLAYER_SITUATIONS: Final[frozenset[NpcSituation]] = frozenset(
-    {"debtor_near", "failed_request_near", "delivered_request_near"}
+    {"debtor_near", "failed_request_near", "delivered_request_near", "returned_near"}
 )
 
 # How a kind uses {player}: never, whenever it fits, at most once, or in every line.

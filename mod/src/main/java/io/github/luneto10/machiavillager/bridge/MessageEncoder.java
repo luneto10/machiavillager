@@ -14,6 +14,8 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
+import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
@@ -30,6 +32,7 @@ import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
+import io.github.luneto10.machiavillager.domain.bridge.LedgerFacts;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.ProtocolRules;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
@@ -83,6 +86,7 @@ final class MessageEncoder {
             case SuggestRelationshipAction suggest -> suggestRelationshipJson(suggest);
             case DeliverLinesAction deliver -> deliverLinesJson(deliver);
             case DeliverBlackBookAction deliver -> deliverBlackBookJson(deliver);
+            case DeliverDiaryAction deliver -> deliverDiaryJson(deliver);
             case ComeToAction come -> comeToJson(come);
             case StopFollowingAction stop -> stopFollowingJson(stop);
             case PlaySoundAction sound -> playSoundJson(sound);
@@ -181,6 +185,20 @@ final class MessageEncoder {
         return actionEnvelope("deliver_black_book", deliver.requestId(), args, deliver.timeoutMs());
     }
 
+    // The whole diary as the schema writes it: each entry has its day first, then its text.
+    private static JsonObject deliverDiaryJson(DeliverDiaryAction deliver) {
+        JsonArray entries = new JsonArray();
+        for (DiaryEntry entry : deliver.entries()) {
+            JsonObject json = new JsonObject();
+            json.addProperty("day", entry.day());
+            json.addProperty("text", entry.text());
+            entries.add(json);
+        }
+        JsonObject args = new JsonObject();
+        args.add("entries", entries);
+        return actionEnvelope("deliver_diary", deliver.requestId(), args, deliver.timeoutMs());
+    }
+
     private static JsonObject comeToJson(ComeToAction come) {
         JsonObject args = new JsonObject();
         args.addProperty("player", come.player().toString());
@@ -197,7 +215,7 @@ final class MessageEncoder {
         JsonObject args = new JsonObject();
         args.addProperty("goal_id", debt.goalId());
         args.addProperty("player_name", debt.playerName());
-        args.addProperty("item", Wire.name(debt.item()));
+        args.addProperty("item", debt.item());
         args.addProperty("amount", debt.amount());
         args.addProperty("days", debt.days());
         return actionEnvelope("track_debt", debt.requestId(), args, debt.timeoutMs());
@@ -280,13 +298,30 @@ final class MessageEncoder {
         // The debt facts are written only for the debt kinds; an overdue debt has no payment, so no amount.
         if (event.debt() != null) {
             data.addProperty("goal_id", event.debt().goalId());
-            data.addProperty("item", Wire.name(event.debt().item()));
+            data.addProperty("item", event.debt().item());
             if (event.kind() == GameEventKind.PAID_DEBT) {
                 data.addProperty("amount", event.debt().amount());
             }
             data.addProperty("remaining", event.debt().remaining());
         }
+        // The count is written only for the kinds he witnessed, never as null.
+        if (event.count() != null) {
+            data.addProperty("count", event.count());
+        }
         return eventEnvelope("game_event", event.eventId(), event.occurredAt(), data);
+    }
+
+    // The ledger under the keys the schema names: the counts, then the days since the first meeting and the last seen.
+    private static JsonObject ledgerJson(LedgerFacts ledger) {
+        JsonObject json = new JsonObject();
+        json.addProperty("killed_him", ledger.killedHim());
+        json.addProperty("gifts", ledger.giftsAccepted());
+        json.addProperty("requests_delivered", ledger.requestsDelivered());
+        json.addProperty("requests_failed", ledger.requestsFailed());
+        json.addProperty("player_deaths", ledger.playerDeaths());
+        json.addProperty("days_since_first_met", ledger.daysSinceFirstMet());
+        json.addProperty("days_since_last_seen", ledger.daysSinceLastSeen());
+        return json;
     }
 
     private static JsonObject meetingNeededJson(MeetingNeededEvent event) {
@@ -306,7 +341,7 @@ final class MessageEncoder {
         // The debt is written only when the talk charges one, never as null.
         if (event.debt() != null) {
             JsonObject debt = new JsonObject();
-            debt.addProperty("item", Wire.name(event.debt().item()));
+            debt.addProperty("item", event.debt().item());
             debt.addProperty("owed", event.debt().owed());
             debt.addProperty("paid", event.debt().paid());
             data.add("debt", debt);
@@ -314,15 +349,19 @@ final class MessageEncoder {
         // The new request is written only when the talk asks one, and the news only when a request ended.
         if (event.request() != null) {
             JsonObject request = new JsonObject();
-            request.addProperty("item", Wire.name(event.request().item()));
+            request.addProperty("item", event.request().item());
             request.addProperty("amount", event.request().amount());
             data.add("request", request);
         }
         if (event.lastRequest() != null) {
             JsonObject last = new JsonObject();
-            last.addProperty("item", Wire.name(event.lastRequest().item()));
+            last.addProperty("item", event.lastRequest().item());
             last.addProperty("outcome", Wire.name(event.lastRequest().outcome()));
             data.add("last_request", last);
+        }
+        // The ledger is written only when he has one of the player, never as null.
+        if (event.ledger() != null) {
+            data.add("ledger", ledgerJson(event.ledger()));
         }
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }
@@ -413,6 +452,8 @@ final class MessageEncoder {
         event.stance().ifPresent(stance -> data.addProperty("stance", Wire.name(stance)));
         // Written with the stance, and only once he answered clearly: an unanswered stance omits it.
         event.stanceMinutesAgo().ifPresent(minutes -> data.addProperty("stance_minutes_ago", minutes));
+        // The ledger is written only when he has one of the player, never as null.
+        event.ledger().ifPresent(ledger -> data.add("ledger", ledgerJson(ledger)));
         addScheme(data, event.scheme().orElse(null));
         JsonObject json = eventEnvelope("player_chat", event.eventId(), event.occurredAt(), data);
         event.conversationId().ifPresent(id -> json.addProperty(CONVERSATION_ID, id));

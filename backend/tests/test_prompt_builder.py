@@ -472,3 +472,15 @@ def test_fixed_rules_make_insults_and_threats_negative_even_when_laughed_off():
         "An insult, a death wish or a threat toward you ALWAYS gets a negative number, "
         "even when you laugh it off or stay friendly in your reply."
     ) in rules
+
+
+def test_a_player_who_owes_nothing_gets_an_explicit_no_debt_line():
+    from machiavillager.application.prompt_builder import NO_OPEN_REQUESTS, SpeakerRecall
+
+    messages = build_prompt(
+        PERSONA, "Luciano", [], None, recall=SpeakerRecall(ledger=[NO_OPEN_REQUESTS])
+    )
+
+    text = "\n".join(message.content for message in messages)
+    assert "this player owes you nothing" in text
+    assert "is not one" in text

@@ -16,6 +16,8 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeError;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
+import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
@@ -25,6 +27,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
 import io.github.luneto10.machiavillager.domain.bridge.SettingsChangedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
+import io.github.luneto10.machiavillager.domain.bridge.LedgerFacts;
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
 
@@ -33,7 +36,6 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
-import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
 import io.github.luneto10.machiavillager.domain.debt.RequestNews;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
@@ -113,6 +115,7 @@ final class MessageDecoder {
             case "suggest_relationship" -> suggestRelationship(object);
             case "deliver_lines" -> deliverLines(object);
             case "deliver_black_book" -> deliverBlackBook(object);
+            case "deliver_diary" -> deliverDiary(object);
             case "track_debt" -> trackDebt(object);
             case "deliver_meeting" -> deliverMeeting(object);
             // The one line he says after the player's answer, which replaces the closing line.
@@ -197,6 +200,17 @@ final class MessageDecoder {
         return new DeliverBlackBookAction(requestId(object), entries, pending, timeoutMs(object));
     }
 
+    // The whole diary: every entry is replaced. The schema bounds the count, the day and the text.
+    private static DeliverDiaryAction deliverDiary(JsonObject object) {
+        List<DiaryEntry> entries = new ArrayList<>();
+        args(object).getAsJsonArray("entries").forEach(entry -> entries.add(diaryEntry(entry.getAsJsonObject())));
+        return new DeliverDiaryAction(requestId(object), entries, timeoutMs(object));
+    }
+
+    private static DiaryEntry diaryEntry(JsonObject entry) {
+        return new DiaryEntry(entry.get("day").getAsInt(), string(entry, "text"));
+    }
+
     // The schema holds the id, the item list and the ranges, so the numbers are read as they are sent.
     private static TrackDebtAction trackDebt(JsonObject object) {
         JsonObject args = args(object);
@@ -204,7 +218,7 @@ final class MessageDecoder {
                 requestId(object),
                 args.get("goal_id").getAsInt(),
                 string(args, PLAYER_NAME),
-                wire(DebtItem.class, string(args, "item")),
+                string(args, "item"),
                 args.get("amount").getAsInt(),
                 args.get("days").getAsInt(),
                 timeoutMs(object));
@@ -294,7 +308,9 @@ final class MessageDecoder {
                 occurredAt(object),
                 uuid(data, "player_uuid"),
                 string(data, PLAYER_NAME),
-                wire(GameEventKind.class, string(data, "kind")));
+                wire(GameEventKind.class, string(data, "kind")),
+                null,
+                data.has("count") ? data.get("count").getAsInt() : null);
     }
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.
@@ -341,7 +357,8 @@ final class MessageDecoder {
                 optionalString(data, "gossip_about").orElse(null),
                 optionalDebt(data),
                 optionalRequest(data),
-                optionalLastRequest(data));
+                optionalLastRequest(data),
+                ledgerFacts(data));
     }
 
     // The new request the talk asks for: absent unless the topics name it.
@@ -350,7 +367,7 @@ final class MessageDecoder {
             return null;
         }
         JsonObject request = data.getAsJsonObject("request");
-        return new RequestAsk(wire(DebtItem.class, string(request, "item")), request.get("amount").getAsInt());
+        return new RequestAsk(string(request, "item"), request.get("amount").getAsInt());
     }
 
     // The news of the player's last request: absent unless one ended since the last meeting.
@@ -360,7 +377,7 @@ final class MessageDecoder {
         }
         JsonObject last = data.getAsJsonObject("last_request");
         return new RequestNews(
-                wire(DebtItem.class, string(last, "item")), wire(RequestOutcome.class, string(last, "outcome")));
+                string(last, "item"), wire(RequestOutcome.class, string(last, "outcome")));
     }
 
     // The debt the talk charges: absent unless the topics name it, and then both numbers are on the wire.
@@ -370,7 +387,7 @@ final class MessageDecoder {
         }
         JsonObject debt = data.getAsJsonObject("debt");
         return new DebtOwed(
-                wire(DebtItem.class, string(debt, "item")), debt.get("owed").getAsInt(), debt.get("paid").getAsInt());
+                string(debt, "item"), debt.get("owed").getAsInt(), debt.get("paid").getAsInt());
     }
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.
@@ -448,7 +465,24 @@ final class MessageDecoder {
                 // Optional, like the stance it counts from: absent when he never answered clearly.
                 data.has("stance_minutes_ago")
                         ? Optional.of(data.get("stance_minutes_ago").getAsInt())
-                        : Optional.empty());
+                        : Optional.empty(),
+                Optional.ofNullable(ledgerFacts(data)));
+    }
+
+    // The ledger of the player: absent unless he has one, so null then.
+    private static LedgerFacts ledgerFacts(JsonObject data) {
+        if (!data.has("ledger")) {
+            return null;
+        }
+        JsonObject ledger = data.getAsJsonObject("ledger");
+        return new LedgerFacts(
+                ledger.get("killed_him").getAsInt(),
+                ledger.get("gifts").getAsInt(),
+                ledger.get("requests_delivered").getAsInt(),
+                ledger.get("requests_failed").getAsInt(),
+                ledger.get("player_deaths").getAsInt(),
+                ledger.get("days_since_first_met").getAsInt(),
+                ledger.get("days_since_last_seen").getAsInt());
     }
 
     // Optional: a player_chat without his state still decodes, with no npc.

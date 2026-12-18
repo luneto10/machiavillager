@@ -1,6 +1,5 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
-import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import java.util.Objects;
 
 /**
@@ -15,7 +14,7 @@ import java.util.Objects;
  * @param timeoutMs how long the mod may take before giving up
  */
 public record TrackDebtAction(
-        String requestId, int goalId, String playerName, DebtItem item, int amount, int days, int timeoutMs)
+        String requestId, int goalId, String playerName, String item, int amount, int days, int timeoutMs)
         implements BridgeMessage {
 
     /** Null checks only: the schema checks the id, the ranges and the name length. */

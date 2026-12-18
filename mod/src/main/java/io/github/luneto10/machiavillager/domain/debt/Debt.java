@@ -15,7 +15,7 @@ import java.util.UUID;
  * @param paid the amount paid so far, never more than owed
  * @param dueTick the game tick the request runs out
  */
-public record Debt(int goalId, UUID debtor, String debtorName, DebtItem item, int owed, int paid, long dueTick) {
+public record Debt(int goalId, UUID debtor, String debtorName, String item, int owed, int paid, long dueTick) {
 
     /** Null checks and the amounts; a debt is never created with nothing owed. */
     public Debt {
