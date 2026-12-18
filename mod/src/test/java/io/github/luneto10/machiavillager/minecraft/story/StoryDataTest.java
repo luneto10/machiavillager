@@ -12,6 +12,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
+import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.List;
@@ -69,6 +70,19 @@ class StoryDataTest {
 
         assertEquals(List.of(new Debt(3, debtor, "Luciano", "minecraft:bread", 12, 4, 72_000L)), loaded.debts());
         assertEquals(8, loaded.openDebtOf(debtor).orElseThrow().remaining());
+    }
+
+    @Test
+    void factions_roundTripThroughTheSaveAndDefaultToNeutral() {
+        UUID rebel = UUID.fromString("0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
+        UUID stranger = UUID.fromString("1c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
+        StoryData data = new StoryData();
+        data.setFaction(rebel, Faction.RESISTANCE);
+
+        StoryData loaded = load(save(data));
+
+        assertEquals(Faction.RESISTANCE, loaded.factionOf(rebel));
+        assertEquals(Faction.NEUTRAL, loaded.factionOf(stranger));
     }
 
     @Test

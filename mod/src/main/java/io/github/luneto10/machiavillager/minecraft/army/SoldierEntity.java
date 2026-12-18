@@ -1,8 +1,10 @@
 package io.github.luneto10.machiavillager.minecraft.army;
 
 import io.github.luneto10.machiavillager.domain.army.Rank;
+import io.github.luneto10.machiavillager.domain.faction.FactionRules;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcBody;
+import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -14,6 +16,7 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -48,6 +51,11 @@ public class SoldierEntity extends NpcBody {
         super.registerGoals();
         goalSelector.addGoal(3, new FollowLeaderGoal(this, FOLLOW_SPEED, this::leader));
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, PATROL_SPEED));
+    }
+
+    private static boolean isEnemy(net.minecraft.world.entity.LivingEntity target, ServerLevel level) {
+        StoryData data = StoryData.get(level.getServer());
+        return FactionRules.soldiersAttack(data.factionOf(target.getUUID()), data.progress().phase());
     }
 
     // The Machiavillager leads for now; the Scepter holder takes over this in a later checkpoint step.
@@ -106,6 +114,9 @@ public class SoldierEntity extends NpcBody {
             if (rank().fights()) {
                 goalSelector.addGoal(1, new MeleeAttackGoal(this, FOLLOW_SPEED, true));
                 targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Monster.class, true));
+                // In war the Resistance is an enemy too: the faction and the phase are read at the moment of choosing.
+                targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
+                        this, Player.class, 10, true, false, SoldierEntity::isEnemy));
             }
         }
         if (tickCount % REGEN_INTERVAL_TICKS == 0) {
