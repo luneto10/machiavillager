@@ -235,6 +235,16 @@
       - [5.5.6.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > text`](#oneOf_i4_oneOf_i4_data_text)
       - [5.5.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk`](#oneOf_i4_oneOf_i4_data_talk)
         - [5.5.6.10.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk > talk items](#oneOf_i4_oneOf_i4_data_talk_items)
+  - [5.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent`](#oneOf_i4_oneOf_i5)
+    - [5.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > v`](#oneOf_i4_oneOf_i5_v)
+    - [5.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > type`](#oneOf_i4_oneOf_i5_type)
+    - [5.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > event_id`](#oneOf_i4_oneOf_i5_event_id)
+    - [5.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > event`](#oneOf_i4_oneOf_i5_event)
+    - [5.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > occurred_at`](#oneOf_i4_oneOf_i5_occurred_at)
+    - [5.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data`](#oneOf_i4_oneOf_i5_data)
+      - [5.6.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > player_uuid`](#oneOf_i4_oneOf_i5_data_player_uuid)
+      - [5.6.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > player_name`](#oneOf_i4_oneOf_i5_data_player_name)
+      - [5.6.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > kind`](#oneOf_i4_oneOf_i5_data_kind)
 - [6. Property `Machiavillager bridge protocol > oneOf > Error`](#oneOf_i5)
   - [6.1. Property `Machiavillager bridge protocol > oneOf > Error > v`](#oneOf_i5_v)
   - [6.2. Property `Machiavillager bridge protocol > oneOf > Error > type`](#oneOf_i5_type)
@@ -2595,6 +2605,7 @@ Specific value: `"interrupted"`
 | [LinesNeededEvent](#oneOf_i4_oneOf_i2)   |
 | [MeetingNeededEvent](#oneOf_i4_oneOf_i3) |
 | [MeetingReplyEvent](#oneOf_i4_oneOf_i4)  |
+| [GameEventEvent](#oneOf_i4_oneOf_i5)     |
 
 ### <a name="oneOf_i4_oneOf_i0"></a>5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent`
 
@@ -4038,6 +4049,161 @@ Must be one of:
 | -------------- | --- |
 | **Min length** | 1   |
 | **Max length** | 200 |
+
+### <a name="oneOf_i4_oneOf_i5"></a>5.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent`
+
+**Title:** GameEventEvent
+
+|                           |                        |
+| ------------------------- | ---------------------- |
+| **Type**                  | `object`               |
+| **Required**              | No                     |
+| **Additional properties** | Not allowed            |
+| **Defined in**            | #/$defs/GameEventEvent |
+
+**Description:** Mod reports something that happened to him in the game. No reply is expected.
+
+| Property                                         | Pattern | Type   | Deprecated | Definition               | Title/Description |
+| ------------------------------------------------ | ------- | ------ | ---------- | ------------------------ | ----------------- |
+| + [v](#oneOf_i4_oneOf_i5_v )                     | No      | const  | No         | -                        | V                 |
+| + [type](#oneOf_i4_oneOf_i5_type )               | No      | const  | No         | -                        | Type              |
+| + [event_id](#oneOf_i4_oneOf_i5_event_id )       | No      | string | No         | -                        | Event Id          |
+| + [event](#oneOf_i4_oneOf_i5_event )             | No      | const  | No         | -                        | Event             |
+| + [occurred_at](#oneOf_i4_oneOf_i5_occurred_at ) | No      | string | No         | -                        | Occurred At       |
+| + [data](#oneOf_i4_oneOf_i5_data )               | No      | object | No         | In #/$defs/GameEventData | GameEventData     |
+
+#### <a name="oneOf_i4_oneOf_i5_v"></a>5.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i4_oneOf_i5_type"></a>5.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "event".
+
+Specific value: `"event"`
+
+#### <a name="oneOf_i4_oneOf_i5_event_id"></a>5.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > event_id`
+
+**Title:** Event Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the mod: evt_ followed by 8 to 32 letters or digits. Unique per event. Example: evt_01HZX8K2M9.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^evt_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eevt_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i4_oneOf_i5_event"></a>5.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > event`
+
+**Title:** Event
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the event. "game_event" reports something that happened in the game.
+
+Specific value: `"game_event"`
+
+#### <a name="oneOf_i4_oneOf_i5_occurred_at"></a>5.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > occurred_at`
+
+**Title:** Occurred At
+
+|              |             |
+| ------------ | ----------- |
+| **Type**     | `string`    |
+| **Required** | Yes         |
+| **Format**   | `date-time` |
+
+**Description:** When the mod saw it happen, from the mod's clock, in UTC with the Z suffix. Example: 2026-10-18T12:00:00Z.
+
+#### <a name="oneOf_i4_oneOf_i5_data"></a>5.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data`
+
+**Title:** GameEventData
+
+|                           |                       |
+| ------------------------- | --------------------- |
+| **Type**                  | `object`              |
+| **Required**              | Yes                   |
+| **Additional properties** | Not allowed           |
+| **Defined in**            | #/$defs/GameEventData |
+
+**Description:** What happened and to whom. See GameEventData.
+
+| Property                                              | Pattern | Type             | Deprecated | Definition | Title/Description |
+| ----------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [player_uuid](#oneOf_i4_oneOf_i5_data_player_uuid ) | No      | string           | No         | -          | Player Uuid       |
+| + [player_name](#oneOf_i4_oneOf_i5_data_player_name ) | No      | string           | No         | -          | Player Name       |
+| + [kind](#oneOf_i4_oneOf_i5_data_kind )               | No      | enum (of string) | No         | -          | Kind              |
+
+##### <a name="oneOf_i4_oneOf_i5_data_player_uuid"></a>5.6.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > player_uuid`
+
+**Title:** Player Uuid
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+| **Format**   | `uuid`   |
+
+**Description:** Minecraft UUID of the player involved, in canonical 8-4-4-4-12 form. Set by the mod. Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".
+
+| Restrictions                      |                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$``` [Test](https://regex101.com/?regex=%5E%5B0-9a-fA-F%5D%7B8%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B12%7D%24) |
+
+##### <a name="oneOf_i4_oneOf_i5_data_player_name"></a>5.6.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > player_name`
+
+**Title:** Player Name
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** The player's in-game name, 1 to 16 characters. Example: "Luciano".
+
+| Restrictions                      |                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| **Min length**                    | 1                                                                                   |
+| **Max length**                    | 16                                                                                  |
+| **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
+
+##### <a name="oneOf_i4_oneOf_i5_data_kind"></a>5.6.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > kind`
+
+**Title:** Kind
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** What happened. "hit": the player hit him. "player_died": the player died. The backend writes the sentence from this; the mod sends no text. Example: "hit".
+
+Must be one of:
+* "hit"
+* "player_died"
 
 ## <a name="oneOf_i5"></a>6. Property `Machiavillager bridge protocol > oneOf > Error`
 

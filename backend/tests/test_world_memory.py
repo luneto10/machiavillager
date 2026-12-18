@@ -3,7 +3,7 @@ import sqlite3
 from pathlib import Path
 
 from machiavillager.application.prompt_builder import ConversationLine
-from machiavillager.infrastructure.world_memory import open_world
+from machiavillager.infrastructure.world_memory import MIGRATIONS, WorldDatabase, open_world
 
 KEY = "conv_01HZX8K2M9"
 
@@ -55,10 +55,34 @@ def test_a_hostile_world_name_stays_inside_the_data_folder(tmp_path: Path):
     assert files[0].parent == tmp_path / "worlds"
 
 
-def test_schema_version_is_one(tmp_path: Path):
+def test_schema_version_is_two(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")):
         pass
 
     files = list((tmp_path / "worlds").glob("*.sqlite"))
     with contextlib.closing(sqlite3.connect(files[0])) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+
+
+def test_a_game_event_line_keeps_its_system_flag_across_a_reopen(tmp_path: Path):
+    event = ConversationLine("Luciano", "Luciano hit you.", from_npc=False, system=True)
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
+        db.append(KEY, event)
+
+    with contextlib.closing(open_world(tmp_path, "New World-1")) as reopened:
+        assert reopened.load(KEY, 10) == [event]
+
+
+def test_a_version_one_file_is_upgraded_and_keeps_its_rows(tmp_path: Path):
+    path = tmp_path / "old.sqlite"
+    # Built the way version 1 wrote it: the first migration only, with no system column.
+    with contextlib.closing(sqlite3.connect(path)) as connection:
+        connection.executescript(MIGRATIONS[0] + "PRAGMA user_version = 1;")
+        connection.execute(
+            "INSERT INTO messages (conversation, speaker, text, from_npc) VALUES (?, ?, ?, ?)",
+            (KEY, "Luciano", "kept", 0),
+        )
+        connection.commit()
+
+    with contextlib.closing(WorldDatabase(path)) as upgraded:
+        assert upgraded.load(KEY, 10) == [_line("kept")]

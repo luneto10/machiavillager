@@ -1,5 +1,5 @@
-"""Events the mod reports to the backend: player_chat, dev_model and lines_needed. The meeting
-events are in meeting.py.
+"""Events the mod reports to the backend: player_chat, dev_model, lines_needed and game_event. The
+meeting events are in meeting.py.
 
 New events go in this file, then add them to the ModEvent union below and to the Message union in
 __init__.py.
@@ -291,9 +291,44 @@ class LinesNeededEvent(EventEnvelope):
     data: LinesNeededData = Field(description="The key the batch is for. See LinesNeededData.")
 
 
+class GameEventData(ClosedModel):
+    """Payload for game_event: something really happened to him in the game, with a player."""
+
+    player_uuid: PlayerUuid = Field(
+        description=(
+            "Minecraft UUID of the player involved, in canonical 8-4-4-4-12 form. Set by the mod. "
+            'Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".'
+        )
+    )
+    player_name: PlayerName = Field(
+        description='The player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
+    )
+    kind: Literal["hit", "player_died"] = Field(
+        description=(
+            'What happened. "hit": the player hit him. "player_died": the player died. '
+            'The backend writes the sentence from this; the mod sends no text. Example: "hit".'
+        )
+    )
+
+
+class GameEventEvent(EventEnvelope):
+    """Mod reports something that happened to him in the game. No reply is expected."""
+
+    event: Literal["game_event"] = Field(
+        description='Name of the event. "game_event" reports something that happened in the game.'
+    )
+    occurred_at: AwareDatetime = occurred_at_field("saw it happen")
+    data: GameEventData = Field(description="What happened and to whom. See GameEventData.")
+
+
 # Every event has type "event", so they are told apart by their event name. The outer union in
 # __init__.py discriminates on type first, then this union discriminates on event.
 ModEvent = Annotated[
-    PlayerChatEvent | DevModelEvent | LinesNeededEvent | MeetingNeededEvent | MeetingReplyEvent,
+    PlayerChatEvent
+    | DevModelEvent
+    | LinesNeededEvent
+    | MeetingNeededEvent
+    | MeetingReplyEvent
+    | GameEventEvent,
     Field(discriminator="event"),
 ]

@@ -8,6 +8,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
+from uuid import UUID
 
 import pytest
 from fakes import HELLO, TOKEN, make_services
@@ -19,6 +20,8 @@ from machiavillager.api.bridge.events import handle_event
 from machiavillager.api.services import Services
 from machiavillager.domain.protocol import (
     PROTOCOL_VERSION,
+    GameEventData,
+    GameEventEvent,
     LinesNeededData,
     LinesNeededEvent,
     MeetingNeededData,
@@ -108,6 +111,21 @@ def _reply_event() -> MeetingReplyEvent:
     )
 
 
+def _game_event() -> GameEventEvent:
+    return GameEventEvent(
+        v=PROTOCOL_VERSION,
+        type="event",
+        event_id="evt_test00000004",
+        event="game_event",
+        occurred_at=datetime(2026, 10, 26, 12, 0, tzinfo=UTC),
+        data=GameEventData(
+            player_uuid=UUID("7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69"),
+            player_name="Luciano",
+            kind="hit",
+        ),
+    )
+
+
 CASES = {
     "lines_needed": Case(
         attr="handle_lines_needed",
@@ -135,6 +153,15 @@ CASES = {
         data_type=MeetingReplyData,
         sent_field=lambda event: event.data.meeting_id,
         sent_values=["meet_01HZX8K2N6"],
+    ),
+    "game_event": Case(
+        attr="handle_game_event",
+        make_event=_game_event,
+        log_line="game_event event_id=evt_test00000004 kind=hit",
+        example="game_event_hit.json",
+        data_type=GameEventData,
+        sent_field=lambda event: event.data.kind,
+        sent_values=["hit"],
     ),
 }
 

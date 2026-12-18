@@ -74,6 +74,8 @@ from machiavillager.domain.protocol.errors import Error
 from machiavillager.domain.protocol.events import (
     DevModelData,
     DevModelEvent,
+    GameEventData,
+    GameEventEvent,
     LinesNeededData,
     LinesNeededEvent,
     ModEvent,
@@ -130,6 +132,8 @@ __all__ = [
     "DevModelData",
     "DevModelEvent",
     "EVENT_ID_PATTERN",
+    "GameEventData",
+    "GameEventEvent",
     "JSON_SCHEMA_DIALECT",
     "MAX_BATCH_LINE_LENGTH",
     "MAX_BATCH_LINES",

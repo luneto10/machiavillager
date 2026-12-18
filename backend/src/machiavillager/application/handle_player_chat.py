@@ -76,10 +76,9 @@ NOT_POSSIBLE: Final = "not possible right now"
 
 
 def conversation_key(event: PlayerChatEvent) -> str:
-    """The thread a chat line belongs to: its conversation, or the player when there is none."""
+    """The thread a chat line belongs to: one per player, so it survives silence and restarts."""
 
-    if event.conversation_id is not None:
-        return event.conversation_id
+    # The mod's conversation id changes after 60 s of silence, which would hide the history.
     return f"player:{event.data.player_uuid}"
 
 

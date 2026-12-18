@@ -12,6 +12,7 @@ from machiavillager.api.bridge.requests import ModGameBridge, PendingRequests
 from machiavillager.api.dev import router as dev_router
 from machiavillager.api.services import Services
 from machiavillager.application.conversation_store import ConversationStore
+from machiavillager.application.handle_game_event import HandleGameEvent
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
@@ -185,6 +186,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         handle_lines_needed=_build_lines_needed(effective, game_bridge),
         handle_meeting_needed=_build_meeting_needed(effective, game_bridge),
         handle_meeting_reply=_build_meeting_reply(effective, game_bridge),
+        handle_game_event=HandleGameEvent(chat_store, time.monotonic),
         on_world=on_world,
     )
     app.include_router(router)

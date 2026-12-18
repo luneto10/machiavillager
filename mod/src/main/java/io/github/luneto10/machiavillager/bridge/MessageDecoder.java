@@ -19,8 +19,11 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
+import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
+import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
+
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
@@ -217,7 +220,9 @@ final class MessageDecoder {
             case "dev_model" -> devModel(object);
             case "lines_needed" -> linesNeeded(object);
             case "meeting_needed" -> meetingNeeded(object);
-            case "meeting_reply" -> meetingReply(object);
+                        case "meeting_reply" -> meetingReply(object);
+            case "game_event" -> gameEvent(object);
+
             default -> playerChat(object);
         };
     }
@@ -236,8 +241,18 @@ final class MessageDecoder {
     }
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.
-    private static LinesNeededEvent linesNeeded(JsonObject object) {
+    private static GameEvent gameEvent(JsonObject object) {
         JsonObject data = data(object);
+        return new GameEvent(
+                eventId(object),
+                occurredAt(object),
+                uuid(data, "player_uuid"),
+                string(data, PLAYER_NAME),
+                wire(GameEventKind.class, string(data, "kind")));
+    }
+
+    // The mod writes this event; decoding it keeps the contract examples round-tripping.
+    private static LinesNeededEvent linesNeeded(JsonObject object) {        JsonObject data = data(object);
         return new LinesNeededEvent(
                 eventId(object),
                 occurredAt(object),

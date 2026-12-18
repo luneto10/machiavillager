@@ -21,6 +21,8 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
+import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
+import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
@@ -346,6 +348,28 @@ class MessageCodecTest {
 
         assertEquals(JsonParser.parseString(LINES_NEEDED), JsonParser.parseString(MessageCodec.encode(event)));
     }
+
+    @Test
+    void encode_writesGameEventHitInTheExampleShape() {
+        GameEvent event = new GameEvent(EVENT, Instant.parse("2026-10-18T12:00:00Z"), PLAYER, "Luciano",
+                GameEventKind.HIT);
+
+        assertEquals(JsonParser.parseString(GAME_EVENT_HIT), JsonParser.parseString(MessageCodec.encode(event)));
+    }
+
+    @Test
+    void encode_writesGameEventPlayerDiedWithItsKindString() {
+        GameEvent event = new GameEvent(EVENT, Instant.parse("2026-10-18T12:00:00Z"), PLAYER, "Luciano",
+                GameEventKind.PLAYER_DIED);
+
+        assertTrue(MessageCodec.encode(event).contains("\"kind\":\"player_died\""));
+    }
+
+    // A game_event as the mod sends it: who did it and the kind, under data.
+    private static final String GAME_EVENT_HIT =
+            "{\"v\":1,\"type\":\"event\",\"event_id\":\"evt_01HZX8K2M9\",\"event\":\"game_event\","
+                    + "\"occurred_at\":\"2026-10-18T12:00:00Z\",\"data\":{\"player_uuid\":"
+                    + "\"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69\",\"player_name\":\"Luciano\",\"kind\":\"hit\"}}";
 
     // The banded examples as the shared folder writes them: a hurt, and a deliver_lines for the same key.
     private static final String BANDED_LINES_NEEDED =

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from starlette.requests import HTTPConnection
 
+from machiavillager.application.handle_game_event import HandleGameEvent
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
@@ -29,6 +30,7 @@ class Services:
     handle_lines_needed: HandleLinesNeeded | None = None
     handle_meeting_needed: HandleMeetingNeeded | None = None
     handle_meeting_reply: HandleMeetingReply | None = None
+    handle_game_event: HandleGameEvent | None = None
     # Called after each hello with the world the mod sent, or None; opens that world's memory.
     on_world: Callable[[str | None], None] = lambda world: None
 

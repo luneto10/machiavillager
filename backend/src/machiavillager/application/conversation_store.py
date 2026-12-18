@@ -45,7 +45,8 @@ class ConversationStore:
 
     def add(self, key: str, line: ConversationLine, now: float) -> None:
         # Read before _expire runs, because the gap is measured against the player's previous line.
-        if not line.from_npc:
+        # A game event is not the player speaking, so it never counts toward the gap.
+        if not line.from_npc and not line.system:
             previous = self._last_player_at.get(key)
             self._gap[key] = None if previous is None else now - previous
             # Popped and put back, so the front is the player written to longest ago.

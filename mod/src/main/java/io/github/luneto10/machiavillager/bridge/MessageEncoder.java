@@ -16,6 +16,8 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
+import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
+
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
 import io.github.luneto10.machiavillager.domain.bridge.LinesNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
@@ -83,7 +85,9 @@ final class MessageEncoder {
             case DevModelEvent event -> devModelJson(event);
             case LinesNeededEvent event -> linesNeededJson(event);
             case MeetingNeededEvent event -> meetingNeededJson(event);
-            case MeetingReplyEvent event -> meetingReplyJson(event);
+                        case MeetingReplyEvent event -> meetingReplyJson(event);
+            case GameEvent event -> gameEventJson(event);
+
             case DeliverMeetingAction deliver -> deliverMeetingJson(deliver);
             case DeliverMeetingReplyAction deliver -> deliverMeetingReplyJson(deliver);
             case BridgeError error -> errorJson(error);
@@ -215,6 +219,15 @@ final class MessageEncoder {
         addIfPresent(data, BAND, event.band());
         addIfPresent(data, SITUATION, event.situation());
         return eventEnvelope("lines_needed", event.eventId(), event.occurredAt(), data);
+    }
+
+    // The game_event event: the player and the kind, under data like the other events.
+    private static JsonObject gameEventJson(GameEvent event) {
+        JsonObject data = new JsonObject();
+        data.addProperty("player_uuid", event.playerUuid().toString());
+        data.addProperty(PLAYER_NAME, event.playerName());
+        data.addProperty("kind", event.kind().wire());
+        return eventEnvelope("game_event", event.eventId(), event.occurredAt(), data);
     }
 
     private static JsonObject meetingNeededJson(MeetingNeededEvent event) {
