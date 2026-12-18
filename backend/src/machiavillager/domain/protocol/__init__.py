@@ -27,6 +27,8 @@ from machiavillager.domain.protocol.actions import (
     DeliverLinesAction,
     DeliverLinesArgs,
     DiaryEntry,
+    NameSoldierAction,
+    NameSoldierArgs,
     PlaySoundAction,
     PlaySoundArgs,
     QueryAction,
@@ -94,6 +96,8 @@ from machiavillager.domain.protocol.events import (
     PlayerChatEvent,
     SettingsChangedData,
     SettingsChangedEvent,
+    SoldierRecruitedData,
+    SoldierRecruitedEvent,
 )
 from machiavillager.domain.protocol.handshake import Hello, Welcome
 from machiavillager.domain.protocol.meeting import (
@@ -206,6 +210,10 @@ __all__ = [
     "SpeakAction",
     "MemoryWipedData",
     "MemoryWipedEvent",
+    "NameSoldierAction",
+    "NameSoldierArgs",
+    "SoldierRecruitedData",
+    "SoldierRecruitedEvent",
     "SettingsChangedData",
     "SettingsChangedEvent",
     "SoundName",

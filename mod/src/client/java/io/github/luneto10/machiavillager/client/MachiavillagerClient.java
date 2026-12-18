@@ -20,6 +20,7 @@ public class MachiavillagerClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		EntityRenderers.register(ModEntities.MACHIAVILLAGER, MachiavillagerRenderer::new);
+		EntityRenderers.register(ModEntities.SOLDIER, SoldierRenderer::new);
 
 		NoticeHud noticeHud = new NoticeHud();
 		HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, NoticeHud.ID, noticeHud);

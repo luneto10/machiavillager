@@ -25,6 +25,7 @@ from machiavillager.domain.protocol import (
     Message,
     PlayerChatEvent,
     SettingsChangedEvent,
+    SoldierRecruitedEvent,
     Welcome,
     parse_message,
 )
@@ -167,6 +168,7 @@ async def serve(websocket: WebSocket, pending: "PendingRequests") -> None:
                 MeetingReplyEvent,
                 MemoryWipedEvent,
                 SettingsChangedEvent,
+                SoldierRecruitedEvent,
             ),
         ):
             await handle_event(message, get_services(websocket))

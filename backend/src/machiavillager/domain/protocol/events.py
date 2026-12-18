@@ -494,6 +494,30 @@ class MemoryWipedEvent(EventEnvelope):
     data: MemoryWipedData = Field(description="Empty: nothing is carried. See MemoryWipedData.")
 
 
+class SoldierRecruitedData(ClosedModel):
+    """Payload for soldier_recruited: a villager just became a soldier and has no name yet."""
+
+    soldier_uuid: PlayerUuid = Field(
+        description=(
+            "Minecraft UUID of the new soldier, in canonical 8-4-4-4-12 form. Set by the mod. "
+            'Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".'
+        )
+    )
+    rank: Literal["worker", "soldier", "secret_police", "officer"] = Field(
+        description='The rank the recruit got, lowercased. Example: "soldier".'
+    )
+
+
+class SoldierRecruitedEvent(EventEnvelope):
+    """Mod reports a new soldier with no name; the backend answers with name_soldier."""
+
+    event: Literal["soldier_recruited"] = Field(
+        description='Name of the event. "soldier_recruited" reports a nameless new soldier.'
+    )
+    occurred_at: AwareDatetime = occurred_at_field("recruited the soldier")
+    data: SoldierRecruitedData = Field(description="Who was recruited. See SoldierRecruitedData.")
+
+
 # Every event has type "event", so they are told apart by their event name. The outer union in
 # __init__.py discriminates on type first, then this union discriminates on event.
 ModEvent = Annotated[
@@ -504,6 +528,7 @@ ModEvent = Annotated[
     | MeetingReplyEvent
     | GameEventEvent
     | SettingsChangedEvent
-    | MemoryWipedEvent,
+    | MemoryWipedEvent
+    | SoldierRecruitedEvent,
     Field(discriminator="event"),
 ]

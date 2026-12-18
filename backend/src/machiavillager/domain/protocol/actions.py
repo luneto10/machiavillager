@@ -528,6 +528,41 @@ class TrackDebtAction(ActionEnvelope):
     timeout_ms: TimeoutMs = timeout_ms_field(5000)
 
 
+MAX_SOLDIER_NAME_LENGTH: Final = 24
+
+
+class NameSoldierArgs(ClosedModel):
+    """Arguments for name_soldier: which soldier, and the name he gives it."""
+
+    soldier_uuid: PlayerUuid = Field(
+        description=(
+            "Minecraft UUID of the soldier, as the soldier_recruited event gave it. "
+            'Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".'
+        )
+    )
+    name: str = Field(
+        min_length=1,
+        max_length=MAX_SOLDIER_NAME_LENGTH,
+        description=(
+            "The name he gives the soldier, 1 to 24 characters, no emoji. "
+            'Example: "Brutus Cornbreaker".'
+        ),
+    )
+
+
+class NameSoldierAction(ActionEnvelope):
+    """Backend names a soldier who has none. The mod refuses an unknown soldier or a bad name."""
+
+    action: Literal["name_soldier"] = Field(
+        description=(
+            'Name of the allowlisted action. "name_soldier" gives a new soldier its name. The mod '
+            "refuses a soldier it cannot find or one that already has a name."
+        )
+    )
+    args: NameSoldierArgs = Field(description="Arguments for name_soldier. See NameSoldierArgs.")
+    timeout_ms: TimeoutMs = timeout_ms_field(5000)
+
+
 BackendAction = Annotated[
     SpeakAction
     | SuggestRelationshipAction
@@ -540,6 +575,7 @@ BackendAction = Annotated[
     | QueryAction
     | DeliverBlackBookAction
     | DeliverDiaryAction
-    | TrackDebtAction,
+    | TrackDebtAction
+    | NameSoldierAction,
     Field(discriminator="action"),
 ]

@@ -28,6 +28,7 @@ from machiavillager.application.ports import (
     SummaryStore,
 )
 from machiavillager.application.rolling_summary import RollingSummary
+from machiavillager.application.soldier_naming import HandleSoldierRecruited
 from machiavillager.application.world_session import WorldSession
 from machiavillager.domain.debt_rules import item_words
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
@@ -35,6 +36,7 @@ from machiavillager.infrastructure.llm_book_writer import LlmBookWriter
 from machiavillager.infrastructure.llm_diary_writer import LlmDiaryWriter
 from machiavillager.infrastructure.llm_meeting_reply_writer import LlmMeetingReplyWriter
 from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
+from machiavillager.infrastructure.llm_soldier_namer import LlmSoldierNamer
 from machiavillager.infrastructure.llm_summary_writer import LlmSummaryWriter
 from machiavillager.infrastructure.llm_writer import LlmLineWriter
 from machiavillager.infrastructure.persona import read_persona
@@ -144,6 +146,21 @@ def _build_diary(
             new_request_id,
             language=game_settings.language,
             profanity=game_settings.profanity,
+        ),
+    )
+
+
+def _build_soldier_naming(
+    settings: Settings, bridge: GameBridge, game_settings: GameSettings
+) -> HandleSoldierRecruited | None:
+    """The handler that names new soldiers, or None when no batch model has a key."""
+
+    namer = LlmSoldierNamer.from_settings(settings)
+    return _if_keyed(
+        namer,
+        "no soldiers are named",
+        lambda: HandleSoldierRecruited(
+            namer, bridge, new_request_id, language=game_settings.language
         ),
     )
 
@@ -368,6 +385,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             effective, game_bridge, game_settings, world_session, world_session
         ),
         handle_meeting_reply=_build_meeting_reply(effective, game_bridge, game_settings),
+        handle_soldier_recruited=_build_soldier_naming(effective, game_bridge, game_settings),
         handle_game_event=HandleGameEvent(
             chat_store,
             time.monotonic,

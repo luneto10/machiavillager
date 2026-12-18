@@ -7,6 +7,7 @@ import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 import io.github.luneto10.machiavillager.minecraft.behavior.NpcBrain;
 import io.github.luneto10.machiavillager.minecraft.debt.DebtPayments;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -20,10 +21,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -31,12 +28,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /** The Machiavillager NPC. Act 1 body: follows the nearest player, wanders, talks when clicked. */
-public class MachiavillagerEntity extends PathfinderMob {
-    private static final double MAX_HEALTH = 40.0;
+public class MachiavillagerEntity extends NpcBody {
+    // He is far stronger than any soldier: a boss, not a villager. Armor and knockback resistance keep him standing.
+    private static final double MAX_HEALTH = 200.0;
+    private static final double ATTACK_DAMAGE = 12.0;
+    private static final double ARMOR = 12.0;
+    private static final double KNOCKBACK_RESISTANCE = 0.6;
     private static final double MOVEMENT_SPEED = 0.3;
     private static final double FOLLOW_SPEED = 1.0;   // multiplier of MOVEMENT_SPEED
     private static final double STROLL_SPEED = 0.6;
-    private static final float LOOK_DISTANCE = 8.0f;
 
     private static final Barks CLICK_LINES_PT = new Barks(
             "Precisa de algo, parceiro? Eu tenho... oportunidades.",
@@ -59,23 +59,22 @@ public class MachiavillagerEntity extends PathfinderMob {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, MAX_HEALTH)
-                .add(Attributes.MOVEMENT_SPEED, MOVEMENT_SPEED);
+        return baseAttributes(MAX_HEALTH, MOVEMENT_SPEED)
+                .add(Attributes.ATTACK_DAMAGE, ATTACK_DAMAGE)
+                .add(Attributes.ARMOR, ARMOR)
+                .add(Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_RESISTANCE);
     }
 
     // Lower number = higher priority. Goals sharing a flag (MOVE/LOOK) compete; different flags run together.
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
+        super.registerGoals();
         // brain is still null while the Mob constructor calls registerGoals(). The method references are only
         // invoked later, at tick time, when brain exists, so this is safe.
         goalSelector.addGoal(1, new MeetingGoal(this, this::brainMeetingPartner));
         goalSelector.addGoal(2, new FollowPlayerGoal(
                 this, FOLLOW_SPEED, this::brainFollowTarget, this::brainTryStartCatchUp, this::brainCatchUpLine));
         goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, STROLL_SPEED));
-        goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, LOOK_DISTANCE));
-        goalSelector.addGoal(5, new RandomLookAroundGoal(this));
     }
 
     /** The village he already knows, read from his brain. Never searches. */
@@ -232,12 +231,6 @@ public class MachiavillagerEntity extends PathfinderMob {
     // Always show the name tag above his head, like a player. The name comes from lang/en_us.json.
     @Override
     public boolean shouldShowName() {
-        return true;
-    }
-
-    // He is a character, not a random mob: never despawn.
-    @Override
-    public boolean requiresCustomPersistence() {
         return true;
     }
 }

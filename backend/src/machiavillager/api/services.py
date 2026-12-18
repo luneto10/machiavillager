@@ -12,6 +12,7 @@ from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.handle_player_chat import HandlePlayerChat
 from machiavillager.application.ports import GameBridge
+from machiavillager.application.soldier_naming import HandleSoldierRecruited
 from machiavillager.infrastructure.llm_writer import LlmLineWriter
 
 
@@ -34,6 +35,7 @@ class Services:
     handle_meeting_needed: HandleMeetingNeeded | None = None
     handle_meeting_reply: HandleMeetingReply | None = None
     handle_game_event: HandleGameEvent | None = None
+    handle_soldier_recruited: HandleSoldierRecruited | None = None
     # Called after each hello with the world the mod sent, or None; opens that world's memory.
     on_world: Callable[[str | None], None] = lambda world: None
     # Called when the operator erases his memory of this world; clears the chat, notes and caches.
