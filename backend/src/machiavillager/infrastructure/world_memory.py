@@ -7,7 +7,7 @@ import weakref
 from pathlib import Path
 from typing import Final
 
-from machiavillager.application.ports import Memory
+from machiavillager.application.ports import Goal, Memory
 from machiavillager.application.prompt_builder import ConversationLine
 
 logger = logging.getLogger(__name__)
@@ -16,6 +16,8 @@ logger = logging.getLogger(__name__)
 MAX_KEY_LENGTH: Final = 40
 MAX_TEXT_LENGTH: Final = 200
 MAX_MEMORIES_PER_PLAYER: Final = 20
+# His goals across the whole world: a short list he works on at once.
+MAX_ACTIVE_GOALS: Final = 5
 # The Black Book keeps only the newest entries; the mod holds the same cap in its protocol.
 BOOK_ENTRIES_KEPT: Final = 16
 # What the model reads back from the memory tools; a refusal is said plainly, never hidden.
@@ -24,6 +26,13 @@ FORGOTTEN: Final = "forgotten"
 TOO_LONG: Final = "refused: too long"
 EMPTY: Final = "refused: empty"
 NO_SUCH_NOTE: Final = "refused: no such note"
+GOAL_SET: Final = "goal set"
+GOAL_UPDATED: Final = "goal updated"
+TOO_MANY_GOALS: Final = "refused: too many active goals"
+NO_SUCH_GOAL: Final = "refused: no such goal"
+BAD_STATUS: Final = "refused: unknown status"
+# A goal is created active; the model can only end one, so these are the statuses it may set.
+GOAL_END_STATUSES: Final = ("completed", "failed", "abandoned")
 
 # One entry per schema version: entry n takes the database from user_version n-1 to n. A later
 # slice adds its change as the next entry, so an old file is upgraded when it is opened.
@@ -64,6 +73,15 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         text TEXT NOT NULL,
         upto_id INTEGER NOT NULL,
         updated_at REAL NOT NULL DEFAULT (unixepoch())
+    );
+    """,
+    """
+    CREATE TABLE goals (
+        id INTEGER PRIMARY KEY,
+        text TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('active','completed','failed','abandoned')),
+        player TEXT,
+        updated_at INTEGER NOT NULL
     );
     """,
 )
@@ -154,6 +172,13 @@ class WorldDatabase:
             for row_id, speaker, text, from_npc, system in rows
         ]
 
+    # Above list(): once that method exists, the name list in an annotation means the method.
+    def active_goals(self) -> list[Goal]:
+        rows = self._connection.execute(
+            "SELECT id, text, player FROM goals WHERE status = 'active' ORDER BY id"
+        ).fetchall()
+        return [Goal(goal_id, text, player) for goal_id, text, player in rows]
+
     def list(self, player: str) -> list[Memory]:
         rows = self._connection.execute(
             "SELECT key, text, claimed FROM memories WHERE player = ? ORDER BY updated_at, rowid",
@@ -191,6 +216,39 @@ class WorldDatabase:
         )
         self._connection.commit()
         return FORGOTTEN if cursor.rowcount else NO_SUCH_NOTE
+
+    def set_goal(self, text: str, player: str | None) -> str:
+        text = text.strip()
+        player = (player or "").strip() or None
+        if not text:
+            return EMPTY
+        if len(text) > MAX_TEXT_LENGTH:
+            return TOO_LONG
+
+        active = self._connection.execute(
+            "SELECT COUNT(*) FROM goals WHERE status = 'active'"
+        ).fetchone()[0]
+        if active >= MAX_ACTIVE_GOALS:
+            return TOO_MANY_GOALS
+
+        cursor = self._connection.execute(
+            "INSERT INTO goals (text, status, player, updated_at)"
+            " VALUES (?, 'active', ?, unixepoch())",
+            (text, player),
+        )
+        self._connection.commit()
+        return f"{GOAL_SET}: id {cursor.lastrowid}"
+
+    def update_goal(self, goal_id: int, status: str) -> str:
+        if status not in GOAL_END_STATUSES:
+            return BAD_STATUS
+
+        cursor = self._connection.execute(
+            "UPDATE goals SET status = ?, updated_at = unixepoch() WHERE id = ?",
+            (status, goal_id),
+        )
+        self._connection.commit()
+        return GOAL_UPDATED if cursor.rowcount else NO_SUCH_GOAL
 
     def _make_room(self, player: str) -> None:
         """Drop the player's oldest note when one more would pass the cap."""

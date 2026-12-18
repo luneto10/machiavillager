@@ -42,8 +42,22 @@ class Memory:
     claimed: bool
 
 
+@dataclass(frozen=True)
+class Goal:
+    """One thing he wants to achieve, with the id the model uses to update it."""
+
+    id: int
+    text: str
+    # The player the goal is about, or None when it is about no one in particular.
+    player: str | None
+
+
 class MemoryStore(Protocol):
-    """Keeps the notes he makes about each player, in the world's own file."""
+    """Keeps the notes he makes about each player and his goals, in the world's own file."""
+
+    # Above list(): once that method exists, the name list in an annotation means the method.
+    def active_goals(self) -> list[Goal]:
+        """Return the goals still active, oldest first."""
 
     def list(self, player: str) -> list[Memory]:
         """Return the player's notes, oldest first."""
@@ -54,6 +68,12 @@ class MemoryStore(Protocol):
     def forget(self, player: str, key: str) -> str:
         """Delete the note with this key. Return the result to read."""
 
+    def set_goal(self, text: str, player: str | None) -> str:
+        """Create an active goal and return the result to read, with its id when it was made."""
+
+    def update_goal(self, goal_id: int, status: str) -> str:
+        """End the goal with this id as completed, failed or abandoned. Return what to read."""
+
 
 @dataclass(frozen=True)
 class MemoryTools:
@@ -63,6 +83,8 @@ class MemoryTools:
     player: str
     # forget is offered only when the player has at least one note to forget.
     has_memories: bool
+    # update_goal is offered only when at least one goal is active to update.
+    has_goals: bool
 
 
 class GameBridge(Protocol):
