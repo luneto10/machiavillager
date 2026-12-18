@@ -3,7 +3,7 @@
 import logging
 import random
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Final
 
 from machiavillager.application.conversation_store import ConversationStore
@@ -28,6 +28,7 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.action_gate import ActionKind, offered_actions
+from machiavillager.domain.debt_rules import ITEM_WORDS, due_text
 from machiavillager.domain.grudge import (
     SULK_AT,
     SULK_AT_ADORED,
@@ -68,7 +69,7 @@ from machiavillager.domain.protocol import (
     TrackDebtAction,
     TrackDebtArgs,
 )
-from machiavillager.domain.protocol.common import without_none
+from machiavillager.domain.protocol.common import DebtItem, without_none
 from machiavillager.domain.rudeness import kindness_floor, rudeness_floor
 
 logger = logging.getLogger(__name__)
@@ -252,12 +253,16 @@ def _game_action(
     )
 
 
-def _goal_text(goal: Goal) -> str:
-    """The goal's words, with the debt's owed and paid amounts when the goal is a debt."""
+def _goal_text(goal: Goal, today: int | None) -> str:
+    """The request's words, with who owes what and how long is left, when the day is known."""
 
-    if goal.owed is None:
+    if goal.item is None or goal.amount is None:
         return goal.text
-    return f"{goal.text} (owed {goal.owed}, paid {goal.paid})"
+    owes = f"{goal.player or 'the player'} owes {goal.amount - goal.paid} of {goal.amount}"
+    due = ""
+    if goal.due_day is not None and today is not None:
+        due = f", {due_text(goal.due_day - today)}"
+    return f"{goal.text} ({owes} {ITEM_WORDS[goal.item]}{due})"
 
 
 def _result_sentence(status: TerminalStatus) -> str:
@@ -500,14 +505,15 @@ class HandlePlayerChat:
         if self._memories is None:
             return None, [], []
         player = str(event.data.player_uuid)
+        # The game day from the mod; without it a request shows no time left and is not timed.
+        today = event.data.npc.day if event.data.npc is not None else None
         notes = [(note.key, note.text) for note in self._memories.list(player)]
-        goals = [(goal.id, _goal_text(goal)) for goal in self._memories.active_goals()]
+        goals = [(goal.id, _goal_text(goal, today)) for goal in self._memories.active_goals()]
         tools = MemoryTools(
             self._memories,
             player,
             has_memories=bool(notes),
-            has_goals=bool(goals),
-            track_debt=self._track_debt,
+            track_debt=self._debt_tracker(today),
         )
         return tools, notes, goals
 
@@ -591,8 +597,25 @@ class HandlePlayerChat:
 
         return WorldLook(offered=offered, fetch=fetch)
 
-    async def _track_debt(self, goal_id: int, player_name: str, emeralds: int) -> bool:
-        """Ask the mod to track a debt the player owes him. Never raises: False when it is not."""
+    def _debt_tracker(
+        self, today: int | None
+    ) -> Callable[[int, str, DebtItem, int, int], Awaitable[bool]]:
+        """Tracks a request in the game, then records the day it runs out from today's day."""
+
+        async def track(
+            goal_id: int, player_name: str, item: DebtItem, amount: int, days: int
+        ) -> bool:
+            tracked = await self._track_debt(goal_id, player_name, item, amount, days)
+            if tracked and today is not None and self._memories is not None:
+                self._memories.set_due_day(goal_id, today + days)
+            return tracked
+
+        return track
+
+    async def _track_debt(
+        self, goal_id: int, player_name: str, item: DebtItem, amount: int, days: int
+    ) -> bool:
+        """Ask the mod to track a request the player owes him. Never raises: False if it is not."""
 
         try:
             action = TrackDebtAction(
@@ -600,7 +623,13 @@ class HandlePlayerChat:
                 type="action",
                 request_id=self._new_request_id(),
                 action="track_debt",
-                args=TrackDebtArgs(goal_id=goal_id, player_name=player_name, emeralds=emeralds),
+                args=TrackDebtArgs(
+                    goal_id=goal_id,
+                    player_name=player_name,
+                    item=item,
+                    amount=amount,
+                    days=days,
+                ),
                 timeout_ms=TRACK_TIMEOUT_MS,
             )
             status = await self._bridge.request(action)

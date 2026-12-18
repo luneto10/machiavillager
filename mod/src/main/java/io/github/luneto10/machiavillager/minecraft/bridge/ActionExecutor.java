@@ -169,11 +169,17 @@ public final class ActionExecutor {
         StoryData data = StoryData.get(server);
         List<Debt> updated = new ArrayList<>(data.debts());
         updated.add(DebtRules.open(
-                action.goalId(), debtor.get(), action.playerName(), action.emeralds(), server.getTickCount()));
+                action.goalId(),
+                debtor.get(),
+                action.playerName(),
+                action.item(),
+                action.amount(),
+                action.days(),
+                server.getTickCount()));
         data.setDebts(updated);
         status.succeededAtOnce(id);
         // Logged by id, goal and amount only: the name stays out of the log.
-        Machiavillager.LOGGER.info("track_debt id={} goal={} emeralds={}", id, action.goalId(), action.emeralds());
+        Machiavillager.LOGGER.info("track_debt id={} goal={} item={} amount={}", id, action.goalId(), action.item(), action.amount());
     }
 
     private Optional<UUID> findPlayer(String name) {

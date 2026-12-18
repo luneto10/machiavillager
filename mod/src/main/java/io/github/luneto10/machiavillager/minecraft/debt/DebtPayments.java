@@ -4,6 +4,7 @@ import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.bridge.DebtFacts;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
+import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import io.github.luneto10.machiavillager.domain.debt.DebtRules;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
@@ -14,17 +15,22 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Emeralds a player gives him toward a debt. Server side only. */
+/** Items a player gives him toward a request. Server side only. */
 public final class DebtPayments {
     private DebtPayments() {}
 
     /**
-     * Takes emeralds from the held stack toward the player's open debt, then reports the payment to the backend.
-     * Returns false and takes nothing when the player owes him nothing, so those emeralds stay in the player's hand.
+     * Takes the held items toward the player's oldest open request for that item, then reports the payment to the
+     * backend. Returns false and takes nothing when the item is not one he asked for, or the player owes none of it,
+     * so those items stay in the player's hand.
      */
     public static boolean pay(ServerLevel level, Player player, ItemStack held) {
+        Optional<DebtItem> item = DebtItems.of(held.getItem());
+        if (item.isEmpty()) {
+            return false;
+        }
         StoryData data = StoryData.get(level.getServer());
-        Optional<Debt> open = data.openDebtOf(player.getUUID());
+        Optional<Debt> open = data.openDebtOf(player.getUUID(), item.get());
         if (open.isEmpty()) {
             return false;
         }
@@ -37,7 +43,7 @@ public final class DebtPayments {
         Debt after = payment.debt();
         List<Debt> updated = new ArrayList<>(data.debts());
         int index = updated.indexOf(open.get());
-        // A debt that is paid off leaves the list; a part-paid one stays in its place.
+        // A request that is paid off leaves the list; a part-paid one stays in its place.
         if (after.open()) {
             updated.set(index, after);
         } else {
@@ -49,7 +55,7 @@ public final class DebtPayments {
                 after.debtor(),
                 after.debtorName(),
                 GameEventKind.PAID_DEBT,
-                new DebtFacts(after.goalId(), payment.taken(), after.remaining()));
+                new DebtFacts(after.goalId(), after.item(), payment.taken(), after.remaining()));
         // Logged by goal and amounts only: the name stays out of the log.
         Machiavillager.LOGGER.info(
                 "debt paid goal={} taken={} remaining={}", after.goalId(), payment.taken(), after.remaining());

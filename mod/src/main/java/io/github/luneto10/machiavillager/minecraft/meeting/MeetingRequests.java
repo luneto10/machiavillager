@@ -57,7 +57,9 @@ final class MeetingRequests {
 
     /** What the player still owes him, or null when they owe nothing: the talk charges it only then. */
     static DebtOwed debtOf(StoryData data, UUID target) {
-        return data.openDebtOf(target).map(debt -> new DebtOwed(debt.owed(), debt.paid())).orElse(null);
+        return data.openDebtOf(target)
+                .map(debt -> new DebtOwed(debt.item(), debt.owed(), debt.paid()))
+                .orElse(null);
     }
 
     /** The facts the domain reads to pick which topics come up. */

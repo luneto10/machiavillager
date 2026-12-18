@@ -724,6 +724,28 @@
           "title": "Kind",
           "type": "string"
         },
+        "item": {
+          "anyOf": [
+            {
+              "enum": [
+                "emerald",
+                "bread",
+                "wheat",
+                "iron_ingot",
+                "gold_ingot",
+                "coal",
+                "diamond",
+                "cooked_beef"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The item of the debt. Required for \"paid_debt\" and \"debt_overdue\", omitted otherwise. Explicit null is rejected. Example: \"bread\".",
+          "title": "Item"
+        },
         "goal_id": {
           "anyOf": [
             {
@@ -740,7 +762,7 @@
         "amount": {
           "anyOf": [
             {
-              "maximum": 640,
+              "maximum": 64,
               "minimum": 1,
               "type": "integer"
             },
@@ -748,13 +770,13 @@
               "type": "null"
             }
           ],
-          "description": "Emeralds the player paid just now. Required for \"paid_debt\", omitted otherwise. Explicit null is rejected. Example: 5.",
+          "description": "Amount the player paid just now. Required for \"paid_debt\", omitted otherwise. Explicit null is rejected. Example: 5.",
           "title": "Amount"
         },
         "remaining": {
           "anyOf": [
             {
-              "maximum": 640,
+              "maximum": 64,
               "minimum": 0,
               "type": "integer"
             },
@@ -762,7 +784,7 @@
               "type": "null"
             }
           ],
-          "description": "Emeralds still owed after this event. Required for \"paid_debt\" (0 when paid off) and \"debt_overdue\" (above 0), omitted otherwise. Explicit null is rejected. Example: 7.",
+          "description": "Amount still owed after this event. Required for \"paid_debt\" (0 when paid off) and \"debt_overdue\" (above 0), omitted otherwise. Explicit null is rejected. Example: 7.",
           "title": "Remaining"
         }
       },
@@ -1076,24 +1098,40 @@
     },
     "MeetingDebt": {
       "additionalProperties": false,
-      "description": "What the player owes him in emeralds, and how much of it they already paid.",
+      "description": "What the player owes him: the item, the amount in total, and the amount already paid.",
       "properties": {
+        "item": {
+          "description": "The item owed. Set by the mod. Example: \"bread\".",
+          "enum": [
+            "emerald",
+            "bread",
+            "wheat",
+            "iron_ingot",
+            "gold_ingot",
+            "coal",
+            "diamond",
+            "cooked_beef"
+          ],
+          "title": "Item",
+          "type": "string"
+        },
         "owed": {
-          "description": "The emeralds the debt is for, in total. Set by the mod. Example: 12.",
-          "maximum": 640,
+          "description": "The amount of the item owed in total, set by the mod. Example: 10.",
+          "maximum": 64,
           "minimum": 1,
           "title": "Owed",
           "type": "integer"
         },
         "paid": {
-          "description": "The emeralds the player already paid toward it. Set by the mod. Example: 4.",
-          "maximum": 640,
+          "description": "The amount the player already paid toward it. Set by the mod. Example: 4.",
+          "maximum": 64,
           "minimum": 0,
           "title": "Paid",
           "type": "integer"
         }
       },
       "required": [
+        "item",
         "owed",
         "paid"
       ],
@@ -1558,6 +1596,12 @@
           "description": "Whether the player who spoke asked him not to insult them, with the mod's insults command. Set by the mod; absent means false. Example: true.",
           "title": "Insults Opt Out",
           "type": "boolean"
+        },
+        "day": {
+          "description": "The Minecraft day he is in, counted from the overworld day time. Set by the mod. Optional: without it the backend does not say when a request is due. Example: 4.",
+          "minimum": 0,
+          "title": "Day",
+          "type": "integer"
         }
       },
       "required": [
@@ -2433,18 +2477,42 @@
           "title": "Player Name",
           "type": "string"
         },
-        "emeralds": {
-          "description": "How many emeralds the player owes him, from 1 to 640. Example: 12.",
-          "maximum": 640,
+        "item": {
+          "description": "The item the player owes him: \"emerald\", \"bread\", \"wheat\", \"iron_ingot\", \"gold_ingot\", \"coal\", \"diamond\" or \"cooked_beef\". Example: \"bread\".",
+          "enum": [
+            "emerald",
+            "bread",
+            "wheat",
+            "iron_ingot",
+            "gold_ingot",
+            "coal",
+            "diamond",
+            "cooked_beef"
+          ],
+          "title": "Item",
+          "type": "string"
+        },
+        "amount": {
+          "description": "How many of the item the player owes him, from 1 to 64. Example: 10.",
+          "maximum": 64,
           "minimum": 1,
-          "title": "Emeralds",
+          "title": "Amount",
+          "type": "integer"
+        },
+        "days": {
+          "description": "How many Minecraft days the player has before the request runs out, from 1 to 7. Example: 2.",
+          "maximum": 7,
+          "minimum": 1,
+          "title": "Days",
           "type": "integer"
         }
       },
       "required": [
         "goal_id",
         "player_name",
-        "emeralds"
+        "item",
+        "amount",
+        "days"
       ],
       "title": "TrackDebtArgs",
       "type": "object"

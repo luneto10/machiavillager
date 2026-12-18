@@ -9,6 +9,7 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
+import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.List;
@@ -60,11 +61,11 @@ class StoryDataTest {
     void debts_roundTripThroughTheSave() {
         UUID debtor = UUID.fromString("0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
         StoryData data = new StoryData();
-        data.setDebts(List.of(new Debt(3, debtor, "Luciano", 12, 4, 72_000L)));
+        data.setDebts(List.of(new Debt(3, debtor, "Luciano", DebtItem.BREAD, 12, 4, 72_000L)));
 
         StoryData loaded = load(save(data));
 
-        assertEquals(List.of(new Debt(3, debtor, "Luciano", 12, 4, 72_000L)), loaded.debts());
+        assertEquals(List.of(new Debt(3, debtor, "Luciano", DebtItem.BREAD, 12, 4, 72_000L)), loaded.debts());
         assertEquals(8, loaded.openDebtOf(debtor).orElseThrow().remaining());
     }
 
@@ -77,10 +78,23 @@ class StoryDataTest {
     }
 
     @Test
+    void openDebtOf_matchesTheItemAndTakesTheOldest() {
+        UUID debtor = UUID.fromString("0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
+        StoryData data = new StoryData();
+        data.setDebts(List.of(
+                new Debt(1, debtor, "Luciano", DebtItem.BREAD, 4, 0, 72_000L),
+                new Debt(2, debtor, "Luciano", DebtItem.COAL, 4, 0, 72_000L),
+                new Debt(3, debtor, "Luciano", DebtItem.BREAD, 9, 0, 96_000L)));
+
+        assertEquals(1, data.openDebtOf(debtor, DebtItem.BREAD).orElseThrow().goalId());
+        assertEquals(2, data.openDebtOf(debtor, DebtItem.COAL).orElseThrow().goalId());
+        assertTrue(data.openDebtOf(debtor, DebtItem.DIAMOND).isEmpty());
+    }
+    @Test
     void openDebtOf_skipsPaidOffDebts() {
         UUID debtor = UUID.fromString("0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
         StoryData data = new StoryData();
-        data.setDebts(List.of(new Debt(3, debtor, "Luciano", 5, 5, 72_000L)));
+        data.setDebts(List.of(new Debt(3, debtor, "Luciano", DebtItem.BREAD, 5, 5, 72_000L)));
 
         assertTrue(data.openDebtOf(debtor).isEmpty());
     }

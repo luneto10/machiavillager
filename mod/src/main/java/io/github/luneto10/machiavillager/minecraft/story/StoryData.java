@@ -9,6 +9,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
+import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.domain.lines.LineKey;
@@ -71,6 +72,10 @@ public final class StoryData extends SavedData {
                     Codec.INT.fieldOf("goal_id").forGetter(Debt::goalId),
                     UUIDUtil.STRING_CODEC.fieldOf("debtor").forGetter(Debt::debtor),
                     Codec.STRING.fieldOf("debtor_name").forGetter(Debt::debtorName),
+                    Codec.STRING.xmap(
+                                    name -> Wire.parse(DebtItem.class, name).orElse(DebtItem.EMERALD), Wire::name)
+                            .fieldOf("item")
+                            .forGetter(Debt::item),
                     Codec.INT.fieldOf("owed").forGetter(Debt::owed),
                     Codec.INT.fieldOf("paid").forGetter(Debt::paid),
                     Codec.LONG.fieldOf("due_tick").forGetter(Debt::dueTick))
@@ -267,6 +272,13 @@ public final class StoryData extends SavedData {
     /** The first debt this player still owes him, empty when they owe nothing. */
     public Optional<Debt> openDebtOf(UUID player) {
         return debts.stream().filter(debt -> debt.debtor().equals(player) && debt.open()).findFirst();
+    }
+
+    /** The oldest open request this player still owes him of this item, empty when they owe none of it. */
+    public Optional<Debt> openDebtOf(UUID player, DebtItem item) {
+        return debts.stream()
+                .filter(debt -> debt.debtor().equals(player) && debt.item() == item && debt.open())
+                .findFirst();
     }
 
     /** Replaces every debt with this list, so the saved value is never edited in place. */

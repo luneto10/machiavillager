@@ -32,6 +32,7 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
+import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
@@ -53,6 +54,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.OptionalInt;
 import java.util.UUID;
 
@@ -188,14 +190,16 @@ final class MessageDecoder {
         return new DeliverBlackBookAction(requestId(object), entries, timeoutMs(object));
     }
 
-    // The schema holds the id range and the emerald range, so the numbers are read as they are sent.
+    // The schema holds the id, the item list and the ranges, so the numbers are read as they are sent.
     private static TrackDebtAction trackDebt(JsonObject object) {
         JsonObject args = args(object);
         return new TrackDebtAction(
                 requestId(object),
                 args.get("goal_id").getAsInt(),
                 string(args, PLAYER_NAME),
-                args.get("emeralds").getAsInt(),
+                wire(DebtItem.class, string(args, "item")),
+                args.get("amount").getAsInt(),
+                args.get("days").getAsInt(),
                 timeoutMs(object));
     }
 
@@ -331,7 +335,8 @@ final class MessageDecoder {
             return null;
         }
         JsonObject debt = data.getAsJsonObject("debt");
-        return new DebtOwed(debt.get("owed").getAsInt(), debt.get("paid").getAsInt());
+        return new DebtOwed(
+                wire(DebtItem.class, string(debt, "item")), debt.get("owed").getAsInt(), debt.get("paid").getAsInt());
     }
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.
@@ -431,7 +436,8 @@ final class MessageDecoder {
                 npc.get("y").getAsInt(),
                 npc.get("z").getAsInt(),
                 wire(ComeAnswer.class, string(npc, "if_asked_to_come")),
-                npc.has("insults_opt_out") && npc.get("insults_opt_out").getAsBoolean()));
+                npc.has("insults_opt_out") && npc.get("insults_opt_out").getAsBoolean(),
+                npc.has("day") ? OptionalInt.of(npc.get("day").getAsInt()) : OptionalInt.empty()));
     }
 
     private static BridgeError error(JsonObject object) {

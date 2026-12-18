@@ -2,14 +2,16 @@ package io.github.luneto10.machiavillager.domain.debt;
 
 import java.util.UUID;
 
-/** The rules of a debt: how long it lasts, how a payment is taken and what an overdue debt costs. Pure Java. */
+/**
+ * The rules of a request: how long it runs, how a payment is taken and what an overdue one costs. Pure Java.
+ */
 public final class DebtRules {
-    /** Minecraft days a debt runs before it is overdue. */
-    public static final int DEBT_DAYS = 3;
     /** Game ticks in one Minecraft day. */
     public static final long TICKS_PER_DAY = 24_000L;
-    /** How long a debt runs, in game ticks. */
-    public static final long DEBT_TICKS = DEBT_DAYS * TICKS_PER_DAY;
+    /** The fewest days a request may run. */
+    public static final int MIN_DAYS = 1;
+    /** The most days a request may run. */
+    public static final int MAX_DAYS = 7;
     /** How much his affinity for a debtor drops when the debt runs out unpaid. */
     public static final int DEBT_OVERDUE_AFFINITY = 10;
     /** How often the deadlines are checked: once a second, which is cheap and still on time. */
@@ -17,19 +19,20 @@ public final class DebtRules {
 
     private DebtRules() {}
 
-    /** One payment: how many emeralds were taken from the stack, and the debt after them. */
+    /** One payment: how many items were taken from the stack, and the debt after them. */
     public record Payment(int taken, Debt debt) {}
 
-    /** A new debt that runs out {@link #DEBT_TICKS} after {@code now}. */
-    public static Debt open(int goalId, UUID debtor, String debtorName, int owed, long now) {
-        return new Debt(goalId, debtor, debtorName, owed, 0, now + DEBT_TICKS);
+    /** A new request that runs out {@code days} Minecraft days after {@code now}. */
+    public static Debt open(
+            int goalId, UUID debtor, String debtorName, DebtItem item, int owed, int days, long now) {
+        return new Debt(goalId, debtor, debtorName, item, owed, 0, now + days * TICKS_PER_DAY);
     }
 
-    /** Takes the emeralds of a stack toward the debt: as many as the stack holds, up to what is still owed. */
+    /** Takes the items of a stack toward the debt: as many as the stack holds, up to what is still owed. */
     public static Payment pay(Debt debt, int stack) {
         int taken = Math.min(Math.max(stack, 0), debt.remaining());
-        Debt after = new Debt(
-                debt.goalId(), debt.debtor(), debt.debtorName(), debt.owed(), debt.paid() + taken, debt.dueTick());
+        Debt after = new Debt(debt.goalId(), debt.debtor(), debt.debtorName(), debt.item(), debt.owed(),
+                debt.paid() + taken, debt.dueTick());
         return new Payment(taken, after);
     }
 

@@ -194,7 +194,9 @@ final class MessageEncoder {
         JsonObject args = new JsonObject();
         args.addProperty("goal_id", debt.goalId());
         args.addProperty("player_name", debt.playerName());
-        args.addProperty("emeralds", debt.emeralds());
+        args.addProperty("item", Wire.name(debt.item()));
+        args.addProperty("amount", debt.amount());
+        args.addProperty("days", debt.days());
         return actionEnvelope("track_debt", debt.requestId(), args, debt.timeoutMs());
     }
 
@@ -270,6 +272,7 @@ final class MessageEncoder {
         // The debt facts are written only for the debt kinds; an overdue debt has no payment, so no amount.
         if (event.debt() != null) {
             data.addProperty("goal_id", event.debt().goalId());
+            data.addProperty("item", Wire.name(event.debt().item()));
             if (event.kind() == GameEventKind.PAID_DEBT) {
                 data.addProperty("amount", event.debt().amount());
             }
@@ -295,6 +298,7 @@ final class MessageEncoder {
         // The debt is written only when the talk charges one, never as null.
         if (event.debt() != null) {
             JsonObject debt = new JsonObject();
+            debt.addProperty("item", Wire.name(event.debt().item()));
             debt.addProperty("owed", event.debt().owed());
             debt.addProperty("paid", event.debt().paid());
             data.add("debt", debt);
@@ -411,6 +415,8 @@ final class MessageEncoder {
         if (npc.insultsOptOut()) {
             json.addProperty("insults_opt_out", true);
         }
+        // Written only when the mod knows the day, so an absent key means the backend says nothing of when.
+        npc.day().ifPresent(day -> json.addProperty("day", day));
         return json;
     }
 

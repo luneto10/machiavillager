@@ -279,8 +279,6 @@ class LlmLineWriter:
             names = ["remember", "set_goal"]
             if memory.has_memories:
                 names.append("forget")
-            if memory.has_goals:
-                names.append("update_goal")
             memory_names = ",".join(names)
         logger.info(
             "LLM tools offered look=%s actions=%s memory=%s, called %d",
@@ -319,7 +317,6 @@ def _toolsets(
                 memory.store,
                 memory.player,
                 memory.has_memories,
-                memory.has_goals,
                 memory.track_debt,
             )
         )

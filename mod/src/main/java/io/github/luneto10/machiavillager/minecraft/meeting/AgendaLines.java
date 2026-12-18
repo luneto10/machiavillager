@@ -28,7 +28,7 @@ public final class AgendaLines {
     private static final String VILLAGE_LINE = "The village at %d, %d. Too many emeralds, too few leaders.";
     private static final String VILLAGE_UNKNOWN_LINE = "Which village? Never mind.";
     private static final String GOSSIP_LINE = "Have you heard about %s? Keep your distance from them.";
-    private static final String DEBT_LINE = "You still owe me %d emeralds. Pay up.";
+    private static final String DEBT_LINE = "You still owe me %d of your %s. Pay up.";
     private static final String BOND_CLOSE_LINE = "You are one of the few people I tolerate. Don't ruin it.";
     private static final String BOND_COLD_LINE = "We need to talk about your attitude. Later. In writing.";
     private static final String INDEPENDENCE_LINE =
@@ -88,7 +88,7 @@ public final class AgendaLines {
             case STATUS -> statusLine(phase);
             case VILLAGE -> villageLine(village);
             case GOSSIP -> GOSSIP_LINE.formatted(gossipAbout);
-            case DEBT -> DEBT_LINE.formatted(debt.remaining());
+            case DEBT -> DEBT_LINE.formatted(debt.remaining(), debt.item().words());
             case BOND -> affinity >= SummonAgenda.CLOSE_BOND_AFFINITY ? BOND_CLOSE_LINE : BOND_COLD_LINE;
             case INDEPENDENCE -> INDEPENDENCE_LINE;
             case QUESTION -> QUESTION_LINE;

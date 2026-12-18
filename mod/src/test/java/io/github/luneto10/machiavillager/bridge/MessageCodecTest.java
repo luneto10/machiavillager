@@ -44,6 +44,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalInt;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -69,7 +70,7 @@ class MessageCodecTest {
 
     private static NpcSnapshot snapshot() {
         return new NpcSnapshot(Phase.SEEDS, Mood.BORED, 37, 63, List.of("Luciano", "Ana"),
-                "minecraft:the_nether", -12, 70, 48, ComeAnswer.OTHER_DIMENSION, false);
+                "minecraft:the_nether", -12, 70, 48, ComeAnswer.OTHER_DIMENSION, false, OptionalInt.of(4));
     }
 
     @Test
@@ -96,7 +97,7 @@ class MessageCodecTest {
         assertTrue(json.contains("\"npc\":{\"phase\":\"seeds\",\"mood\":\"bored\",\"affinity\":37,"
                 + "\"independence\":63,\"nearby_players\":[\"Luciano\",\"Ana\"],"
                 + "\"dimension\":\"minecraft:the_nether\",\"x\":-12,\"y\":70,\"z\":48,"
-                + "\"if_asked_to_come\":\"other_dimension\"}"));
+                + "\"if_asked_to_come\":\"other_dimension\",\"day\":4}"));
     }
 
     @Test
@@ -569,7 +570,7 @@ class MessageCodecTest {
     @Test
     void encode_writesInsultsOptOutOnlyWhenThePlayerOptedOut() {
         NpcSnapshot optedOut = new NpcSnapshot(Phase.SEEDS, Mood.BORED, 37, 63, List.of(), "minecraft:overworld",
-                1, 64, 2, ComeAnswer.COMES, true);
+                1, 64, 2, ComeAnswer.COMES, true, OptionalInt.empty());
 
         assertTrue(MessageCodec.encode(chatEvent(Optional.of(optedOut))).contains("\"insults_opt_out\":true"));
         assertFalse(MessageCodec.encode(chatEvent(Optional.of(snapshot()))).contains("insults_opt_out"));

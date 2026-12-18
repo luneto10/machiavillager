@@ -43,7 +43,7 @@ SITUATION_RULES: Final[dict[NpcSituation, str]] = {
         "{player}. Contempt, schemes, jokes about them."
     ),
     "debtor_near": (
-        "A player who owes him emeralds is standing close. Every line reminds {player} of the "
+        "A player who owes him something is standing close. Every line reminds {player} of the "
         "debt, in the tone his feeling for them sets: a jab when he likes them, a sneer when he "
         "distrusts or despises them. Address {player} by name in every line, and never name an "
         "amount."

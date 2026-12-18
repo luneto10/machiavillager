@@ -9,6 +9,7 @@ from machiavillager.domain.action_gate import ActionKind
 from machiavillager.domain.perception import Need
 from machiavillager.domain.protocol import BackendAction, LineKind, TerminalStatus
 from machiavillager.domain.protocol.common import (
+    DebtItem,
     NpcBand,
     NpcMood,
     NpcPhase,
@@ -50,10 +51,13 @@ class Goal:
     text: str
     # The player the goal is about, or None when it is about no one in particular.
     player: str | None
-    # The emeralds he is owed, when the goal is a debt; None for any other goal.
-    owed: int | None = None
-    # The emeralds the player has paid toward the debt so far.
+    # The item he asked the player for, and how many of it; None when the goal is not a request.
+    item: DebtItem | None = None
+    amount: int | None = None
+    # The amount the player has paid toward the request so far.
     paid: int = 0
+    # The Minecraft day the request runs out, once the game has tracked it; None until then.
+    due_day: int | None = None
 
 
 @dataclass(frozen=True)
@@ -80,17 +84,19 @@ class MemoryStore(Protocol):
     def forget(self, player: str, key: str) -> str:
         """Delete the note with this key. Return the result to read."""
 
-    def set_goal(self, text: str, player: str | None, emeralds: int | None = None) -> GoalSet:
-        """Create an active goal, or a debt when emeralds are given. Return what to read."""
+    def set_goal(
+        self, text: str, player: str | None, item: str | None, amount: int | None
+    ) -> GoalSet:
+        """Create an active request: who owes, the item and the amount. Return what to read."""
 
     def discard_goal(self, goal_id: int) -> None:
         """Delete a goal that was made but could not be tracked in the game."""
 
-    def update_goal(self, goal_id: int, status: str) -> str:
-        """End the goal with this id as completed, failed or abandoned. Return what to read."""
+    def set_due_day(self, goal_id: int, day: int) -> None:
+        """Record the Minecraft day a request runs out, once the game tracks it."""
 
-    def pay_debt(self, goal_id: int, amount: int, status: str) -> None:
-        """Add a payment to a debt and set its status: active, completed or failed."""
+    def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
+        """Add a payment to a request and set its status. Return the total paid so far."""
 
 
 @dataclass(frozen=True)
@@ -101,10 +107,8 @@ class MemoryTools:
     player: str
     # forget is offered only when the player has at least one note to forget.
     has_memories: bool
-    # update_goal is offered only when at least one goal is active to update.
-    has_goals: bool
-    # Starts a debt in the game: goal id, player name and emeralds. True once the mod tracks it.
-    track_debt: Callable[[int, str, int], Awaitable[bool]] | None = None
+    # Starts a request in the game: goal id, player name, item, amount and days. True once tracked.
+    track_debt: Callable[[int, str, DebtItem, int, int], Awaitable[bool]] | None = None
 
 
 class GameBridge(Protocol):

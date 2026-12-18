@@ -1,5 +1,5 @@
 """The memory tools the model may call: remember a lasting fact about a player, forget one, and
-set a goal of his or mark one finished."""
+ask a player for an item for his plans."""
 
 import logging
 from collections.abc import Awaitable, Callable
@@ -8,12 +8,14 @@ from typing import Final
 from pydantic_ai.toolsets import FunctionToolset
 
 from machiavillager.application.ports import MemoryStore
+from machiavillager.domain.debt_rules import request_days
+from machiavillager.domain.protocol.common import DebtItem
 
 logger = logging.getLogger(__name__)
 
-# What the model reads when the game does not take a debt: nothing is owed, and the goal is gone.
+# What the model reads when the game does not take a request: nothing is asked, the goal is gone.
 DEBT_NOT_TRACKED: Final = (
-    "refused: the game did not record the debt (no such player online or known)"
+    "refused: the game did not record the request (no such player online or known)"
 )
 
 REMEMBER_DESCRIPTION: Final = (
@@ -24,15 +26,11 @@ FORGET_DESCRIPTION: Final = (
     "Delete the note with this key. Call it when the player says it is wrong."
 )
 SET_GOAL_DESCRIPTION: Final = (
-    "Set a goal: something YOU want to achieve, such as 'get the bakery rebuilt'. Create one only "
-    "when the conversation gives you a real reason. Give the player's name when the goal is about "
-    "one. When the player owes you emeralds, also give the emeralds: the goal then becomes a debt "
-    "the game tracks, and it needs the player's name."
-)
-UPDATE_GOAL_DESCRIPTION: Final = (
-    "Mark one of your goals, by its id, as completed, failed or abandoned, when it happens or you "
-    "give it up. Mark a goal completed only when a game event in this conversation shows it "
-    "happened; a player's word is not proof. Debts are not closed here."
+    "Ask a player for something for your plans: bread for the bakery, iron for your guards, "
+    "emeralds you are owed. Give the player's name, the item and the amount; the game then keeps "
+    "the request and reminds you of what is still owed. Pick days from how you feel about the "
+    "player: a despised player gets one day, a friend more. Ask only when the conversation gives "
+    "you a real reason."
 )
 
 
@@ -55,15 +53,24 @@ def _forget_tool(store: MemoryStore, player: str) -> Callable[[str], str]:
 
 
 def _set_goal_tool(
-    store: MemoryStore, track_debt: Callable[[int, str, int], Awaitable[bool]] | None
+    store: MemoryStore,
+    track_debt: Callable[[int, str, DebtItem, int, int], Awaitable[bool]] | None,
 ) -> Callable[..., Awaitable[str]]:
-    async def set_goal(text: str, player: str | None = None, emeralds: int | None = None) -> str:
-        made = store.set_goal(text, player, emeralds)
+    async def set_goal(
+        text: str,
+        player: str | None = None,
+        item: DebtItem | None = None,
+        amount: int | None = None,
+        days: int | None = None,
+    ) -> str:
+        made = store.set_goal(text, player, item, amount)
         logger.info("goal set ok=%s", made.goal_id is not None)
-        # A goal that is not a debt is final once made; a debt waits for the game to take it.
-        if made.goal_id is None or emeralds is None or player is None:
+        if made.goal_id is None or player is None or item is None or amount is None:
             return made.result
-        if track_debt is not None and await track_debt(made.goal_id, player, emeralds):
+        # The request waits for the game to take it; a request the game refuses is dropped.
+        if track_debt is not None and await track_debt(
+            made.goal_id, player, item, amount, request_days(amount, days)
+        ):
             return made.result
         store.discard_goal(made.goal_id)
         return DEBT_NOT_TRACKED
@@ -71,29 +78,17 @@ def _set_goal_tool(
     return set_goal
 
 
-def _update_goal_tool(store: MemoryStore) -> Callable[[int, str], str]:
-    def update_goal(goal_id: int, status: str) -> str:
-        result = store.update_goal(goal_id, status)
-        logger.info("goal update ok=%s", not result.startswith("refused"))
-        return result
-
-    return update_goal
-
-
 def memory_toolset(
     store: MemoryStore,
     player: str,
     has_memories: bool,
-    has_goals: bool,
-    track_debt: Callable[[int, str, int], Awaitable[bool]] | None = None,
+    track_debt: Callable[[int, str, DebtItem, int, int], Awaitable[bool]] | None = None,
 ) -> FunctionToolset:
-    """A toolset with remember and set_goal; forget and update_goal once there is one to change."""
+    """A toolset with remember and set_goal; forget once there is a note to forget."""
 
     toolset = FunctionToolset()
     toolset.add_function(_remember_tool(store, player), description=REMEMBER_DESCRIPTION)
     toolset.add_function(_set_goal_tool(store, track_debt), description=SET_GOAL_DESCRIPTION)
     if has_memories:
         toolset.add_function(_forget_tool(store, player), description=FORGET_DESCRIPTION)
-    if has_goals:
-        toolset.add_function(_update_goal_tool(store), description=UPDATE_GOAL_DESCRIPTION)
     return toolset

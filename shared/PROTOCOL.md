@@ -130,7 +130,9 @@
     - [3.11.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args`](#oneOf_i2_oneOf_i10_args)
       - [3.11.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > goal_id`](#oneOf_i2_oneOf_i10_args_goal_id)
       - [3.11.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > player_name`](#oneOf_i2_oneOf_i10_args_player_name)
-      - [3.11.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > emeralds`](#oneOf_i2_oneOf_i10_args_emeralds)
+      - [3.11.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > item`](#oneOf_i2_oneOf_i10_args_item)
+      - [3.11.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > amount`](#oneOf_i2_oneOf_i10_args_amount)
+      - [3.11.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > days`](#oneOf_i2_oneOf_i10_args_days)
     - [3.11.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > timeout_ms`](#oneOf_i2_oneOf_i10_timeout_ms)
 - [4. Property `Machiavillager bridge protocol > oneOf > ActionStatus`](#oneOf_i3)
   - [4.1. Property `Machiavillager bridge protocol > oneOf > ActionStatus > oneOf > Accepted`](#oneOf_i3_oneOf_i0)
@@ -194,6 +196,7 @@
         - [5.1.6.5.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > z`](#oneOf_i4_oneOf_i0_data_npc_z)
         - [5.1.6.5.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > if_asked_to_come`](#oneOf_i4_oneOf_i0_data_npc_if_asked_to_come)
         - [5.1.6.5.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > insults_opt_out`](#oneOf_i4_oneOf_i0_data_npc_insults_opt_out)
+        - [5.1.6.5.12. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > day`](#oneOf_i4_oneOf_i0_data_npc_day)
       - [5.1.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > stance`](#oneOf_i4_oneOf_i0_data_stance)
       - [5.1.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > stance_minutes_ago`](#oneOf_i4_oneOf_i0_data_stance_minutes_ago)
       - [5.1.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > scheme`](#oneOf_i4_oneOf_i0_data_scheme)
@@ -243,8 +246,9 @@
         - [5.4.6.10.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > z`](#oneOf_i4_oneOf_i3_data_village_z)
       - [5.4.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > gossip_about`](#oneOf_i4_oneOf_i3_data_gossip_about)
       - [5.4.6.12. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt`](#oneOf_i4_oneOf_i3_data_debt)
-        - [5.4.6.12.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > owed`](#oneOf_i4_oneOf_i3_data_debt_owed)
-        - [5.4.6.12.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > paid`](#oneOf_i4_oneOf_i3_data_debt_paid)
+        - [5.4.6.12.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > item`](#oneOf_i4_oneOf_i3_data_debt_item)
+        - [5.4.6.12.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > owed`](#oneOf_i4_oneOf_i3_data_debt_owed)
+        - [5.4.6.12.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > paid`](#oneOf_i4_oneOf_i3_data_debt_paid)
   - [5.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent`](#oneOf_i4_oneOf_i4)
     - [5.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > v`](#oneOf_i4_oneOf_i4_v)
     - [5.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > type`](#oneOf_i4_oneOf_i4_type)
@@ -273,15 +277,18 @@
       - [5.6.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > player_uuid`](#oneOf_i4_oneOf_i5_data_player_uuid)
       - [5.6.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > player_name`](#oneOf_i4_oneOf_i5_data_player_name)
       - [5.6.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > kind`](#oneOf_i4_oneOf_i5_data_kind)
-      - [5.6.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id`](#oneOf_i4_oneOf_i5_data_goal_id)
-        - [5.6.6.4.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id > anyOf > item 0`](#oneOf_i4_oneOf_i5_data_goal_id_anyOf_i0)
-        - [5.6.6.4.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id > anyOf > item 1`](#oneOf_i4_oneOf_i5_data_goal_id_anyOf_i1)
-      - [5.6.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount`](#oneOf_i4_oneOf_i5_data_amount)
-        - [5.6.6.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount > anyOf > item 0`](#oneOf_i4_oneOf_i5_data_amount_anyOf_i0)
-        - [5.6.6.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount > anyOf > item 1`](#oneOf_i4_oneOf_i5_data_amount_anyOf_i1)
-      - [5.6.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining`](#oneOf_i4_oneOf_i5_data_remaining)
-        - [5.6.6.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining > anyOf > item 0`](#oneOf_i4_oneOf_i5_data_remaining_anyOf_i0)
-        - [5.6.6.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining > anyOf > item 1`](#oneOf_i4_oneOf_i5_data_remaining_anyOf_i1)
+      - [5.6.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > item`](#oneOf_i4_oneOf_i5_data_item)
+        - [5.6.6.4.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > item > anyOf > item 0`](#oneOf_i4_oneOf_i5_data_item_anyOf_i0)
+        - [5.6.6.4.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > item > anyOf > item 1`](#oneOf_i4_oneOf_i5_data_item_anyOf_i1)
+      - [5.6.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id`](#oneOf_i4_oneOf_i5_data_goal_id)
+        - [5.6.6.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id > anyOf > item 0`](#oneOf_i4_oneOf_i5_data_goal_id_anyOf_i0)
+        - [5.6.6.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id > anyOf > item 1`](#oneOf_i4_oneOf_i5_data_goal_id_anyOf_i1)
+      - [5.6.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount`](#oneOf_i4_oneOf_i5_data_amount)
+        - [5.6.6.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount > anyOf > item 0`](#oneOf_i4_oneOf_i5_data_amount_anyOf_i0)
+        - [5.6.6.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount > anyOf > item 1`](#oneOf_i4_oneOf_i5_data_amount_anyOf_i1)
+      - [5.6.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining`](#oneOf_i4_oneOf_i5_data_remaining)
+        - [5.6.6.7.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining > anyOf > item 0`](#oneOf_i4_oneOf_i5_data_remaining_anyOf_i0)
+        - [5.6.6.7.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining > anyOf > item 1`](#oneOf_i4_oneOf_i5_data_remaining_anyOf_i1)
   - [5.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent`](#oneOf_i4_oneOf_i6)
     - [5.7.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > v`](#oneOf_i4_oneOf_i6_v)
     - [5.7.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > type`](#oneOf_i4_oneOf_i6_type)
@@ -2379,11 +2386,13 @@ Specific value: `"track_debt"`
 
 **Description:** Arguments for track_debt. See TrackDebtArgs.
 
-| Property                                               | Pattern | Type    | Deprecated | Definition | Title/Description |
-| ------------------------------------------------------ | ------- | ------- | ---------- | ---------- | ----------------- |
-| + [goal_id](#oneOf_i2_oneOf_i10_args_goal_id )         | No      | integer | No         | -          | Goal Id           |
-| + [player_name](#oneOf_i2_oneOf_i10_args_player_name ) | No      | string  | No         | -          | Player Name       |
-| + [emeralds](#oneOf_i2_oneOf_i10_args_emeralds )       | No      | integer | No         | -          | Emeralds          |
+| Property                                               | Pattern | Type             | Deprecated | Definition | Title/Description |
+| ------------------------------------------------------ | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [goal_id](#oneOf_i2_oneOf_i10_args_goal_id )         | No      | integer          | No         | -          | Goal Id           |
+| + [player_name](#oneOf_i2_oneOf_i10_args_player_name ) | No      | string           | No         | -          | Player Name       |
+| + [item](#oneOf_i2_oneOf_i10_args_item )               | No      | enum (of string) | No         | -          | Item              |
+| + [amount](#oneOf_i2_oneOf_i10_args_amount )           | No      | integer          | No         | -          | Amount            |
+| + [days](#oneOf_i2_oneOf_i10_args_days )               | No      | integer          | No         | -          | Days              |
 
 ##### <a name="oneOf_i2_oneOf_i10_args_goal_id"></a>3.11.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > goal_id`
 
@@ -2417,21 +2426,58 @@ Specific value: `"track_debt"`
 | **Max length**                    | 16                                                                                  |
 | **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
 
-##### <a name="oneOf_i2_oneOf_i10_args_emeralds"></a>3.11.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > emeralds`
+##### <a name="oneOf_i2_oneOf_i10_args_item"></a>3.11.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > item`
 
-**Title:** Emeralds
+**Title:** Item
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** The item the player owes him: "emerald", "bread", "wheat", "iron_ingot", "gold_ingot", "coal", "diamond" or "cooked_beef". Example: "bread".
+
+Must be one of:
+* "emerald"
+* "bread"
+* "wheat"
+* "iron_ingot"
+* "gold_ingot"
+* "coal"
+* "diamond"
+* "cooked_beef"
+
+##### <a name="oneOf_i2_oneOf_i10_args_amount"></a>3.11.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > amount`
+
+**Title:** Amount
 
 |              |           |
 | ------------ | --------- |
 | **Type**     | `integer` |
 | **Required** | Yes       |
 
-**Description:** How many emeralds the player owes him, from 1 to 640. Example: 12.
+**Description:** How many of the item the player owes him, from 1 to 64. Example: 10.
 
-| Restrictions |          |
-| ------------ | -------- |
-| **Minimum**  | &ge; 1   |
-| **Maximum**  | &le; 640 |
+| Restrictions |         |
+| ------------ | ------- |
+| **Minimum**  | &ge; 1  |
+| **Maximum**  | &le; 64 |
+
+##### <a name="oneOf_i2_oneOf_i10_args_days"></a>3.11.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > args > days`
+
+**Title:** Days
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | Yes       |
+
+**Description:** How many Minecraft days the player has before the request runs out, from 1 to 7. Example: 2.
+
+| Restrictions |        |
+| ------------ | ------ |
+| **Minimum**  | &ge; 1 |
+| **Maximum**  | &le; 7 |
 
 #### <a name="oneOf_i2_oneOf_i10_timeout_ms"></a>3.11.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > timeout_ms`
 
@@ -3239,6 +3285,7 @@ Must be one of:
 | + [z](#oneOf_i4_oneOf_i0_data_npc_z )                               | No      | integer          | No         | -          | Z                 |
 | + [if_asked_to_come](#oneOf_i4_oneOf_i0_data_npc_if_asked_to_come ) | No      | enum (of string) | No         | -          | If Asked To Come  |
 | - [insults_opt_out](#oneOf_i4_oneOf_i0_data_npc_insults_opt_out )   | No      | boolean          | No         | -          | Insults Opt Out   |
+| - [day](#oneOf_i4_oneOf_i0_data_npc_day )                           | No      | integer          | No         | -          | Day               |
 
 ###### <a name="oneOf_i4_oneOf_i0_data_npc_phase"></a>5.1.6.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > phase`
 
@@ -3435,6 +3482,21 @@ Must be one of:
 | **Default**  | `false`   |
 
 **Description:** Whether the player who spoke asked him not to insult them, with the mod's insults command. Set by the mod; absent means false. Example: true.
+
+###### <a name="oneOf_i4_oneOf_i0_data_npc_day"></a>5.1.6.5.12. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > day`
+
+**Title:** Day
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `integer` |
+| **Required** | No        |
+
+**Description:** The Minecraft day he is in, counted from the overworld day time. Set by the mod. Optional: without it the backend does not say when a request is due. Example: 4.
+
+| Restrictions |        |
+| ------------ | ------ |
+| **Minimum**  | &ge; 0 |
 
 ##### <a name="oneOf_i4_oneOf_i0_data_stance"></a>5.1.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > stance`
 
@@ -4228,12 +4290,34 @@ Must be one of:
 
 **Description:** What the player owes him. Required when "debt" is in topics, and omitted otherwise. Explicit null is rejected. Example: {"owed": 12, "paid": 4}.
 
-| Property                                     | Pattern | Type    | Deprecated | Definition | Title/Description |
-| -------------------------------------------- | ------- | ------- | ---------- | ---------- | ----------------- |
-| + [owed](#oneOf_i4_oneOf_i3_data_debt_owed ) | No      | integer | No         | -          | Owed              |
-| + [paid](#oneOf_i4_oneOf_i3_data_debt_paid ) | No      | integer | No         | -          | Paid              |
+| Property                                     | Pattern | Type             | Deprecated | Definition | Title/Description |
+| -------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
+| + [item](#oneOf_i4_oneOf_i3_data_debt_item ) | No      | enum (of string) | No         | -          | Item              |
+| + [owed](#oneOf_i4_oneOf_i3_data_debt_owed ) | No      | integer          | No         | -          | Owed              |
+| + [paid](#oneOf_i4_oneOf_i3_data_debt_paid ) | No      | integer          | No         | -          | Paid              |
 
-###### <a name="oneOf_i4_oneOf_i3_data_debt_owed"></a>5.4.6.12.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > owed`
+###### <a name="oneOf_i4_oneOf_i3_data_debt_item"></a>5.4.6.12.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > item`
+
+**Title:** Item
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | Yes                |
+
+**Description:** The item owed. Set by the mod. Example: "bread".
+
+Must be one of:
+* "emerald"
+* "bread"
+* "wheat"
+* "iron_ingot"
+* "gold_ingot"
+* "coal"
+* "diamond"
+* "cooked_beef"
+
+###### <a name="oneOf_i4_oneOf_i3_data_debt_owed"></a>5.4.6.12.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > owed`
 
 **Title:** Owed
 
@@ -4242,14 +4326,14 @@ Must be one of:
 | **Type**     | `integer` |
 | **Required** | Yes       |
 
-**Description:** The emeralds the debt is for, in total. Set by the mod. Example: 12.
+**Description:** The amount of the item owed in total, set by the mod. Example: 10.
 
-| Restrictions |          |
-| ------------ | -------- |
-| **Minimum**  | &ge; 1   |
-| **Maximum**  | &le; 640 |
+| Restrictions |         |
+| ------------ | ------- |
+| **Minimum**  | &ge; 1  |
+| **Maximum**  | &le; 64 |
 
-###### <a name="oneOf_i4_oneOf_i3_data_debt_paid"></a>5.4.6.12.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > paid`
+###### <a name="oneOf_i4_oneOf_i3_data_debt_paid"></a>5.4.6.12.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > paid`
 
 **Title:** Paid
 
@@ -4258,12 +4342,12 @@ Must be one of:
 | **Type**     | `integer` |
 | **Required** | Yes       |
 
-**Description:** The emeralds the player already paid toward it. Set by the mod. Example: 4.
+**Description:** The amount the player already paid toward it. Set by the mod. Example: 4.
 
-| Restrictions |          |
-| ------------ | -------- |
-| **Minimum**  | &ge; 0   |
-| **Maximum**  | &le; 640 |
+| Restrictions |         |
+| ------------ | ------- |
+| **Minimum**  | &ge; 0  |
+| **Maximum**  | &le; 64 |
 
 ### <a name="oneOf_i4_oneOf_i4"></a>5.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent`
 
@@ -4667,6 +4751,7 @@ Specific value: `"game_event"`
 | + [player_uuid](#oneOf_i4_oneOf_i5_data_player_uuid ) | No      | string           | No         | -          | Player Uuid       |
 | + [player_name](#oneOf_i4_oneOf_i5_data_player_name ) | No      | string           | No         | -          | Player Name       |
 | + [kind](#oneOf_i4_oneOf_i5_data_kind )               | No      | enum (of string) | No         | -          | Kind              |
+| - [item](#oneOf_i4_oneOf_i5_data_item )               | No      | Combination      | No         | -          | Item              |
 | - [goal_id](#oneOf_i4_oneOf_i5_data_goal_id )         | No      | Combination      | No         | -          | Goal Id           |
 | - [amount](#oneOf_i4_oneOf_i5_data_amount )           | No      | Combination      | No         | -          | Amount            |
 | - [remaining](#oneOf_i4_oneOf_i5_data_remaining )     | No      | Combination      | No         | -          | Remaining         |
@@ -4723,7 +4808,48 @@ Must be one of:
 * "paid_debt"
 * "debt_overdue"
 
-##### <a name="oneOf_i4_oneOf_i5_data_goal_id"></a>5.6.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id`
+##### <a name="oneOf_i4_oneOf_i5_data_item"></a>5.6.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > item`
+
+**Title:** Item
+
+|                           |                  |
+| ------------------------- | ---------------- |
+| **Type**                  | `combining`      |
+| **Required**              | No               |
+| **Additional properties** | Any type allowed |
+
+**Description:** The item of the debt. Required for "paid_debt" and "debt_overdue", omitted otherwise. Explicit null is rejected. Example: "bread".
+
+| Any of(Option)                                  |
+| ----------------------------------------------- |
+| [item 0](#oneOf_i4_oneOf_i5_data_item_anyOf_i0) |
+| [item 1](#oneOf_i4_oneOf_i5_data_item_anyOf_i1) |
+
+###### <a name="oneOf_i4_oneOf_i5_data_item_anyOf_i0"></a>5.6.6.4.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > item > anyOf > item 0`
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | No                 |
+
+Must be one of:
+* "emerald"
+* "bread"
+* "wheat"
+* "iron_ingot"
+* "gold_ingot"
+* "coal"
+* "diamond"
+* "cooked_beef"
+
+###### <a name="oneOf_i4_oneOf_i5_data_item_anyOf_i1"></a>5.6.6.4.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > item > anyOf > item 1`
+
+|              |        |
+| ------------ | ------ |
+| **Type**     | `null` |
+| **Required** | No     |
+
+##### <a name="oneOf_i4_oneOf_i5_data_goal_id"></a>5.6.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id`
 
 **Title:** Goal Id
 
@@ -4740,7 +4866,7 @@ Must be one of:
 | [item 0](#oneOf_i4_oneOf_i5_data_goal_id_anyOf_i0) |
 | [item 1](#oneOf_i4_oneOf_i5_data_goal_id_anyOf_i1) |
 
-###### <a name="oneOf_i4_oneOf_i5_data_goal_id_anyOf_i0"></a>5.6.6.4.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id > anyOf > item 0`
+###### <a name="oneOf_i4_oneOf_i5_data_goal_id_anyOf_i0"></a>5.6.6.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id > anyOf > item 0`
 
 |              |           |
 | ------------ | --------- |
@@ -4751,14 +4877,14 @@ Must be one of:
 | ------------ | ------ |
 | **Minimum**  | &ge; 1 |
 
-###### <a name="oneOf_i4_oneOf_i5_data_goal_id_anyOf_i1"></a>5.6.6.4.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id > anyOf > item 1`
+###### <a name="oneOf_i4_oneOf_i5_data_goal_id_anyOf_i1"></a>5.6.6.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > goal_id > anyOf > item 1`
 
 |              |        |
 | ------------ | ------ |
 | **Type**     | `null` |
 | **Required** | No     |
 
-##### <a name="oneOf_i4_oneOf_i5_data_amount"></a>5.6.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount`
+##### <a name="oneOf_i4_oneOf_i5_data_amount"></a>5.6.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount`
 
 **Title:** Amount
 
@@ -4768,33 +4894,33 @@ Must be one of:
 | **Required**              | No               |
 | **Additional properties** | Any type allowed |
 
-**Description:** Emeralds the player paid just now. Required for "paid_debt", omitted otherwise. Explicit null is rejected. Example: 5.
+**Description:** Amount the player paid just now. Required for "paid_debt", omitted otherwise. Explicit null is rejected. Example: 5.
 
 | Any of(Option)                                    |
 | ------------------------------------------------- |
 | [item 0](#oneOf_i4_oneOf_i5_data_amount_anyOf_i0) |
 | [item 1](#oneOf_i4_oneOf_i5_data_amount_anyOf_i1) |
 
-###### <a name="oneOf_i4_oneOf_i5_data_amount_anyOf_i0"></a>5.6.6.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount > anyOf > item 0`
+###### <a name="oneOf_i4_oneOf_i5_data_amount_anyOf_i0"></a>5.6.6.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount > anyOf > item 0`
 
 |              |           |
 | ------------ | --------- |
 | **Type**     | `integer` |
 | **Required** | No        |
 
-| Restrictions |          |
-| ------------ | -------- |
-| **Minimum**  | &ge; 1   |
-| **Maximum**  | &le; 640 |
+| Restrictions |         |
+| ------------ | ------- |
+| **Minimum**  | &ge; 1  |
+| **Maximum**  | &le; 64 |
 
-###### <a name="oneOf_i4_oneOf_i5_data_amount_anyOf_i1"></a>5.6.6.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount > anyOf > item 1`
+###### <a name="oneOf_i4_oneOf_i5_data_amount_anyOf_i1"></a>5.6.6.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > amount > anyOf > item 1`
 
 |              |        |
 | ------------ | ------ |
 | **Type**     | `null` |
 | **Required** | No     |
 
-##### <a name="oneOf_i4_oneOf_i5_data_remaining"></a>5.6.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining`
+##### <a name="oneOf_i4_oneOf_i5_data_remaining"></a>5.6.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining`
 
 **Title:** Remaining
 
@@ -4804,26 +4930,26 @@ Must be one of:
 | **Required**              | No               |
 | **Additional properties** | Any type allowed |
 
-**Description:** Emeralds still owed after this event. Required for "paid_debt" (0 when paid off) and "debt_overdue" (above 0), omitted otherwise. Explicit null is rejected. Example: 7.
+**Description:** Amount still owed after this event. Required for "paid_debt" (0 when paid off) and "debt_overdue" (above 0), omitted otherwise. Explicit null is rejected. Example: 7.
 
 | Any of(Option)                                       |
 | ---------------------------------------------------- |
 | [item 0](#oneOf_i4_oneOf_i5_data_remaining_anyOf_i0) |
 | [item 1](#oneOf_i4_oneOf_i5_data_remaining_anyOf_i1) |
 
-###### <a name="oneOf_i4_oneOf_i5_data_remaining_anyOf_i0"></a>5.6.6.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining > anyOf > item 0`
+###### <a name="oneOf_i4_oneOf_i5_data_remaining_anyOf_i0"></a>5.6.6.7.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining > anyOf > item 0`
 
 |              |           |
 | ------------ | --------- |
 | **Type**     | `integer` |
 | **Required** | No        |
 
-| Restrictions |          |
-| ------------ | -------- |
-| **Minimum**  | &ge; 0   |
-| **Maximum**  | &le; 640 |
+| Restrictions |         |
+| ------------ | ------- |
+| **Minimum**  | &ge; 0  |
+| **Maximum**  | &le; 64 |
 
-###### <a name="oneOf_i4_oneOf_i5_data_remaining_anyOf_i1"></a>5.6.6.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining > anyOf > item 1`
+###### <a name="oneOf_i4_oneOf_i5_data_remaining_anyOf_i1"></a>5.6.6.7.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > data > remaining > anyOf > item 1`
 
 |              |        |
 | ------------ | ------ |

@@ -41,7 +41,7 @@ public final class DebtDeadlines {
                     debt.debtor(),
                     debt.debtorName(),
                     GameEventKind.DEBT_OVERDUE,
-                    new DebtFacts(debt.goalId(), 0, debt.remaining()));
+                    new DebtFacts(debt.goalId(), debt.item(), 0, debt.remaining()));
         }
         data.setRelationships(relationships);
         data.setDebts(data.debts().stream().filter(debt -> !debt.overdue(now)).toList());

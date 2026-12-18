@@ -10,13 +10,14 @@ from typing import Literal
 from pydantic import AwareDatetime, Field, model_validator
 
 from machiavillager.domain.protocol.common import (
-    MAX_DEBT_EMERALDS,
+    MAX_DEBT_AMOUNT,
     MAX_MEETING_TOPICS,
-    MIN_DEBT_EMERALDS,
+    MIN_DEBT_AMOUNT,
     MIN_MEETING_TOPICS,
     ActionEnvelope,
     ChatText,
     ClosedModel,
+    DebtItem,
     EventEnvelope,
     HorizontalCoordinate,
     MeetingId,
@@ -47,17 +48,18 @@ class MeetingVillage(ClosedModel):
 
 
 class MeetingDebt(ClosedModel):
-    """What the player owes him in emeralds, and how much of it they already paid."""
+    """What the player owes him: the item, the amount in total, and the amount already paid."""
 
+    item: DebtItem = Field(description='The item owed. Set by the mod. Example: "bread".')
     owed: int = Field(
-        ge=MIN_DEBT_EMERALDS,
-        le=MAX_DEBT_EMERALDS,
-        description="The emeralds the debt is for, in total. Set by the mod. Example: 12.",
+        ge=MIN_DEBT_AMOUNT,
+        le=MAX_DEBT_AMOUNT,
+        description="The amount of the item owed in total, set by the mod. Example: 10.",
     )
     paid: int = Field(
         ge=0,
-        le=MAX_DEBT_EMERALDS,
-        description="The emeralds the player already paid toward it. Set by the mod. Example: 4.",
+        le=MAX_DEBT_AMOUNT,
+        description="The amount the player already paid toward it. Set by the mod. Example: 4.",
     )
 
 
@@ -172,7 +174,7 @@ class MeetingNeededData(ClosedModel):
         if self.debt is not None and not has_debt_topic:
             raise ValueError('debt must be omitted when "debt" is not in topics')
         if self.debt is not None and self.debt.paid >= self.debt.owed:
-            raise ValueError("debt must still have emeralds owed")
+            raise ValueError("debt must still have an amount owed")
         # A JSON Schema cannot place one value relative to another, so this rule lives here too.
         if "question" in self.topics and self.topics[-2] != "question":
             raise ValueError('"question" must be the second to last topic, right before "closing"')

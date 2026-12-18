@@ -13,17 +13,20 @@ from pydantic import Field, StringConstraints, model_validator
 from machiavillager.domain.protocol.common import (
     MAX_AFFINITY_DELTA,
     MAX_BATCH_LINES,
-    MAX_DEBT_EMERALDS,
+    MAX_DEBT_AMOUNT,
+    MAX_DEBT_DAYS,
     MAX_FEELING_REASON_LENGTH,
     MAX_LATENCY_MS,
     MAX_QUERIES,
     MAX_SPEAK_LINES,
     MIN_AFFINITY_DELTA,
-    MIN_DEBT_EMERALDS,
+    MIN_DEBT_AMOUNT,
+    MIN_DEBT_DAYS,
     ActionEnvelope,
     BatchLine,
     ClosedModel,
     ConversationId,
+    DebtItem,
     EventId,
     LineKind,
     ModelName,
@@ -435,10 +438,24 @@ class TrackDebtArgs(ClosedModel):
             'player online or in its name cache. Example: "Luciano".'
         )
     )
-    emeralds: int = Field(
-        ge=MIN_DEBT_EMERALDS,
-        le=MAX_DEBT_EMERALDS,
-        description=("How many emeralds the player owes him, from 1 to 640. Example: 12."),
+    item: DebtItem = Field(
+        description=(
+            'The item the player owes him: "emerald", "bread", "wheat", "iron_ingot", '
+            '"gold_ingot", "coal", "diamond" or "cooked_beef". Example: "bread".'
+        )
+    )
+    amount: int = Field(
+        ge=MIN_DEBT_AMOUNT,
+        le=MAX_DEBT_AMOUNT,
+        description="How many of the item the player owes him, from 1 to 64. Example: 10.",
+    )
+    days: int = Field(
+        ge=MIN_DEBT_DAYS,
+        le=MAX_DEBT_DAYS,
+        description=(
+            "How many Minecraft days the player has before the request runs out, from 1 to 7. "
+            "Example: 2."
+        ),
     )
 
 

@@ -58,9 +58,12 @@ MIN_MEETING_TOPICS: Final = 2
 # Eight: opening, status, village, gossip, bond, independence, question and closing can all come up.
 MAX_MEETING_TOPICS: Final = 8
 MAX_MEETING_LINE_LENGTH: Final = 200
-# What he may be owed in one debt: a stack of emeralds, from one to a full chest's worth.
-MIN_DEBT_EMERALDS: Final = 1
-MAX_DEBT_EMERALDS: Final = 640
+# What he may ask for in one request: from one item to a full stack of 64.
+MIN_DEBT_AMOUNT: Final = 1
+MAX_DEBT_AMOUNT: Final = 64
+# How many Minecraft days a request runs: one to a week.
+MIN_DEBT_DAYS: Final = 1
+MAX_DEBT_DAYS: Final = 7
 # Block coordinates stay inside the vanilla world border and build height limits.
 MAX_HORIZONTAL_COORDINATE: Final = 30_000_000
 MAX_VERTICAL_COORDINATE: Final = 2_048
@@ -126,6 +129,10 @@ ReplyAnswer = Literal["agree", "refuse", "unsure"]
 # How the Emerald Empire is built in this world. The mod rolls it once per world and sends it; the
 # backend reads it as a fact and never changes it. The brand is always the Emerald Empire.
 Scheme = Literal["legion", "emerald_bank", "the_order"]
+# The items he may ask a player for. The mod maps each name to a vanilla item, and no other.
+DebtItem = Literal[
+    "emerald", "bread", "wheat", "iron_ingot", "gold_ingot", "coal", "diamond", "cooked_beef"
+]
 # Braces are allowed only as the placeholders {player}, {x} and {z}, which the mod fills in before
 # it speaks. Any other brace would be spoken as is, so it is refused here.
 BatchLine = Annotated[

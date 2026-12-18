@@ -208,8 +208,8 @@ public class MachiavillagerEntity extends PathfinderMob {
             }
             return InteractionResult.SUCCESS;
         }
-        // Emeralds pay a debt the player owes him; with no debt they are not taken, and the click goes on as before.
-        if (hand == InteractionHand.MAIN_HAND && held.is(Items.EMERALD)
+        // A requested item pays a debt the player owes him; with no debt for it, it is not taken and the click goes on.
+        if (hand == InteractionHand.MAIN_HAND
                 && level() instanceof ServerLevel serverLevel
                 && DebtPayments.pay(serverLevel, player, held)) {
             return InteractionResult.SUCCESS;
