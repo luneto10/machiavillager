@@ -9,7 +9,6 @@ import io.github.luneto10.machiavillager.minecraft.npc.NpcBody;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -38,8 +37,6 @@ public class SoldierEntity extends NpcBody {
     // A soldier heals very little: one health point every ten seconds.
     private static final int REGEN_INTERVAL_TICKS = 200;
     private static final float REGEN_AMOUNT = 1.0f;
-    // A soldier never kills a player: it stops hitting when the hit would leave them with this little health.
-    private static final float MERCY_HEALTH = 6.0f;
     // A soldier warns the same player at most this often, in ticks.
     private static final int WARN_COOLDOWN_TICKS = 400;
     private static final int WARN_CHECK_TICKS = 20;
@@ -54,6 +51,9 @@ public class SoldierEntity extends NpcBody {
             "Mais um passo e você vai se arrepender.");
 
     private long nextWarnTick;
+    // The aggression limit: when the current chase of a player began, and until when the soldier rests after one.
+    private int chaseStartTick;
+    private int restUntilTick;
 
     // The tags are read from the save after the constructor, so the guard goals are added on the first server tick.
     private boolean armed;
@@ -83,7 +83,7 @@ public class SoldierEntity extends NpcBody {
     }
 
     private boolean chases(LivingEntity player, ServerLevel level) {
-        return reactionTo(player, level) == Reaction.CHASE;
+        return tickCount >= restUntilTick && reactionTo(player, level) == Reaction.CHASE;
     }
 
     // Warns the nearest player it does not like, once in a while, in the language of the world.
@@ -97,14 +97,21 @@ public class SoldierEntity extends NpcBody {
     }
 
     @Override
-    public boolean doHurtTarget(ServerLevel level, Entity target) {
-        // Mercy: a soldier beats a player down, never to death. The death is the Machiavillager's to give.
-        if (target instanceof Player player
-                && player.getHealth() - (float) getAttributeValue(Attributes.ATTACK_DAMAGE) < MERCY_HEALTH) {
-            setTarget(null);
-            return false;
+    public void setTarget(LivingEntity target) {
+        // A new chase of a player starts its clock.
+        if (target instanceof Player && !(getTarget() instanceof Player)) {
+            chaseStartTick = tickCount;
         }
-        return super.doHurtTarget(level, target);
+        super.setTarget(target);
+    }
+
+    // The limit on aggression: a chase ends after a while or when the player runs away, and the soldier rests.
+    private void limitChase() {
+        if (getTarget() instanceof Player player
+                && FactionRules.givesUp(tickCount - chaseStartTick, distanceTo(player))) {
+            setTarget(null);
+            restUntilTick = tickCount + FactionRules.REST_TICKS;
+        }
     }
 
     // The Machiavillager leads for now; the Scepter holder takes over this in a later checkpoint step.
@@ -169,6 +176,7 @@ public class SoldierEntity extends NpcBody {
                         this, Player.class, 10, true, false, this::chases));
             }
         }
+        limitChase();
         if (tickCount % WARN_CHECK_TICKS == 0) {
             warnNearbyRebel(level);
         }

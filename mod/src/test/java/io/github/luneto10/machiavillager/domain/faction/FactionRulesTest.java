@@ -31,6 +31,13 @@ class FactionRulesTest {
     }
 
     @Test
+    void aSoldierGivesUpAfterALongChaseOrWhenThePlayerRunsAway() {
+        assertEquals(false, FactionRules.givesUp(50, 4));
+        assertEquals(true, FactionRules.givesUp(FactionRules.MAX_CHASE_TICKS, 2));
+        assertEquals(true, FactionRules.givesUp(50, FactionRules.GIVE_UP_RANGE + 1));
+    }
+
+    @Test
     void aFactionIsFoundBySavedName() {
         assertEquals(Optional.of(Faction.LOYAL), Faction.fromId("loyal"));
         assertEquals(Optional.empty(), Faction.fromId("rebel"));

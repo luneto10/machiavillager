@@ -21,7 +21,21 @@ public final class FactionRules {
     /** A chasing soldier gives up when the player is farther than this, so the chase stays short. */
     public static final double CHASE_RANGE = 8.0;
 
+    /** A chase lasts at most this long, in ticks (ten seconds), however close the player stays. */
+    public static final int MAX_CHASE_TICKS = 200;
+
+    /** After a chase the soldier rests this long before it may chase again (thirty seconds). */
+    public static final int REST_TICKS = 600;
+
+    /** A soldier drops its target when the player is farther than this, so a player who runs away is left alone. */
+    public static final double GIVE_UP_RANGE = 10.0;
+
     private FactionRules() {}
+
+    /** Whether a soldier that has chased this long, at this distance, stops. The limit on its aggression. */
+    public static boolean givesUp(int chasingTicks, double distance) {
+        return chasingTicks >= MAX_CHASE_TICKS || distance > GIVE_UP_RANGE;
+    }
 
     /** What a soldier of this rank does about a player of this faction, this far away, in this phase. */
     public static Reaction reaction(Faction faction, Phase phase, Rank rank, double distance) {
