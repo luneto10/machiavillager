@@ -347,10 +347,10 @@ def test_plan_kinds_carry_the_secrecy_rule_of_their_band(kind, band):
 
 
 @pytest.mark.parametrize("band", ["despised", "distrusted"])
-def test_he_reveals_nothing_to_someone_he_despises_or_distrusts(band):
+def test_despised_and_distrusted_players_get_their_own_secrecy_rule(band):
     text = _system_text(_build(kind="meeting_status", band=band))
 
-    assert "reveals nothing about his plans" in text
+    assert SECRECY_RULES[band] in text
 
 
 @pytest.mark.parametrize(

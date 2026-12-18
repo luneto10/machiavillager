@@ -16,6 +16,7 @@ from machiavillager.application.prompt_builder import (
     quiet_line,
     swearing_reminder,
 )
+from machiavillager.application.prompt_parts import SECRECY_RULES
 from machiavillager.domain.npc_state import register_words
 from machiavillager.domain.protocol import NpcSnapshot
 
@@ -267,6 +268,30 @@ def test_state_block_gives_the_register_for_a_despised_speaker():
     state = _state(build_prompt(PERSONA, "Luciano", [], npc))
 
     assert "How to treat Luciano: Be openly rude to them" in state
+
+
+@pytest.mark.parametrize(
+    ("affinity", "band"),
+    [
+        (19, "despised"),
+        (20, "distrusted"),
+        (39, "distrusted"),
+        (40, "neutral"),
+        (59, "neutral"),
+        (60, "liked"),
+        (79, "liked"),
+        (80, "adored"),
+    ],
+)
+def test_each_band_edge_gives_only_its_own_secrecy_rule(affinity, band):
+    npc = NPC.model_copy(update={"affinity": affinity})
+
+    state = _state(build_prompt(PERSONA, "Luciano", [], npc))
+
+    assert SECRECY_RULES[band] in state
+    for other, rule in SECRECY_RULES.items():
+        if other != band:
+            assert rule not in state
 
 
 def test_fixed_rules_reserve_minus_nine_for_a_real_threat():
