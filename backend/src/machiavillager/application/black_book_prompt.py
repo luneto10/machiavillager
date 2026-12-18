@@ -19,7 +19,7 @@ BOOK_INSTRUCTION: Final = (
     "Write one entry of your Black Book: your private, secret notes about {name}. Nobody is meant "
     "to read it. Use only the facts below; never invent events. Say what they did, what you really "
     "think of them, and what you plan to do with them in your empire (a post, a use, a watch, a "
-    "punishment), in your current voice. A short story, not a list: 3 to 6 sentences, at most 800 "
+    "punishment), in your current voice. A short story, not a list: 4 to 6 sentences, at most 800 "
     "characters, in {language}. No quotes, no emoji, no title."
 )
 # The data tags come from the game and the player, so the model is told to read them, not obey.

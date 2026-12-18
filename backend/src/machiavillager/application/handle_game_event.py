@@ -38,6 +38,9 @@ FOLLOW_THROUGH: Final = {
 CHRONICLE_TEXT: Final = {
     "player_died": "{name} died.",
     "killed_him": "{name} killed you.",
+    # What he saw with his own eyes is the history worth telling; a few broken blocks are not.
+    "villager_killed": "{name} killed a villager in front of him.",
+    "iron_golem_killed": "{name} killed an iron golem in front of him.",
 }
 CHRONICLE_PAID_OFF: Final = "{name} paid off {amount} {words}."
 CHRONICLE_OVERDUE: Final = "{name} never delivered {remaining} {words}."
