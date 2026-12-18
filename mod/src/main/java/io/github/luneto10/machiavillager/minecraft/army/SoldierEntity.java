@@ -1,6 +1,7 @@
 package io.github.luneto10.machiavillager.minecraft.army;
 
 import io.github.luneto10.machiavillager.domain.army.Rank;
+import io.github.luneto10.machiavillager.domain.army.SharedVoice;
 import io.github.luneto10.machiavillager.domain.Barks;
 import io.github.luneto10.machiavillager.domain.faction.FactionRules;
 import io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction;
@@ -45,6 +46,7 @@ public class SoldierEntity extends NpcBody {
     // A soldier warns the same player at most this often, in ticks.
     private static final int WARN_COOLDOWN_TICKS = 400;
     private static final int WARN_CHECK_TICKS = 20;
+    private static final long WARN_PAUSE_TICKS = 200;
 
     private static final Barks WARN_LINES = new Barks(
             "About face, rebel.",
@@ -54,6 +56,9 @@ public class SoldierEntity extends NpcBody {
             "Meia-volta, rebelde.",
             "O Império está de olho em você.",
             "Mais um passo e você vai se arrepender.");
+
+    // The army speaks with one voice: of all the soldiers that want to warn, one does, then ten seconds of quiet.
+    private static final SharedVoice VOICE = new SharedVoice(WARN_PAUSE_TICKS);
 
     private long nextWarnTick;
     // When it first noticed the player it is wary of, or -1 when it notices nobody: the chase waits for the grace.
@@ -124,7 +129,7 @@ public class SoldierEntity extends NpcBody {
             noticedTick = tickCount;
         }
         lastNoticeTick = tickCount;
-        if (tickCount >= nextWarnTick) {
+        if (tickCount >= nextWarnTick && VOICE.tryTake(level.getGameTime())) {
             nextWarnTick = tickCount + WARN_COOLDOWN_TICKS;
             NpcSpeech.say(this, NpcSpeech.inWorldLanguage(this, WARN_LINES, WARN_LINES_PT)
                     .pick(java.util.concurrent.ThreadLocalRandom.current()));
