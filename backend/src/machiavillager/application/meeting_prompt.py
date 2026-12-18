@@ -15,9 +15,11 @@ from machiavillager.application.prompt_parts import (
     briefing_secrecy,
 )
 from machiavillager.domain.debt_rules import ITEM_WORDS
+from machiavillager.domain.npc_state import band_for_affinity
 from machiavillager.domain.plan import SCHEME_ROLES, shown_scheme
 from machiavillager.domain.protocol import MeetingNeededData
 from machiavillager.domain.protocol.common import MeetingTopic, Scheme
+from machiavillager.domain.protocol.meeting import MeetingLastRequest
 
 # The request carries the whole task, so the user message only asks for the talk.
 MEETING_USER_MESSAGE: Final = "Write the meeting."
@@ -38,6 +40,11 @@ TOPIC_MEANINGS: Final[dict[MeetingTopic, str]] = {
     "debt": (
         "he charges the player for what they still owe him: the remaining amount in the "
         "facts, in one plain sentence, as a creditor would. Never name a bigger sum."
+    ),
+    "request": (
+        "he asks the player to bring him the amount of the item in the facts, within the days in "
+        "the facts, in one plain sentence that names the item, the amount and the days, as a "
+        "village leader would."
     ),
     "bond": "how he feels about this player, as the feeling words above say.",
     "independence": "he says he does things on his own lately and needs nobody.",
@@ -139,6 +146,16 @@ def _gossip_facts(about: str, notes: list[str] | None) -> list[str]:
     ]
 
 
+def _last_request_fact(last: MeetingLastRequest) -> str:
+    """How the player's last request ended. He may bring it up once, in his own words."""
+
+    ended = "ran out unpaid" if last.outcome == "failed" else "was paid in full"
+    return (
+        f"Last request of theirs: {ITEM_WORDS[last.item]}, which {ended}. "
+        "He may bring it up, or leave it out."
+    )
+
+
 def _facts_block(
     briefing: MeetingNeededData, shown: Scheme | None, gossip_notes: list[str] | None
 ) -> str:
@@ -160,6 +177,15 @@ def _facts_block(
             f"({briefing.debt.owed} in all, "
             f"{briefing.debt.paid} paid so far). Write the remaining amount exactly as given."
         )
+    if briefing.request is not None:
+        lines.append(
+            f"Request: he asks for {briefing.request.amount} {ITEM_WORDS[briefing.request.item]}. "
+            f"His feeling for them: {band_for_affinity(briefing.affinity)}. "
+            "Set request_days from that feeling: despised 1 day, adored up to 7. "
+            "Write the amount and those days exactly as given."
+        )
+    if briefing.last_request is not None:
+        lines.append(_last_request_fact(briefing.last_request))
 
     lines.append("Topics, in order:")
     lines.extend(

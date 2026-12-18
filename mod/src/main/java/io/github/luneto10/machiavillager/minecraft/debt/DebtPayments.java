@@ -6,6 +6,7 @@ import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.DebtItem;
 import io.github.luneto10.machiavillager.domain.debt.DebtRules;
+import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.ArrayList;
@@ -48,6 +49,8 @@ public final class DebtPayments {
             updated.set(index, after);
         } else {
             updated.remove(index);
+            // Paid in full: he keeps the news of the delivery until he next speaks of it.
+            data.recordLastRequest(after.debtor(), LastRequest.delivered(after));
         }
         data.setDebts(updated);
 

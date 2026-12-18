@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
 from machiavillager.application.delivery import send_logged
 from machiavillager.application.ports import BatchWriter, GameBridge
-from machiavillager.domain.line_kinds import KIND_SPECS
+from machiavillager.domain.line_kinds import KIND_SPECS, PLAYER_SITUATIONS
 from machiavillager.domain.npc_state import BAND_NAMES
 from machiavillager.domain.protocol import (
     MAX_BATCH_LINES,
@@ -104,8 +104,9 @@ def fits_kind(kind: LineKind, line: str, situation: NpcSituation | None = None) 
     """Whether a line uses only the placeholders its kind allows, with {player} as an address."""
 
     spec = KIND_SPECS[kind]
-    # A debtor line reminds the player it names, so a mutter about a debtor must carry {player}.
-    debtor = situation == "debtor_near"
+    # A debtor or a request line names the player it speaks to, so a mutter about one must carry
+    # {player}.
+    named = situation in PLAYER_SITUATIONS
 
     # A broken split leaves quotes, fragments and single words behind; no kind may keep them.
     if not _is_whole_sentence(line):
@@ -115,9 +116,9 @@ def fits_kind(kind: LineKind, line: str, situation: NpcSituation | None = None) 
     if not spec.to_himself and _is_fragment(line):
         return False
 
-    if spec.braceless and not debtor:
+    if spec.braceless and not named:
         return "{" not in line and "}" not in line
-    if debtor and "{player}" not in line:
+    if named and "{player}" not in line:
         return False
 
     # A kind with a village carries both numbers, since without them the line tells the player

@@ -34,6 +34,9 @@ import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
 import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
 import io.github.luneto10.machiavillager.domain.debt.DebtItem;
+import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
+import io.github.luneto10.machiavillager.domain.debt.RequestNews;
+import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
@@ -336,7 +339,28 @@ final class MessageDecoder {
                 optionalVillage(data),
                 optionalScheme(data),
                 optionalString(data, "gossip_about").orElse(null),
-                optionalDebt(data));
+                optionalDebt(data),
+                optionalRequest(data),
+                optionalLastRequest(data));
+    }
+
+    // The new request the talk asks for: absent unless the topics name it.
+    private static RequestAsk optionalRequest(JsonObject data) {
+        if (!data.has("request")) {
+            return null;
+        }
+        JsonObject request = data.getAsJsonObject("request");
+        return new RequestAsk(wire(DebtItem.class, string(request, "item")), request.get("amount").getAsInt());
+    }
+
+    // The news of the player's last request: absent unless one ended since the last meeting.
+    private static RequestNews optionalLastRequest(JsonObject data) {
+        if (!data.has("last_request")) {
+            return null;
+        }
+        JsonObject last = data.getAsJsonObject("last_request");
+        return new RequestNews(
+                wire(DebtItem.class, string(last, "item")), wire(RequestOutcome.class, string(last, "outcome")));
     }
 
     // The debt the talk charges: absent unless the topics name it, and then both numbers are on the wire.

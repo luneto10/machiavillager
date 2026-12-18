@@ -334,7 +334,9 @@
                 "night",
                 "rain",
                 "despised_near",
-                "debtor_near"
+                "debtor_near",
+                "failed_request_near",
+                "delivered_request_near"
               ],
               "type": "string"
             },
@@ -1037,7 +1039,9 @@
                 "night",
                 "rain",
                 "despised_near",
-                "debtor_near"
+                "debtor_near",
+                "failed_request_near",
+                "delivered_request_near"
               ],
               "type": "string"
             },
@@ -1107,6 +1111,40 @@
       "title": "LinesNeededEvent",
       "type": "object"
     },
+    "MeetingAsk": {
+      "additionalProperties": false,
+      "description": "A new request the talk asks for: the item and the amount. The backend sets the deadline.",
+      "properties": {
+        "item": {
+          "description": "The item asked for. Set by the mod. Example: \"bread\".",
+          "enum": [
+            "emerald",
+            "bread",
+            "wheat",
+            "iron_ingot",
+            "gold_ingot",
+            "coal",
+            "diamond",
+            "cooked_beef"
+          ],
+          "title": "Item",
+          "type": "string"
+        },
+        "amount": {
+          "description": "How many of the item, set by the mod. Example: 10.",
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Amount",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item",
+        "amount"
+      ],
+      "title": "MeetingAsk",
+      "type": "object"
+    },
     "MeetingDebt": {
       "additionalProperties": false,
       "description": "What the player owes him: the item, the amount in total, and the amount already paid.",
@@ -1147,6 +1185,42 @@
         "paid"
       ],
       "title": "MeetingDebt",
+      "type": "object"
+    },
+    "MeetingLastRequest": {
+      "additionalProperties": false,
+      "description": "The outcome of the player's last request, which the talk may bring up once.",
+      "properties": {
+        "item": {
+          "description": "The item of that request. Set by the mod. Example: \"bread\".",
+          "enum": [
+            "emerald",
+            "bread",
+            "wheat",
+            "iron_ingot",
+            "gold_ingot",
+            "coal",
+            "diamond",
+            "cooked_beef"
+          ],
+          "title": "Item",
+          "type": "string"
+        },
+        "outcome": {
+          "description": "\"failed\": it ran out unpaid. \"delivered\": it was paid off. Set by the mod. Example: \"failed\".",
+          "enum": [
+            "failed",
+            "delivered"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item",
+        "outcome"
+      ],
+      "title": "MeetingLastRequest",
       "type": "object"
     },
     "MeetingNeededData": {
@@ -1233,6 +1307,7 @@
               "village",
               "gossip",
               "debt",
+              "request",
               "bond",
               "independence",
               "question",
@@ -1260,6 +1335,14 @@
         "debt": {
           "$ref": "#/$defs/MeetingDebt",
           "description": "What the player owes him. Required when \"debt\" is in topics, and omitted otherwise. Explicit null is rejected. Example: {\"owed\": 12, \"paid\": 4}."
+        },
+        "request": {
+          "$ref": "#/$defs/MeetingAsk",
+          "description": "The new request he asks for. Required when \"request\" is in topics, and omitted otherwise. Explicit null is rejected. Example: {\"item\": \"bread\", \"amount\": 10}."
+        },
+        "last_request": {
+          "$ref": "#/$defs/MeetingLastRequest",
+          "description": "The outcome of the player's last request, set when it ended since the last meeting. Omitted when there is none. Explicit null is rejected. Example: {\"item\": \"bread\", \"outcome\": \"failed\"}."
         }
       },
       "required": [

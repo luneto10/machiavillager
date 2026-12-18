@@ -14,11 +14,14 @@ class WorldSession:
 
     def __init__(self) -> None:
         self._store: WorldStore | None = None
+        # Meetings carry no game day, so a request made in one dates itself from the last chat.
+        self._last_day: int | None = None
 
     def attach(self, store: WorldStore | None) -> None:
         """Set the store of the world that just opened, or None when the world closed."""
 
         self._store = store
+        self._last_day = None
 
     # Above list(): once that method exists, the name list in an annotation means the method.
     def book_entries(self) -> list[tuple[str, str]]:
@@ -69,6 +72,12 @@ class WorldSession:
     def discard_goal(self, goal_id: int) -> None:
         if self._store is not None:
             self._store.discard_goal(goal_id)
+
+    def note_day(self, day: int) -> None:
+        self._last_day = day
+
+    def last_day(self) -> int | None:
+        return self._last_day
 
     def set_due_day(self, goal_id: int, day: int) -> None:
         if self._store is not None:

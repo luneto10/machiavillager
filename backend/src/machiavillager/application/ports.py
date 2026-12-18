@@ -95,6 +95,12 @@ class MemoryStore(Protocol):
     def set_due_day(self, goal_id: int, day: int) -> None:
         """Record the Minecraft day a request runs out, once the game tracks it."""
 
+    def note_day(self, day: int) -> None:
+        """Keep the latest Minecraft day the game reported."""
+
+    def last_day(self) -> int | None:
+        """The latest Minecraft day the game reported in this world, or None before any."""
+
     def pay_debt(self, goal_id: int, amount: int, status: str) -> int:
         """Add a payment to a request and set its status. Return the total paid so far."""
 
@@ -189,11 +195,21 @@ class MeetingRequest:
     messages: list[PromptMessage]
 
 
+@dataclass(frozen=True)
+class MeetingDraft:
+    """What the meeting writer wrote: the raw lines, and the request days when the talk asks one."""
+
+    # The raw lines, one per topic; the caller checks them. Empty on any failure.
+    lines: list[str]
+    # The days the request runs, 1 to 7, as the writer picked them; None means the default rule.
+    request_days: int | None = None
+
+
 class MeetingWriter(Protocol):
     """Writes the whole talk of one meeting in one call, with the main chain."""
 
-    async def write_meeting(self, request: MeetingRequest) -> list[str]:
-        """Return the raw lines, one per topic; the caller checks them. [] on any failure.
+    async def write_meeting(self, request: MeetingRequest) -> MeetingDraft:
+        """Return the draft of the talk. An empty draft on any failure.
 
         Never raises for provider problems.
         """

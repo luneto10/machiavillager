@@ -3,6 +3,8 @@ package io.github.luneto10.machiavillager.domain.bridge;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
+import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
+import io.github.luneto10.machiavillager.domain.debt.RequestNews;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
@@ -30,6 +32,8 @@ import java.util.Objects;
  * @param scheme the scheme of his plan; required when the topics ask the question, null when unknown
  * @param gossipAbout the player he talks badly about, required exactly when the topics name gossip; null otherwise
  * @param debt what the player still owes him, required exactly when the topics name debt; null otherwise
+ * @param request the new request, required exactly when the topics name request; null otherwise
+ * @param lastRequest the news of the player's last request, when one ended since the last meeting; null otherwise
  */
 public record MeetingNeededEvent(
         String eventId,
@@ -45,7 +49,9 @@ public record MeetingNeededEvent(
         Plan.Target village,
         Scheme scheme,
         String gossipAbout,
-        DebtOwed debt) implements BridgeMessage {
+        DebtOwed debt,
+        RequestAsk request,
+        RequestNews lastRequest) implements BridgeMessage {
 
     private static final int MIN_TOPICS = 2;
     private static final int MAX_TOPICS = 8;
@@ -93,9 +99,36 @@ public record MeetingNeededEvent(
         if (topics.contains(Topic.DEBT) != (debt != null)) {
             throw new IllegalArgumentException("debt must be set exactly when topics include debt");
         }
+        // The request is asked exactly when the talk names it, and never together with a debt: one open request each.
+        if (topics.contains(Topic.REQUEST) != (request != null)) {
+            throw new IllegalArgumentException("request must be set exactly when topics include request");
+        }
+        if (request != null && debt != null) {
+            throw new IllegalArgumentException("request and debt cannot be in one talk");
+        }
     }
 
-    /** The same event without a debt: the talk does not charge one. */
+    /** The same event without a request or news: the talk asks none. */
+    public MeetingNeededEvent(
+            String eventId,
+            Instant occurredAt,
+            String meetingId,
+            String playerName,
+            Phase phase,
+            Mood mood,
+            int affinity,
+            int independence,
+            Stance stance,
+            List<Topic> topics,
+            Plan.Target village,
+            Scheme scheme,
+            String gossipAbout,
+            DebtOwed debt) {
+        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics,
+                village, scheme, gossipAbout, debt, null, null);
+    }
+
+    /** The same event without a debt, request or news: the talk charges and asks nothing. */
     public MeetingNeededEvent(
             String eventId,
             Instant occurredAt,

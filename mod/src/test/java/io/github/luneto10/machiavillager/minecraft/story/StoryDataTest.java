@@ -10,6 +10,8 @@ import com.mojang.serialization.JsonOps;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.debt.DebtItem;
+import io.github.luneto10.machiavillager.domain.debt.LastRequest;
+import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.List;
@@ -176,6 +178,60 @@ class StoryDataTest {
         oldSave.remove("insults_opt_out");
 
         assertFalse(load(oldSave).isInsultsOptedOut(UUID.randomUUID()));
+    }
+
+    @Test
+    void requestMarksAndCount_roundTripThroughTheSave() {
+        UUID player = UUID.fromString("7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69");
+        StoryData data = new StoryData();
+        data.recordRequestMeeting(false);
+        data.recordRequestMeeting(false);
+        data.recordLastRequest(player, new LastRequest(RequestOutcome.FAILED, DebtItem.BREAD, 6));
+
+        StoryData loaded = load(save(data));
+
+        assertEquals(2, loaded.meetingsSinceRequest());
+        assertEquals(Optional.of(new LastRequest(RequestOutcome.FAILED, DebtItem.BREAD, 6)),
+                loaded.lastRequestOf(player));
+    }
+
+    @Test
+    void clearingAMarkForgetsOnlyThatPlayer() {
+        UUID kept = UUID.fromString("7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69");
+        UUID cleared = UUID.fromString("0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
+        StoryData data = new StoryData();
+        data.recordLastRequest(kept, new LastRequest(RequestOutcome.DELIVERED, DebtItem.WHEAT, 16));
+        data.recordLastRequest(cleared, new LastRequest(RequestOutcome.FAILED, DebtItem.COAL, 3));
+
+        data.clearLastRequest(cleared);
+
+        assertTrue(data.lastRequestOf(cleared).isEmpty());
+        assertTrue(data.lastRequestOf(kept).isPresent());
+    }
+
+    @Test
+    void clearingTheRequestStateForgetsTheCountAndEveryMark() {
+        StoryData data = new StoryData();
+        data.recordRequestMeeting(false);
+        data.recordLastRequest(UUID.fromString("7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69"),
+                new LastRequest(RequestOutcome.DELIVERED, DebtItem.BREAD, 10));
+
+        data.clearRequestState();
+
+        assertEquals(0, data.meetingsSinceRequest());
+        assertTrue(data.lastRequestOf(UUID.fromString("7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69")).isEmpty());
+    }
+
+    @Test
+    void oldSave_withoutRequestState_loadsWithNone() {
+        JsonObject oldSave = save(new StoryData()).getAsJsonObject();
+        oldSave.remove("meetings_since_request");
+        oldSave.remove("last_requests");
+
+        StoryData loaded = load(oldSave);
+
+        assertEquals(0, loaded.meetingsSinceRequest());
+        assertTrue(loaded.lastRequestOf(UUID.fromString("7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69")).isEmpty());
     }
 
     private static JsonElement save(StoryData data) {

@@ -98,7 +98,7 @@ public final class LineRules {
      * follows {@link #isValidLine}.
      */
     public static boolean isValidLineFor(LineKind kind, LineSituation situation, String line) {
-        if (kind != LineKind.MUTTER || situation != LineSituation.DEBTOR_NEAR) {
+        if (kind != LineKind.MUTTER || !situation.namesPlayer()) {
             return isValidLine(kind, line);
         }
         if (line == null || line.isBlank() || line.length() > MAX_LENGTH || !line.contains(PLAYER)) {

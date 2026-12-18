@@ -1,0 +1,1 @@
+{"v": 1, "type": "action", "request_id": "act_01HZX8K2P3", "action": "deliver_lines", "args": {"kind": "mutter", "phase": "seeds", "mood": "bored", "situation": "failed_request_near", "lines": ["{player}, you let me down, and the bread never came.", "{player}, I counted on you. I will not count on you again."]}, "timeout_ms": 30000}

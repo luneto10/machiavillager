@@ -32,6 +32,11 @@ public final class SummonAgenda {
             agenda.add(Topic.DEBT);
         }
 
+        // A new request is asked only when the player owes him nothing, so the two never share a talk.
+        if (briefing.request() != null) {
+            agenda.add(Topic.REQUEST);
+        }
+
         // Bond is only worth raising when he is clearly warm or clearly cold.
         if (briefing.affinity() >= CLOSE_BOND_AFFINITY || briefing.affinity() <= COLD_BOND_AFFINITY) {
             agenda.add(Topic.BOND);

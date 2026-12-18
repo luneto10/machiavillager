@@ -9,7 +9,7 @@ from machiavillager.application.prompt_builder import (
     persona_for_phase,
 )
 from machiavillager.application.prompt_parts import SECRECY_RULES, WORLD_RULE
-from machiavillager.domain.line_kinds import KIND_SPECS, KindSpec
+from machiavillager.domain.line_kinds import KIND_SPECS, PLAYER_SITUATIONS, KindSpec
 from machiavillager.domain.npc_state import (
     BAND_NAMES,
     affinity_words,
@@ -45,6 +45,20 @@ SITUATION_RULES: Final[dict[NpcSituation, str]] = {
     "debtor_near": (
         "A player who owes him something is standing close. Every line reminds {player} of the "
         "debt, in the tone his feeling for them sets: a jab when he likes them, a sneer when he "
+        "distrusts or despises them. Address {player} by name in every line, and never name an "
+        "amount."
+    ),
+    "failed_request_near": (
+        "A player who let him down is standing close: a request they owed him ran out unpaid. "
+        "Every line reminds {player} that they let him down, in the tone his feeling for them "
+        "sets: "
+        "disappointed when he likes them, a sneer when he distrusts or despises them. Address "
+        "{player} by name in every line, and never name an amount."
+    ),
+    "delivered_request_near": (
+        "A player who paid him in full is standing close. Every line speaks to {player} about "
+        "it, in "
+        "the tone his feeling for them sets: warm thanks when he likes them, cold praise when he "
         "distrusts or despises them. Address {player} by name in every line, and never name an "
         "amount."
     ),
@@ -186,8 +200,9 @@ MEETING_CLARITY: Final = (
 def _brace_rule(spec: KindSpec, situation: NpcSituation | None) -> str:
     """Which braces a kind may write: a mutter is told none, so no placeholder name reaches it."""
 
-    # A debtor line names the player it reminds, so a mutter about a debtor may write {player}.
-    if situation == "debtor_near":
+    # A debtor line names the player it reminds, so a mutter about a named situation may write
+    # {player}.
+    if situation in PLAYER_SITUATIONS:
         return "The only brace allowed is {player}; write no other braces."
     # Worded from the same spec the validator checks the lines against.
     if spec.braceless:

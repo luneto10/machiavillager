@@ -5,6 +5,12 @@ from typing import Final, Literal
 
 from machiavillager.domain.protocol.common import LineKind, NpcBand, NpcSituation
 
+# The situations whose mutter names a player in every line: the debtor, and a player whose request
+# ended.
+PLAYER_SITUATIONS: Final[frozenset[NpcSituation]] = frozenset(
+    {"debtor_near", "failed_request_near", "delivered_request_near"}
+)
+
 # How a kind uses {player}: never, whenever it fits, at most once, or in every line.
 PlayerUse = Literal["none", "optional", "once", "required"]
 

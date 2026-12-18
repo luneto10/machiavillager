@@ -103,7 +103,14 @@ LineKind = Literal[
 # The affinity band a pool is keyed by: the same five bands as AFFINITY_BANDS in npc_state.py.
 NpcBand = Literal["despised", "distrusted", "neutral", "liked", "adored"]
 # The world around him when he mutters: a separate pool per situation, and none for the plain pool.
-NpcSituation = Literal["night", "rain", "despised_near", "debtor_near"]
+NpcSituation = Literal[
+    "night",
+    "rain",
+    "despised_near",
+    "debtor_near",
+    "failed_request_near",
+    "delivered_request_near",
+]
 # The parts of a summoned meeting, in the order the talk can take. "village" only when he has one
 # to point out; "gossip" only when he has someone to talk badly about; "question" asks the player to
 # join him and is always the second to last part. The events model checks those rules, and the rules
@@ -114,6 +121,7 @@ MeetingTopic = Literal[
     "village",
     "gossip",
     "debt",
+    "request",
     "bond",
     "independence",
     "question",
