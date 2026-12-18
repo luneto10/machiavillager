@@ -20,7 +20,7 @@ public final class SavedLinePools {
         Map<LineKey, List<String>> pools = new HashMap<>();
         saved.forEach((id, lines) -> LineKey.fromId(id).filter(SavedLinePools::partsMatchKind).ifPresent(key -> {
             // Checked here too: a line that was too long or used a foreign placeholder must never reach the bank.
-            List<String> valid = LineRules.validLines(key.kind(), lines);
+            List<String> valid = LineRules.validLines(key.kind(), key.situation(), lines);
             if (!valid.isEmpty()) {
                 pools.put(key, valid);
             }

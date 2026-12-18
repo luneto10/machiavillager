@@ -8,6 +8,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
+import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.domain.lines.LineKey;
@@ -65,6 +66,16 @@ public final class StoryData extends SavedData {
                     Codec.STRING.fieldOf("text").forGetter(BookEntry::text))
             .apply(instance, BookEntry::new));
 
+    // One debt the player owes him. The debtor is stored by UUID, the name only for the events sent when it runs out.
+    private static final Codec<Debt> DEBT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.INT.fieldOf("goal_id").forGetter(Debt::goalId),
+                    UUIDUtil.STRING_CODEC.fieldOf("debtor").forGetter(Debt::debtor),
+                    Codec.STRING.fieldOf("debtor_name").forGetter(Debt::debtorName),
+                    Codec.INT.fieldOf("owed").forGetter(Debt::owed),
+                    Codec.INT.fieldOf("paid").forGetter(Debt::paid),
+                    Codec.LONG.fieldOf("due_tick").forGetter(Debt::dueTick))
+            .apply(instance, Debt::new));
+
     // Read with the wire names; a value nobody knows falls back instead of failing the whole save.
     private static final Codec<NpcLanguage> LANGUAGE_CODEC = Codec.STRING.xmap(NpcLanguage::fromTag, NpcLanguage::tag);
     private static final Codec<Profanity> PROFANITY_CODEC = Codec.STRING.xmap(Profanity::fromWire, Profanity::wire);
@@ -103,7 +114,9 @@ public final class StoryData extends SavedData {
                     PROFANITY_CODEC.optionalFieldOf("profanity").forGetter(data -> data.profanity),
                     // Optional, so saves from before the insults command still load: nobody has opted out yet.
                     Codec.list(UUIDUtil.STRING_CODEC).optionalFieldOf("insults_opt_out", List.of())
-                            .forGetter(data -> List.copyOf(data.insultsOptOut)))
+                            .forGetter(data -> List.copyOf(data.insultsOptOut)),
+                    // Optional, so saves from before the debts still load: nobody owes him anything yet.
+                    Codec.list(DEBT_CODEC).optionalFieldOf("debts", List.of()).forGetter(data -> data.debts))
             .apply(instance, StoryData::restore));
 
     private static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
@@ -126,10 +139,12 @@ public final class StoryData extends SavedData {
     private Optional<Profanity> profanity;
     // The players who asked not to be insulted. Empty until someone opts out.
     private Set<UUID> insultsOptOut;
+    // The debts he is owed, one per goal. Empty until someone owes him.
+    private List<Debt> debts;
 
     public StoryData() {
         this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of(), List.of(),
-                Optional.empty(), Optional.empty(), Set.of());
+                Optional.empty(), Optional.empty(), Set.of(), List.of());
     }
 
     private StoryData(
@@ -143,7 +158,8 @@ public final class StoryData extends SavedData {
             List<BookEntry> blackBook,
             Optional<NpcLanguage> npcLanguage,
             Optional<Profanity> profanity,
-            Set<UUID> insultsOptOut) {
+            Set<UUID> insultsOptOut,
+            List<Debt> debts) {
         this.progress = progress;
         this.relationships = relationships;
         this.summonOptOut = summonOptOut;
@@ -155,6 +171,7 @@ public final class StoryData extends SavedData {
         this.npcLanguage = npcLanguage;
         this.profanity = profanity;
         this.insultsOptOut = insultsOptOut;
+        this.debts = debts;
     }
 
     /** Loads the story of this server, or creates a fresh one the first time. */
@@ -239,6 +256,22 @@ public final class StoryData extends SavedData {
             updated.remove(player);
         }
         insultsOptOut = Set.copyOf(updated);
+        setDirty();
+    }
+
+    /** Every debt he is owed, paid off or not. Read-only: change them with {@link #setDebts}. */
+    public List<Debt> debts() {
+        return debts;
+    }
+
+    /** The first debt this player still owes him, empty when they owe nothing. */
+    public Optional<Debt> openDebtOf(UUID player) {
+        return debts.stream().filter(debt -> debt.debtor().equals(player) && debt.open()).findFirst();
+    }
+
+    /** Replaces every debt with this list, so the saved value is never edited in place. */
+    public void setDebts(List<Debt> updated) {
+        debts = List.copyOf(updated);
         setDirty();
     }
 
@@ -368,7 +401,8 @@ public final class StoryData extends SavedData {
             List<BookEntry> blackBook,
             Optional<NpcLanguage> npcLanguage,
             Optional<Profanity> profanity,
-            List<UUID> insultsOptOut) {
+            List<UUID> insultsOptOut,
+            List<Debt> debts) {
         // A phase nobody knows (an edited or corrupt save) falls back instead of throwing, like the stance does.
         Phase restoredPhase = savedPhase(phase, Phase.PARTNER);
         // Say so once, so a reset save is never silent; the unknown text itself is not logged.
@@ -388,7 +422,8 @@ public final class StoryData extends SavedData {
                 List.copyOf(blackBook),
                 npcLanguage,
                 profanity,
-                Set.copyOf(insultsOptOut));
+                Set.copyOf(insultsOptOut),
+                List.copyOf(debts));
     }
 
     static Phase savedPhase(String saved, Phase fallback) {

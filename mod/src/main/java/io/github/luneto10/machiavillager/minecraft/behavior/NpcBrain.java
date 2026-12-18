@@ -435,9 +435,16 @@ public final class NpcBrain {
 
     /** Mutters one line for the phase and the world around him. Only players within whisper range overhear it. */
     private void mutter(PathfinderMob npc, ServerLevel level, boolean forced) {
-        LineSituation situation = LineSituationReader.read(npc, level, story(level).relationships());
-        scriptedLine(level, LineKind.MUTTER, AffinityBand.NONE, situation, forced)
-                .ifPresent(line -> NpcSpeech.whisper(npc, line));
+        StoryData data = story(level);
+        LineSituation situation = LineSituationReader.read(npc, level, data);
+        scriptedLine(level, LineKind.MUTTER, AffinityBand.NONE, situation, forced).ifPresent(line -> {
+            // A debtor line names the player it reminds, so the nearest debtor's name goes in.
+            Optional<String> debtor = LineSituationReader.debtorName(npc, level, data);
+            String spoken = situation == LineSituation.DEBTOR_NEAR && debtor.isPresent()
+                    ? LineRules.fill(line, debtor.get(), 0, 0)
+                    : line;
+            NpcSpeech.whisper(npc, spoken);
+        });
     }
 
     private Optional<String> scriptedLine(ServerLevel level, LineKind kind, AffinityBand band, boolean forced) {

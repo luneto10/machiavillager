@@ -100,10 +100,12 @@ def _is_fragment(line: str) -> bool:
     return stripped[:1].islower() and not any(p in stripped for p in PLACEHOLDERS)
 
 
-def fits_kind(kind: LineKind, line: str) -> bool:
+def fits_kind(kind: LineKind, line: str, situation: NpcSituation | None = None) -> bool:
     """Whether a line uses only the placeholders its kind allows, with {player} as an address."""
 
     spec = KIND_SPECS[kind]
+    # A debtor line reminds the player it names, so a mutter about a debtor must carry {player}.
+    debtor = situation == "debtor_near"
 
     # A broken split leaves quotes, fragments and single words behind; no kind may keep them.
     if not _is_whole_sentence(line):
@@ -113,8 +115,10 @@ def fits_kind(kind: LineKind, line: str) -> bool:
     if not spec.to_himself and _is_fragment(line):
         return False
 
-    if spec.braceless:
+    if spec.braceless and not debtor:
         return "{" not in line and "}" not in line
+    if debtor and "{player}" not in line:
+        return False
 
     # A kind with a village carries both numbers, since without them the line tells the player
     # nothing useful; the others have no place for the coordinates.
@@ -291,7 +295,7 @@ class HandleLinesNeeded:
                 continue
 
             # The contract only knows the braces; the kind decides which of them a line may use.
-            if not fits_kind(key.kind, line):
+            if not fits_kind(key.kind, line, key.situation):
                 kind_failed += 1
                 continue
             kept.append(line)

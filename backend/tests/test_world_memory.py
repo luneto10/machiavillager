@@ -74,13 +74,13 @@ def test_a_hostile_world_name_stays_inside_the_data_folder(tmp_path: Path):
     assert files[0].parent == tmp_path / "worlds"
 
 
-def test_schema_version_is_six(tmp_path: Path):
+def test_schema_version_is_seven(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")):
         pass
 
     files = list((tmp_path / "worlds").glob("*.sqlite"))
     with contextlib.closing(sqlite3.connect(files[0])) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 7
 
 
 def test_a_game_event_line_keeps_its_system_flag_across_a_reopen(tmp_path: Path):
@@ -259,12 +259,14 @@ def test_a_version_five_file_is_upgraded_and_keeps_its_rows(tmp_path: Path):
         assert upgraded.load(KEY, 10) == [_line("kept")]
         assert upgraded.list(PLAYER) == [Memory("name", "Lu", claimed=True)]
         assert upgraded.summary(KEY) == ("Talked.", 1)
-        assert upgraded.set_goal("get the bakery rebuilt", None) == f"{GOAL_SET}: id 1"
+        assert upgraded.set_goal("get the bakery rebuilt", None).result == f"{GOAL_SET}: id 1"
 
 
 def test_a_goal_is_created_active_and_listed_with_its_id(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        assert db.set_goal("make luneto10 pay back the emeralds", PLAYER) == f"{GOAL_SET}: id 1"
+        assert (
+            db.set_goal("make luneto10 pay back the emeralds", PLAYER).result == f"{GOAL_SET}: id 1"
+        )
 
         assert db.active_goals() == [Goal(1, "make luneto10 pay back the emeralds", PLAYER)]
 
@@ -272,16 +274,15 @@ def test_a_goal_is_created_active_and_listed_with_its_id(tmp_path: Path):
 def test_a_goal_without_a_player_keeps_no_player(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         db.set_goal("get the bakery rebuilt", None)
-
         assert db.active_goals() == [Goal(1, "get the bakery rebuilt", None)]
 
 
 def test_goals_past_the_cap_are_refused_and_nothing_is_stored(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         for number in range(MAX_ACTIVE_GOALS):
-            assert db.set_goal(f"goal {number}", None).startswith(GOAL_SET)
+            assert db.set_goal(f"goal {number}", None).result.startswith(GOAL_SET)
 
-        assert db.set_goal("one too many", None) == TOO_MANY_GOALS
+        assert db.set_goal("one too many", None).result == TOO_MANY_GOALS
         assert len(db.active_goals()) == MAX_ACTIVE_GOALS
 
 
@@ -291,13 +292,13 @@ def test_ending_a_goal_frees_a_slot_for_a_new_one(tmp_path: Path):
             db.set_goal(f"goal {number}", None)
         db.update_goal(1, "completed")
 
-        assert db.set_goal("a new one", None).startswith(GOAL_SET)
+        assert db.set_goal("a new one", None).result.startswith(GOAL_SET)
 
 
 def test_an_empty_or_overlong_goal_is_refused(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
-        assert db.set_goal("   ", None) == EMPTY
-        assert db.set_goal("g" * (MAX_TEXT_LENGTH + 1), None) == TOO_LONG
+        assert db.set_goal("   ", None).result == EMPTY
+        assert db.set_goal("g" * (MAX_TEXT_LENGTH + 1), None).result == TOO_LONG
 
         assert db.active_goals() == []
 
@@ -305,7 +306,6 @@ def test_an_empty_or_overlong_goal_is_refused(tmp_path: Path):
 def test_updating_a_goal_ends_it_and_a_bad_id_or_status_is_refused(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         db.set_goal("get the bakery rebuilt", None)
-
         assert db.update_goal(1, "completed") == GOAL_UPDATED
         assert db.active_goals() == []
         assert db.update_goal(99, "failed") == NO_SUCH_GOAL
@@ -315,6 +315,5 @@ def test_updating_a_goal_ends_it_and_a_bad_id_or_status_is_refused(tmp_path: Pat
 def test_goals_survive_closing_and_reopening(tmp_path: Path):
     with contextlib.closing(open_world(tmp_path, "New World-1")) as db:
         db.set_goal("get the bakery rebuilt", PLAYER)
-
     with contextlib.closing(open_world(tmp_path, "New World-1")) as reopened:
         assert reopened.active_goals() == [Goal(1, "get the bakery rebuilt", PLAYER)]

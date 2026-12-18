@@ -5,6 +5,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 
 import io.github.luneto10.machiavillager.minecraft.behavior.NpcBrain;
+import io.github.luneto10.machiavillager.minecraft.debt.DebtPayments;
 import net.minecraft.core.BlockPos;
 import java.util.Optional;
 import java.util.UUID;
@@ -205,6 +206,12 @@ public class MachiavillagerEntity extends PathfinderMob {
                     && !player.isCreative()) {
                 held.shrink(1);
             }
+            return InteractionResult.SUCCESS;
+        }
+        // Emeralds pay a debt the player owes him; with no debt they are not taken, and the click goes on as before.
+        if (hand == InteractionHand.MAIN_HAND && held.is(Items.EMERALD)
+                && level() instanceof ServerLevel serverLevel
+                && DebtPayments.pay(serverLevel, player, held)) {
             return InteractionResult.SUCCESS;
         }
         NpcSpeech.say(this, CLICK_LINES.pick(ThreadLocalRandom.current()));

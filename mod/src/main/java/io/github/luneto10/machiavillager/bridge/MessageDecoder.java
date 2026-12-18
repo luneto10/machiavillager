@@ -31,6 +31,8 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NpcSnapshot;
 import io.github.luneto10.machiavillager.domain.bridge.PlaySoundAction;
+import io.github.luneto10.machiavillager.domain.bridge.TrackDebtAction;
+import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
@@ -105,6 +107,7 @@ final class MessageDecoder {
             case "suggest_relationship" -> suggestRelationship(object);
             case "deliver_lines" -> deliverLines(object);
             case "deliver_black_book" -> deliverBlackBook(object);
+            case "track_debt" -> trackDebt(object);
             case "deliver_meeting" -> deliverMeeting(object);
             // The one line he says after the player's answer, which replaces the closing line.
             case "deliver_meeting_reply" -> deliverMeetingReply(object);
@@ -183,6 +186,17 @@ final class MessageDecoder {
         List<BookEntry> entries = new ArrayList<>();
         args(object).getAsJsonArray("entries").forEach(entry -> entries.add(bookEntry(entry.getAsJsonObject())));
         return new DeliverBlackBookAction(requestId(object), entries, timeoutMs(object));
+    }
+
+    // The schema holds the id range and the emerald range, so the numbers are read as they are sent.
+    private static TrackDebtAction trackDebt(JsonObject object) {
+        JsonObject args = args(object);
+        return new TrackDebtAction(
+                requestId(object),
+                args.get("goal_id").getAsInt(),
+                string(args, PLAYER_NAME),
+                args.get("emeralds").getAsInt(),
+                timeoutMs(object));
     }
 
     private static BookEntry bookEntry(JsonObject entry) {
@@ -307,7 +321,17 @@ final class MessageDecoder {
                 topics(data.get("topics")),
                 optionalVillage(data),
                 optionalScheme(data),
-                optionalString(data, "gossip_about").orElse(null));
+                optionalString(data, "gossip_about").orElse(null),
+                optionalDebt(data));
+    }
+
+    // The debt the talk charges: absent unless the topics name it, and then both numbers are on the wire.
+    private static DebtOwed optionalDebt(JsonObject data) {
+        if (!data.has("debt")) {
+            return null;
+        }
+        JsonObject debt = data.getAsJsonObject("debt");
+        return new DebtOwed(debt.get("owed").getAsInt(), debt.get("paid").getAsInt());
     }
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.

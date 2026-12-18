@@ -10,7 +10,9 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, Field, model_validator
 
 from machiavillager.domain.protocol.common import (
+    MAX_DEBT_EMERALDS,
     MAX_NEARBY_PLAYERS,
+    MIN_DEBT_EMERALDS,
     ChatAddress,
     ChatText,
     ClosedModel,
@@ -312,14 +314,62 @@ class GameEventData(ClosedModel):
     player_name: PlayerName = Field(
         description='The player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
     )
-    kind: Literal["hit", "player_died", "killed_him", "gave_gift"] = Field(
-        description=(
-            'What happened. "hit": the player hit him. "player_died": the player died. '
-            '"killed_him": the player killed him. "gave_gift": the player gave him a pumpkin pie '
-            "he accepted. The backend writes the sentence from this; the mod sends no text. "
-            'Example: "hit".'
+    kind: Literal["hit", "player_died", "killed_him", "gave_gift", "paid_debt", "debt_overdue"] = (
+        Field(
+            description=(
+                'What happened. "hit": the player hit him. "player_died": the player died. '
+                '"killed_him": the player killed him. "gave_gift": the player gave him a pumpkin '
+                'pie he accepted. "paid_debt": the player paid part or all of a debt. '
+                '"debt_overdue": the debt ran out unpaid. The backend writes the sentence from '
+                'this; the mod sends no text. Example: "hit".'
+            )
         )
     )
+    # Only the debt kinds carry these; the rules are in the validator below.
+    goal_id: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            'The id of the debt goal, as the backend gave it. Required for "paid_debt" and '
+            '"debt_overdue", omitted otherwise. Explicit null is rejected. Example: 3.'
+        ),
+    )  # type: ignore[assignment]
+    amount: int | None = Field(
+        default=None,
+        ge=MIN_DEBT_EMERALDS,
+        le=MAX_DEBT_EMERALDS,
+        description=(
+            'Emeralds the player paid just now. Required for "paid_debt", omitted otherwise. '
+            "Explicit null is rejected. Example: 5."
+        ),
+    )  # type: ignore[assignment]
+    remaining: int | None = Field(
+        default=None,
+        ge=0,
+        le=MAX_DEBT_EMERALDS,
+        description=(
+            'Emeralds still owed after this event. Required for "paid_debt" (0 when paid off) and '
+            '"debt_overdue" (above 0), omitted otherwise. Explicit null is rejected. Example: 7.'
+        ),
+    )  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _debt_fields_fit_the_kind(self) -> "GameEventData":
+        # A JSON Schema cannot tie the kind to these fields, so the rule lives here too.
+        is_debt = self.kind in ("paid_debt", "debt_overdue")
+        if is_debt and self.goal_id is None:
+            raise ValueError(f"goal_id is required for {self.kind}")
+        if not is_debt and (
+            self.goal_id is not None or self.amount is not None or self.remaining is not None
+        ):
+            raise ValueError("goal_id, amount and remaining are only for debt events")
+        if self.kind == "paid_debt" and (self.amount is None or self.remaining is None):
+            raise ValueError("amount and remaining are required for paid_debt")
+        if self.kind == "debt_overdue" and (self.remaining is None or self.remaining < 1):
+            raise ValueError("remaining must be above 0 for debt_overdue")
+        if self.kind == "debt_overdue" and self.amount is not None:
+            raise ValueError("amount is only for paid_debt")
+        return self
 
 
 class GameEventEvent(EventEnvelope):

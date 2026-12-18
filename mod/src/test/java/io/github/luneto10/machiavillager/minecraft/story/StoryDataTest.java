@@ -8,8 +8,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
+import io.github.luneto10.machiavillager.domain.debt.Debt;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.domain.story.Phase;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -52,6 +54,35 @@ class StoryDataTest {
 
         assertTrue(loaded.npcLanguage().isEmpty());
         assertTrue(loaded.profanity().isEmpty());
+    }
+
+    @Test
+    void debts_roundTripThroughTheSave() {
+        UUID debtor = UUID.fromString("0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
+        StoryData data = new StoryData();
+        data.setDebts(List.of(new Debt(3, debtor, "Luciano", 12, 4, 72_000L)));
+
+        StoryData loaded = load(save(data));
+
+        assertEquals(List.of(new Debt(3, debtor, "Luciano", 12, 4, 72_000L)), loaded.debts());
+        assertEquals(8, loaded.openDebtOf(debtor).orElseThrow().remaining());
+    }
+
+    @Test
+    void oldSave_withoutDebts_loadsWithNoDebts() {
+        JsonObject oldSave = save(new StoryData()).getAsJsonObject();
+        oldSave.remove("debts");
+
+        assertTrue(load(oldSave).debts().isEmpty());
+    }
+
+    @Test
+    void openDebtOf_skipsPaidOffDebts() {
+        UUID debtor = UUID.fromString("0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
+        StoryData data = new StoryData();
+        data.setDebts(List.of(new Debt(3, debtor, "Luciano", 5, 5, 72_000L)));
+
+        assertTrue(data.openDebtOf(debtor).isEmpty());
     }
 
     @Test

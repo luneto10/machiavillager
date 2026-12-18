@@ -58,6 +58,9 @@ MIN_MEETING_TOPICS: Final = 2
 # Eight: opening, status, village, gossip, bond, independence, question and closing can all come up.
 MAX_MEETING_TOPICS: Final = 8
 MAX_MEETING_LINE_LENGTH: Final = 200
+# What he may be owed in one debt: a stack of emeralds, from one to a full chest's worth.
+MIN_DEBT_EMERALDS: Final = 1
+MAX_DEBT_EMERALDS: Final = 640
 # Block coordinates stay inside the vanilla world border and build height limits.
 MAX_HORIZONTAL_COORDINATE: Final = 30_000_000
 MAX_VERTICAL_COORDINATE: Final = 2_048
@@ -97,13 +100,21 @@ LineKind = Literal[
 # The affinity band a pool is keyed by: the same five bands as AFFINITY_BANDS in npc_state.py.
 NpcBand = Literal["despised", "distrusted", "neutral", "liked", "adored"]
 # The world around him when he mutters: a separate pool per situation, and none for the plain pool.
-NpcSituation = Literal["night", "rain", "despised_near"]
+NpcSituation = Literal["night", "rain", "despised_near", "debtor_near"]
 # The parts of a summoned meeting, in the order the talk can take. "village" only when he has one
 # to point out; "gossip" only when he has someone to talk badly about; "question" asks the player to
 # join him and is always the second to last part. The events model checks those rules, and the rules
 # around opening and closing.
 MeetingTopic = Literal[
-    "opening", "status", "village", "gossip", "bond", "independence", "question", "closing"
+    "opening",
+    "status",
+    "village",
+    "gossip",
+    "debt",
+    "bond",
+    "independence",
+    "question",
+    "closing",
 ]
 MeetingId = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEETING_ID_LENGTH)]
 MeetingLine = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEETING_LINE_LENGTH)]

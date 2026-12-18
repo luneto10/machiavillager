@@ -50,6 +50,18 @@ class Goal:
     text: str
     # The player the goal is about, or None when it is about no one in particular.
     player: str | None
+    # The emeralds he is owed, when the goal is a debt; None for any other goal.
+    owed: int | None = None
+    # The emeralds the player has paid toward the debt so far.
+    paid: int = 0
+
+
+@dataclass(frozen=True)
+class GoalSet:
+    """The result of creating a goal: what to read, and the id when a goal was made."""
+
+    result: str
+    goal_id: int | None
 
 
 class MemoryStore(Protocol):
@@ -68,11 +80,17 @@ class MemoryStore(Protocol):
     def forget(self, player: str, key: str) -> str:
         """Delete the note with this key. Return the result to read."""
 
-    def set_goal(self, text: str, player: str | None) -> str:
-        """Create an active goal and return the result to read, with its id when it was made."""
+    def set_goal(self, text: str, player: str | None, emeralds: int | None = None) -> GoalSet:
+        """Create an active goal, or a debt when emeralds are given. Return what to read."""
+
+    def discard_goal(self, goal_id: int) -> None:
+        """Delete a goal that was made but could not be tracked in the game."""
 
     def update_goal(self, goal_id: int, status: str) -> str:
         """End the goal with this id as completed, failed or abandoned. Return what to read."""
+
+    def pay_debt(self, goal_id: int, amount: int, status: str) -> None:
+        """Add a payment to a debt and set its status: active, completed or failed."""
 
 
 @dataclass(frozen=True)
@@ -85,6 +103,8 @@ class MemoryTools:
     has_memories: bool
     # update_goal is offered only when at least one goal is active to update.
     has_goals: bool
+    # Starts a debt in the game: goal id, player name and emeralds. True once the mod tracks it.
+    track_debt: Callable[[int, str, int], Awaitable[bool]] | None = None
 
 
 class GameBridge(Protocol):

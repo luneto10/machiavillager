@@ -1,5 +1,6 @@
 """Actions the backend asks the mod to run: speak, suggest_relationship, deliver_lines,
-come_to, stop_following, play_sound and deliver_black_book. The meeting actions are in meeting.py.
+come_to, stop_following, play_sound, query, deliver_black_book and track_debt. The meeting actions
+are in meeting.py.
 
 New actions go in this file, then add them to BackendAction below and to the Message union in
 __init__.py.
@@ -12,11 +13,13 @@ from pydantic import Field, StringConstraints, model_validator
 from machiavillager.domain.protocol.common import (
     MAX_AFFINITY_DELTA,
     MAX_BATCH_LINES,
+    MAX_DEBT_EMERALDS,
     MAX_FEELING_REASON_LENGTH,
     MAX_LATENCY_MS,
     MAX_QUERIES,
     MAX_SPEAK_LINES,
     MIN_AFFINITY_DELTA,
+    MIN_DEBT_EMERALDS,
     ActionEnvelope,
     BatchLine,
     ClosedModel,
@@ -416,6 +419,42 @@ class DeliverBlackBookAction(ActionEnvelope):
     timeout_ms: TimeoutMs = timeout_ms_field(5000)
 
 
+class TrackDebtArgs(ClosedModel):
+    """Arguments for track_debt: the debt goal, the player who owes, and how much."""
+
+    goal_id: int = Field(
+        ge=1,
+        description=(
+            "The id of the goal the debt belongs to, as the backend gave it. Echoed back on the "
+            "paid_debt and debt_overdue events. Example: 3."
+        ),
+    )
+    player_name: PlayerName = Field(
+        description=(
+            "The player who owes him, by in-game name, 1 to 16 characters. The mod finds the "
+            'player online or in its name cache. Example: "Luciano".'
+        )
+    )
+    emeralds: int = Field(
+        ge=MIN_DEBT_EMERALDS,
+        le=MAX_DEBT_EMERALDS,
+        description=("How many emeralds the player owes him, from 1 to 640. Example: 12."),
+    )
+
+
+class TrackDebtAction(ActionEnvelope):
+    """Backend starts a debt: the mod keeps it, takes payments and enforces the deadline."""
+
+    action: Literal["track_debt"] = Field(
+        description=(
+            'Name of the allowlisted action. "track_debt" starts a debt the player owes him. The '
+            "mod refuses a name it cannot find."
+        )
+    )
+    args: TrackDebtArgs = Field(description="Arguments for track_debt. See TrackDebtArgs.")
+    timeout_ms: TimeoutMs = timeout_ms_field(5000)
+
+
 BackendAction = Annotated[
     SpeakAction
     | SuggestRelationshipAction
@@ -426,6 +465,7 @@ BackendAction = Annotated[
     | StopFollowingAction
     | PlaySoundAction
     | QueryAction
-    | DeliverBlackBookAction,
+    | DeliverBlackBookAction
+    | TrackDebtAction,
     Field(discriminator="action"),
 ]

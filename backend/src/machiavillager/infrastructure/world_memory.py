@@ -7,8 +7,9 @@ import weakref
 from pathlib import Path
 from typing import Final
 
-from machiavillager.application.ports import Goal, Memory
+from machiavillager.application.ports import Goal, GoalSet, Memory
 from machiavillager.application.prompt_builder import ConversationLine
+from machiavillager.domain.protocol.common import MAX_DEBT_EMERALDS, MIN_DEBT_EMERALDS
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,9 @@ GOAL_UPDATED: Final = "goal updated"
 TOO_MANY_GOALS: Final = "refused: too many active goals"
 NO_SUCH_GOAL: Final = "refused: no such goal"
 BAD_STATUS: Final = "refused: unknown status"
+DEBT_NEEDS_PLAYER: Final = "refused: a debt needs the player's name"
+BAD_EMERALDS: Final = f"refused: emeralds must be {MIN_DEBT_EMERALDS} to {MAX_DEBT_EMERALDS}"
+DEBT_CLOSES: Final = "refused: a debt closes when it is paid or runs out"
 # A goal is created active; the model can only end one, so these are the statuses it may set.
 GOAL_END_STATUSES: Final = ("completed", "failed", "abandoned")
 
@@ -84,6 +88,9 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         updated_at INTEGER NOT NULL
     );
     """,
+    # A debt is a goal with emeralds owed: how many he is owed, and how many the player paid so far.
+    "ALTER TABLE goals ADD COLUMN emeralds INTEGER;"
+    " ALTER TABLE goals ADD COLUMN paid INTEGER NOT NULL DEFAULT 0;",
 )
 
 
@@ -175,9 +182,12 @@ class WorldDatabase:
     # Above list(): once that method exists, the name list in an annotation means the method.
     def active_goals(self) -> list[Goal]:
         rows = self._connection.execute(
-            "SELECT id, text, player FROM goals WHERE status = 'active' ORDER BY id"
+            "SELECT id, text, player, emeralds, paid FROM goals WHERE status = 'active' ORDER BY id"
         ).fetchall()
-        return [Goal(goal_id, text, player) for goal_id, text, player in rows]
+        return [
+            Goal(goal_id, text, player, owed=owed, paid=paid)
+            for goal_id, text, player, owed, paid in rows
+        ]
 
     def list(self, player: str) -> list[Memory]:
         rows = self._connection.execute(
@@ -217,38 +227,63 @@ class WorldDatabase:
         self._connection.commit()
         return FORGOTTEN if cursor.rowcount else NO_SUCH_NOTE
 
-    def set_goal(self, text: str, player: str | None) -> str:
+    def set_goal(self, text: str, player: str | None, emeralds: int | None = None) -> GoalSet:
         text = text.strip()
         player = (player or "").strip() or None
         if not text:
-            return EMPTY
+            return GoalSet(EMPTY, None)
         if len(text) > MAX_TEXT_LENGTH:
-            return TOO_LONG
+            return GoalSet(TOO_LONG, None)
+        if emeralds is not None:
+            if player is None:
+                return GoalSet(DEBT_NEEDS_PLAYER, None)
+            if not MIN_DEBT_EMERALDS <= emeralds <= MAX_DEBT_EMERALDS:
+                return GoalSet(BAD_EMERALDS, None)
 
         active = self._connection.execute(
             "SELECT COUNT(*) FROM goals WHERE status = 'active'"
         ).fetchone()[0]
         if active >= MAX_ACTIVE_GOALS:
-            return TOO_MANY_GOALS
+            return GoalSet(TOO_MANY_GOALS, None)
 
         cursor = self._connection.execute(
-            "INSERT INTO goals (text, status, player, updated_at)"
-            " VALUES (?, 'active', ?, unixepoch())",
-            (text, player),
+            "INSERT INTO goals (text, status, player, emeralds, updated_at)"
+            " VALUES (?, 'active', ?, ?, unixepoch())",
+            (text, player, emeralds),
         )
         self._connection.commit()
-        return f"{GOAL_SET}: id {cursor.lastrowid}"
+        goal_id = cursor.lastrowid
+        return GoalSet(f"{GOAL_SET}: id {goal_id}", goal_id)
+
+    def discard_goal(self, goal_id: int) -> None:
+        self._connection.execute("DELETE FROM goals WHERE id = ?", (goal_id,))
+        self._connection.commit()
 
     def update_goal(self, goal_id: int, status: str) -> str:
         if status not in GOAL_END_STATUSES:
             return BAD_STATUS
+        # A debt closes only through its payments and its deadline, never by the model's word.
+        row = self._connection.execute(
+            "SELECT emeralds FROM goals WHERE id = ?", (goal_id,)
+        ).fetchone()
+        if row is None:
+            return NO_SUCH_GOAL
+        if row[0] is not None:
+            return DEBT_CLOSES
 
-        cursor = self._connection.execute(
+        self._connection.execute(
             "UPDATE goals SET status = ?, updated_at = unixepoch() WHERE id = ?",
             (status, goal_id),
         )
         self._connection.commit()
-        return GOAL_UPDATED if cursor.rowcount else NO_SUCH_GOAL
+        return GOAL_UPDATED
+
+    def pay_debt(self, goal_id: int, amount: int, status: str) -> None:
+        self._connection.execute(
+            "UPDATE goals SET paid = paid + ?, status = ?, updated_at = unixepoch() WHERE id = ?",
+            (amount, status, goal_id),
+        )
+        self._connection.commit()
 
     def _make_room(self, player: str) -> None:
         """Drop the player's oldest note when one more would pass the cap."""

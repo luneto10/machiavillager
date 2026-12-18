@@ -12,9 +12,10 @@ import java.util.UUID;
  * @param playerUuid the player's UUID
  * @param playerName the player's name
  * @param kind what happened
+ * @param debt the debt facts, for the debt kinds only; null otherwise
  */
 public record GameEvent(
-        String eventId, Instant occurredAt, UUID playerUuid, String playerName, GameEventKind kind)
+        String eventId, Instant occurredAt, UUID playerUuid, String playerName, GameEventKind kind, DebtFacts debt)
         implements BridgeMessage {
 
     /** Null checks only; the limits are enforced by the schema. */
@@ -24,5 +25,10 @@ public record GameEvent(
         Objects.requireNonNull(playerUuid, "player_uuid");
         Objects.requireNonNull(playerName, "player_name");
         Objects.requireNonNull(kind, "kind");
+    }
+
+    /** A game event that is not about a debt. */
+    public GameEvent(String eventId, Instant occurredAt, UUID playerUuid, String playerName, GameEventKind kind) {
+        this(eventId, occurredAt, playerUuid, playerName, kind, null);
     }
 }

@@ -10,7 +10,9 @@ from typing import Literal
 from pydantic import AwareDatetime, Field, model_validator
 
 from machiavillager.domain.protocol.common import (
+    MAX_DEBT_EMERALDS,
     MAX_MEETING_TOPICS,
+    MIN_DEBT_EMERALDS,
     MIN_MEETING_TOPICS,
     ActionEnvelope,
     ChatText,
@@ -41,6 +43,21 @@ class MeetingVillage(ClosedModel):
     )
     z: HorizontalCoordinate = Field(
         description="The village's block z coordinate. Set by the mod. Example: -340.",
+    )
+
+
+class MeetingDebt(ClosedModel):
+    """What the player owes him in emeralds, and how much of it they already paid."""
+
+    owed: int = Field(
+        ge=MIN_DEBT_EMERALDS,
+        le=MAX_DEBT_EMERALDS,
+        description="The emeralds the debt is for, in total. Set by the mod. Example: 12.",
+    )
+    paid: int = Field(
+        ge=0,
+        le=MAX_DEBT_EMERALDS,
+        description="The emeralds the player already paid toward it. Set by the mod. Example: 4.",
     )
 
 
@@ -122,6 +139,15 @@ class MeetingNeededData(ClosedModel):
             'omitted otherwise. Explicit null is rejected. Example: "Ana".'
         ),
     )  # type: ignore[assignment]
+    # Not Optional on purpose: explicit null is rejected. Required when "debt" is in topics, refused
+    # otherwise: the model validator below checks it.
+    debt: MeetingDebt = Field(
+        default=None,
+        description=(
+            'What the player owes him. Required when "debt" is in topics, and omitted otherwise. '
+            'Explicit null is rejected. Example: {"owed": 12, "paid": 4}.'
+        ),
+    )  # type: ignore[assignment]
 
     @model_validator(mode="after")
     def _topics_fit_the_talk(self) -> "MeetingNeededData":
@@ -140,6 +166,13 @@ class MeetingNeededData(ClosedModel):
             raise ValueError('gossip_about is required when "gossip" is in topics')
         if self.gossip_about is not None and not has_gossip_topic:
             raise ValueError('gossip_about must be omitted when "gossip" is not in topics')
+        has_debt_topic = "debt" in self.topics
+        if has_debt_topic and self.debt is None:
+            raise ValueError('debt is required when "debt" is in topics')
+        if self.debt is not None and not has_debt_topic:
+            raise ValueError('debt must be omitted when "debt" is not in topics')
+        if self.debt is not None and self.debt.paid >= self.debt.owed:
+            raise ValueError("debt must still have emeralds owed")
         # A JSON Schema cannot place one value relative to another, so this rule lives here too.
         if "question" in self.topics and self.topics[-2] != "question":
             raise ValueError('"question" must be the second to last topic, right before "closing"')

@@ -34,6 +34,10 @@ TOPIC_MEANINGS: Final[dict[MeetingTopic, str]] = {
         "he talks badly about the player named in the facts, in one or two plain sentences, using "
         "only what the facts and notes show, never a deed they do not show."
     ),
+    "debt": (
+        "he charges the player for the emeralds they still owe him: the remaining amount in the "
+        "facts, in one plain sentence, as a creditor would. Never name a bigger sum."
+    ),
     "bond": "how he feels about this player, as the feeling words above say.",
     "independence": "he says he does things on his own lately and needs nobody.",
     # The closing is said after the question, so it must not repeat it, and it must work whether or
@@ -148,6 +152,12 @@ def _facts_block(
         )
     if briefing.gossip_about is not None:
         lines.extend(_gossip_facts(briefing.gossip_about, gossip_notes))
+    if briefing.debt is not None:
+        remaining = briefing.debt.owed - briefing.debt.paid
+        lines.append(
+            f"Debt: {remaining} emeralds still owed to him ({briefing.debt.owed} in all, "
+            f"{briefing.debt.paid} paid so far). Write the remaining amount exactly as given."
+        )
 
     lines.append("Topics, in order:")
     lines.extend(

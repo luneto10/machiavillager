@@ -35,6 +35,8 @@ from machiavillager.domain.protocol.actions import (
     StopFollowingArgs,
     SuggestRelationshipAction,
     SuggestRelationshipArgs,
+    TrackDebtAction,
+    TrackDebtArgs,
 )
 from machiavillager.domain.protocol.common import (
     ACTION_ID_PATTERN,
@@ -121,6 +123,8 @@ __all__ = [
     "BookEntry",
     "DeliverBlackBookAction",
     "DeliverBlackBookArgs",
+    "TrackDebtAction",
+    "TrackDebtArgs",
     "PlaySoundAction",
     "PlaySoundArgs",
     "StopFollowingAction",

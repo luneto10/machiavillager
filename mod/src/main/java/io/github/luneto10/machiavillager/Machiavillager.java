@@ -4,6 +4,7 @@ import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.DevCommands;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
 import io.github.luneto10.machiavillager.minecraft.config.MachiavillagerConfig;
+import io.github.luneto10.machiavillager.minecraft.debt.DebtDeadlines;
 import io.github.luneto10.machiavillager.minecraft.ServerLifecycleLog;
 import io.github.luneto10.machiavillager.minecraft.notice.Notices;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcRespawn;
@@ -26,6 +27,7 @@ public class Machiavillager implements ModInitializer {
 		ServerLifecycleLog.register();
         BridgeLifecycle.register(); // starts the backend link with the server; off without a token
         NpcRespawn.register(); // death is not a reset: the due respawn is checked every second, bridge or not
+        DebtDeadlines.register(); // an unpaid debt past its deadline is checked every second, bridge or not
         Notices.register(); // payload types must exist on both ends before any player joins
         NpcChatPayload.register(); // NPC chat lines: same rule, both ends before any player joins
         ServerSettings.register(); // the settings sync and the operators' update: both ends before any player joins

@@ -322,7 +322,8 @@
               "enum": [
                 "night",
                 "rain",
-                "despised_near"
+                "despised_near",
+                "debtor_near"
               ],
               "type": "string"
             },
@@ -711,15 +712,58 @@
           "type": "string"
         },
         "kind": {
-          "description": "What happened. \"hit\": the player hit him. \"player_died\": the player died. \"killed_him\": the player killed him. \"gave_gift\": the player gave him a pumpkin pie he accepted. The backend writes the sentence from this; the mod sends no text. Example: \"hit\".",
+          "description": "What happened. \"hit\": the player hit him. \"player_died\": the player died. \"killed_him\": the player killed him. \"gave_gift\": the player gave him a pumpkin pie he accepted. \"paid_debt\": the player paid part or all of a debt. \"debt_overdue\": the debt ran out unpaid. The backend writes the sentence from this; the mod sends no text. Example: \"hit\".",
           "enum": [
             "hit",
             "player_died",
             "killed_him",
-            "gave_gift"
+            "gave_gift",
+            "paid_debt",
+            "debt_overdue"
           ],
           "title": "Kind",
           "type": "string"
+        },
+        "goal_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The id of the debt goal, as the backend gave it. Required for \"paid_debt\" and \"debt_overdue\", omitted otherwise. Explicit null is rejected. Example: 3.",
+          "title": "Goal Id"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "maximum": 640,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Emeralds the player paid just now. Required for \"paid_debt\", omitted otherwise. Explicit null is rejected. Example: 5.",
+          "title": "Amount"
+        },
+        "remaining": {
+          "anyOf": [
+            {
+              "maximum": 640,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Emeralds still owed after this event. Required for \"paid_debt\" (0 when paid off) and \"debt_overdue\" (above 0), omitted otherwise. Explicit null is rejected. Example: 7.",
+          "title": "Remaining"
         }
       },
       "required": [
@@ -959,7 +1003,8 @@
               "enum": [
                 "night",
                 "rain",
-                "despised_near"
+                "despised_near",
+                "debtor_near"
               ],
               "type": "string"
             },
@@ -1027,6 +1072,32 @@
         "data"
       ],
       "title": "LinesNeededEvent",
+      "type": "object"
+    },
+    "MeetingDebt": {
+      "additionalProperties": false,
+      "description": "What the player owes him in emeralds, and how much of it they already paid.",
+      "properties": {
+        "owed": {
+          "description": "The emeralds the debt is for, in total. Set by the mod. Example: 12.",
+          "maximum": 640,
+          "minimum": 1,
+          "title": "Owed",
+          "type": "integer"
+        },
+        "paid": {
+          "description": "The emeralds the player already paid toward it. Set by the mod. Example: 4.",
+          "maximum": 640,
+          "minimum": 0,
+          "title": "Paid",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "owed",
+        "paid"
+      ],
+      "title": "MeetingDebt",
       "type": "object"
     },
     "MeetingNeededData": {
@@ -1112,6 +1183,7 @@
               "status",
               "village",
               "gossip",
+              "debt",
               "bond",
               "independence",
               "question",
@@ -1135,6 +1207,10 @@
           "pattern": "^[A-Za-z0-9_]+$",
           "title": "Gossip About",
           "type": "string"
+        },
+        "debt": {
+          "$ref": "#/$defs/MeetingDebt",
+          "description": "What the player owes him. Required when \"debt\" is in topics, and omitted otherwise. Explicit null is rejected. Example: {\"owed\": 12, \"paid\": 4}."
         }
       },
       "required": [
@@ -2288,6 +2364,91 @@
       "title": "SuggestRelationshipArgs",
       "type": "object"
     },
+    "TrackDebtAction": {
+      "additionalProperties": false,
+      "description": "Backend starts a debt: the mod keeps it, takes payments and enforces the deadline.",
+      "properties": {
+        "v": {
+          "const": 1,
+          "description": "Wire version of the message. Always 1. A breaking change bumps it.",
+          "title": "V",
+          "type": "integer"
+        },
+        "type": {
+          "const": "action",
+          "description": "Message kind. Always \"action\".",
+          "title": "Type",
+          "type": "string"
+        },
+        "request_id": {
+          "description": "Generated by the backend: act_ followed by 16 random hex characters. Unique per action; every action_status for this action echoes it. Example: act_3fa9c01b7e2d4f60.",
+          "pattern": "^act_[A-Za-z0-9]{8,32}$",
+          "title": "Request Id",
+          "type": "string"
+        },
+        "action": {
+          "const": "track_debt",
+          "description": "Name of the allowlisted action. \"track_debt\" starts a debt the player owes him. The mod refuses a name it cannot find.",
+          "title": "Action",
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/$defs/TrackDebtArgs",
+          "description": "Arguments for track_debt. See TrackDebtArgs."
+        },
+        "timeout_ms": {
+          "description": "How long the mod may take before the action is reported as failed with reason timeout, in milliseconds. Between 100 and 120000. Example: 5000.",
+          "maximum": 120000,
+          "minimum": 100,
+          "title": "Timeout Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "type",
+        "request_id",
+        "action",
+        "args",
+        "timeout_ms"
+      ],
+      "title": "TrackDebtAction",
+      "type": "object"
+    },
+    "TrackDebtArgs": {
+      "additionalProperties": false,
+      "description": "Arguments for track_debt: the debt goal, the player who owes, and how much.",
+      "properties": {
+        "goal_id": {
+          "description": "The id of the goal the debt belongs to, as the backend gave it. Echoed back on the paid_debt and debt_overdue events. Example: 3.",
+          "minimum": 1,
+          "title": "Goal Id",
+          "type": "integer"
+        },
+        "player_name": {
+          "description": "The player who owes him, by in-game name, 1 to 16 characters. The mod finds the player online or in its name cache. Example: \"Luciano\".",
+          "maxLength": 16,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_]+$",
+          "title": "Player Name",
+          "type": "string"
+        },
+        "emeralds": {
+          "description": "How many emeralds the player owes him, from 1 to 640. Example: 12.",
+          "maximum": 640,
+          "minimum": 1,
+          "title": "Emeralds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "goal_id",
+        "player_name",
+        "emeralds"
+      ],
+      "title": "TrackDebtArgs",
+      "type": "object"
+    },
     "Welcome": {
       "additionalProperties": false,
       "description": "Sent by the backend in answer to hello when the protocol version is supported.",
@@ -2369,6 +2530,9 @@
         },
         {
           "$ref": "#/$defs/DeliverBlackBookAction"
+        },
+        {
+          "$ref": "#/$defs/TrackDebtAction"
         }
       ]
     },

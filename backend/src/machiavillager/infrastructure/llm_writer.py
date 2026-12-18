@@ -315,7 +315,13 @@ def _toolsets(
         toolsets.append(action_toolset(actions))
     if memory is not None:
         toolsets.append(
-            memory_toolset(memory.store, memory.player, memory.has_memories, memory.has_goals)
+            memory_toolset(
+                memory.store,
+                memory.player,
+                memory.has_memories,
+                memory.has_goals,
+                memory.track_debt,
+            )
         )
     return toolsets or None
 
