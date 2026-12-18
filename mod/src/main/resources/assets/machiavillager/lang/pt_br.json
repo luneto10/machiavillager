@@ -6,6 +6,8 @@
 	"machiavillager.language.pt_br": "Português (Brasil)",
 	"machiavillager.config.profanity": "Palavrões",
 	"machiavillager.config.profanity.tooltip": "Desligado: nenhum palavrão. Leve: pouco. Completo: ele xinga à vontade.",
+	"machiavillager.config.scope": "Em um mundo: só este mundo. Na tela inicial: padrão para mundos novos.",
+	"machiavillager.config.operators_only": "Só operadores do servidor podem mudar estas configurações.",
 	"machiavillager.profanity.off": "Desligado",
 	"machiavillager.profanity.mild": "Leve",
 	"machiavillager.profanity.full": "Completo"

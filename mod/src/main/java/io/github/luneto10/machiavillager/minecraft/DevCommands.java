@@ -35,6 +35,7 @@ import io.github.luneto10.machiavillager.minecraft.bridge.RelationshipNudger;
 import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcRespawn;
+import io.github.luneto10.machiavillager.minecraft.settings.SettingsCommands;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Instant;
 import java.util.List;
@@ -125,7 +126,8 @@ public final class DevCommands {
         var root = Commands.literal("machiavillager")
                 .then(PlayerCommands.summons())
                 .then(PlayerCommands.spawn())
-                .then(PlayerCommands.bridge());
+                .then(PlayerCommands.bridge())
+                .then(SettingsCommands.settings());
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
             root.then(brain()); // dev only: debugging shortcuts
             root.then(ai()); // dev only: pick the model that answers

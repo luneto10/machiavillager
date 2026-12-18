@@ -8,6 +8,8 @@ import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
+import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
+import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.domain.lines.LineKey;
 import io.github.luneto10.machiavillager.domain.lines.SavedLinePools;
 import io.github.luneto10.machiavillager.domain.story.Personality;
@@ -63,7 +65,12 @@ public final class StoryData extends SavedData {
                     Codec.STRING.fieldOf("text").forGetter(BookEntry::text))
             .apply(instance, BookEntry::new));
 
-    private static final Codec<StoryData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    // Read with the wire names; a value nobody knows falls back instead of failing the whole save.
+    private static final Codec<NpcLanguage> LANGUAGE_CODEC = Codec.STRING.xmap(NpcLanguage::fromTag, NpcLanguage::tag);
+    private static final Codec<Profanity> PROFANITY_CODEC = Codec.STRING.xmap(Profanity::fromWire, Profanity::wire);
+
+    // Package-private for the save tests; the game reads and writes it through SavedDataType.
+    static final Codec<StoryData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.DOUBLE.fieldOf("ambition").forGetter(data -> data.progress.ambition()),
                     Codec.STRING.fieldOf("phase").forGetter(data -> data.progress.phase().name()),
                     Codec.STRING.fieldOf("highest_phase").forGetter(data -> data.progress.highestPhase().name()),
@@ -90,7 +97,10 @@ public final class StoryData extends SavedData {
                             .forGetter(data -> data.lastGiftTicks),
                     // Optional, so saves from before the black book still load: he has written no notes yet.
                     Codec.list(BOOK_ENTRY_CODEC).optionalFieldOf("black_book", List.of())
-                            .forGetter(data -> data.blackBook))
+                            .forGetter(data -> data.blackBook),
+                    // Optional, so saves from before per-world settings still load: the world takes the config default.
+                    LANGUAGE_CODEC.optionalFieldOf("npc_language").forGetter(data -> data.npcLanguage),
+                    PROFANITY_CODEC.optionalFieldOf("profanity").forGetter(data -> data.profanity))
             .apply(instance, StoryData::restore));
 
     private static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
@@ -108,9 +118,13 @@ public final class StoryData extends SavedData {
     private Map<UUID, Long> lastGiftTicks;
     // The notes of his black book, saved whole. Empty until someone is written about.
     private List<BookEntry> blackBook;
+    // Empty until the world's settings are set; the first read then takes the config default and saves it here.
+    private Optional<NpcLanguage> npcLanguage;
+    private Optional<Profanity> profanity;
 
     public StoryData() {
-        this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of(), List.of());
+        this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of(), List.of(),
+                Optional.empty(), Optional.empty());
     }
 
     private StoryData(
@@ -121,7 +135,9 @@ public final class StoryData extends SavedData {
             RespawnPlan respawn,
             Plan plan,
             Map<UUID, Long> lastGiftTicks,
-            List<BookEntry> blackBook) {
+            List<BookEntry> blackBook,
+            Optional<NpcLanguage> npcLanguage,
+            Optional<Profanity> profanity) {
         this.progress = progress;
         this.relationships = relationships;
         this.summonOptOut = summonOptOut;
@@ -130,6 +146,8 @@ public final class StoryData extends SavedData {
         this.plan = plan;
         this.lastGiftTicks = lastGiftTicks;
         this.blackBook = blackBook;
+        this.npcLanguage = npcLanguage;
+        this.profanity = profanity;
     }
 
     /** Loads the story of this server, or creates a fresh one the first time. */
@@ -225,6 +243,23 @@ public final class StoryData extends SavedData {
         setDirty();
     }
 
+    /** The language this world's NPC speaks, empty until the world has its settings. */
+    public Optional<NpcLanguage> npcLanguage() {
+        return npcLanguage;
+    }
+
+    /** The profanity level of this world, empty until the world has its settings. */
+    public Optional<Profanity> profanity() {
+        return profanity;
+    }
+
+    /** Saves both settings of this world. */
+    public void setSettings(NpcLanguage language, Profanity level) {
+        npcLanguage = Optional.of(language);
+        profanity = Optional.of(level);
+        setDirty();
+    }
+
     /** Dev: sets ambition (the ratchet may keep it higher). */
     public void setAmbition(double value, Personality personality) {
         setProgress(progress.withAmbition(value, personality));
@@ -306,7 +341,9 @@ public final class StoryData extends SavedData {
             Optional<RespawnPlan> respawn,
             Optional<Plan> plan,
             Map<UUID, Long> lastGiftTicks,
-            List<BookEntry> blackBook) {
+            List<BookEntry> blackBook,
+            Optional<NpcLanguage> npcLanguage,
+            Optional<Profanity> profanity) {
         // A phase nobody knows (an edited or corrupt save) falls back instead of throwing, like the stance does.
         Phase restoredPhase = savedPhase(phase, Phase.PARTNER);
         // Say so once, so a reset save is never silent; the unknown text itself is not logged.
@@ -323,7 +360,9 @@ public final class StoryData extends SavedData {
                 respawn.orElse(null),
                 plan.orElse(null),
                 Map.copyOf(lastGiftTicks),
-                List.copyOf(blackBook));
+                List.copyOf(blackBook),
+                npcLanguage,
+                profanity);
     }
 
     static Phase savedPhase(String saved, Phase fallback) {

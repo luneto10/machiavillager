@@ -6,6 +6,8 @@
 	"machiavillager.language.pt_br": "Português (Brasil)",
 	"machiavillager.config.profanity": "Profanity",
 	"machiavillager.config.profanity.tooltip": "Off: no swearing. Mild: light. Full: he curses freely.",
+	"machiavillager.config.scope": "In a world: this world only. On the title screen: default for new worlds.",
+	"machiavillager.config.operators_only": "Only server operators can change these settings.",
 	"machiavillager.profanity.off": "Off",
 	"machiavillager.profanity.mild": "Mild",
 	"machiavillager.profanity.full": "Full"
