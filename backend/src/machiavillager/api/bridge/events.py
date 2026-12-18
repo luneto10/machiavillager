@@ -23,6 +23,7 @@ from machiavillager.domain.protocol import (
     LinesNeededEvent,
     MeetingNeededEvent,
     MeetingReplyEvent,
+    MemoryWipedEvent,
     ModEvent,
     PlayerChatEvent,
     SettingsChangedData,
@@ -102,6 +103,12 @@ async def handle_event(event: ModEvent, services: Services) -> None:
     # Settings need no reply either: the new language and profanity apply from the next line on.
     if isinstance(event, SettingsChangedEvent):
         _apply_settings(event.data, services)
+        return
+
+    # The wipe is quick and local, so it runs at once; nothing is sent back.
+    if isinstance(event, MemoryWipedEvent):
+        services.on_memory_wiped()
+        logger.info("memory_wiped: his memory of this world is erased")
         return
 
     route = _ROUTES[type(event)]

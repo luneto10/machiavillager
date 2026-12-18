@@ -9,6 +9,7 @@ import io.github.luneto10.machiavillager.minecraft.ServerLifecycleLog;
 import io.github.luneto10.machiavillager.minecraft.notice.Notices;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcRespawn;
 import io.github.luneto10.machiavillager.minecraft.settings.ServerSettings;
+import io.github.luneto10.machiavillager.minecraft.story.MemoryWipe;
 import io.github.luneto10.machiavillager.minecraft.speech.NpcChatPayload;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
@@ -31,6 +32,7 @@ public class Machiavillager implements ModInitializer {
         Notices.register(); // payload types must exist on both ends before any player joins
         NpcChatPayload.register(); // NPC chat lines: same rule, both ends before any player joins
         ServerSettings.register(); // the settings sync and the operators' update: both ends before any player joins
+        MemoryWipe.register();
 		DevCommands.register();
 	}
 }

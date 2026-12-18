@@ -78,6 +78,7 @@ def _build_black_book(
     book: BookStore,
     chat: ConversationStore,
     game_settings: GameSettings,
+    pending: Callable[[], list[str]],
 ) -> BlackBookKeeper | None:
     """The keeper that writes his Black Book, or None when no batch model has a key to write it."""
 
@@ -96,6 +97,7 @@ def _build_black_book(
             new_request_id,
             language=game_settings.language,
             profanity=game_settings.profanity,
+            pending=pending,
         ),
     )
 
@@ -262,10 +264,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # The Black Book counts the talk with each player; the rolling summary follows the same talk.
     black_book = _build_black_book(
-        effective, game_bridge, world_session, world_session, chat_store, game_settings
+        effective,
+        game_bridge,
+        world_session,
+        world_session,
+        chat_store,
+        game_settings,
+        lambda: [goal.text for goal in world_session.active_goals()],
     )
     rolling_summary = _build_rolling_summary(effective, world_session)
     on_activity = _on_activity(black_book, rolling_summary)
+
+    player_chat = _build_player_chat(
+        effective,
+        game_bridge,
+        writer,
+        chat_store,
+        world_session,
+        world_session,
+        on_activity,
+        game_settings,
+    )
+
+    # Wipes the saved world and every cache that mirrors it.
+    def on_memory_wiped() -> None:
+        world_session.wipe()
+        chat_store.forget_all()
+        if player_chat is not None:
+            player_chat.forget_grudges()
+        if black_book is not None:
+            black_book.forget()
 
     # Everything handle_event, the welcome and the dev routes read, built once and never changed.
     app.state.services = Services(
@@ -273,16 +301,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         llm_writer=writer,
         dev_echo=effective.dev_echo,
         dev_endpoints=effective.dev_endpoints,
-        handle_player_chat=_build_player_chat(
-            effective,
-            game_bridge,
-            writer,
-            chat_store,
-            world_session,
-            world_session,
-            on_activity,
-            game_settings,
-        ),
+        handle_player_chat=player_chat,
         handle_lines_needed=_build_lines_needed(effective, game_bridge, game_settings),
         handle_meeting_needed=_build_meeting_needed(
             effective, game_bridge, game_settings, world_session
@@ -292,6 +311,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             chat_store, time.monotonic, on_activity=on_activity, memories=world_session
         ),
         on_world=on_world,
+        on_memory_wiped=on_memory_wiped,
         game_settings=game_settings,
     )
     app.include_router(router)

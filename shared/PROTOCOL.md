@@ -121,6 +121,8 @@
         - [3.10.5.1.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries > BookEntry](#oneOf_i2_oneOf_i9_args_entries_items)
           - [3.10.5.1.1.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries > BookEntry > player_name`](#oneOf_i2_oneOf_i9_args_entries_items_player_name)
           - [3.10.5.1.1.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries > BookEntry > text`](#oneOf_i2_oneOf_i9_args_entries_items_text)
+      - [3.10.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > pending`](#oneOf_i2_oneOf_i9_args_pending)
+        - [3.10.5.2.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > pending > pending items](#oneOf_i2_oneOf_i9_args_pending_items)
     - [3.10.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > timeout_ms`](#oneOf_i2_oneOf_i9_timeout_ms)
   - [3.11. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction`](#oneOf_i2_oneOf_i10)
     - [3.11.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > TrackDebtAction > v`](#oneOf_i2_oneOf_i10_v)
@@ -298,6 +300,13 @@
     - [5.7.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > data`](#oneOf_i4_oneOf_i6_data)
       - [5.7.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > data > language`](#oneOf_i4_oneOf_i6_data_language)
       - [5.7.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > SettingsChangedEvent > data > profanity`](#oneOf_i4_oneOf_i6_data_profanity)
+  - [5.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent`](#oneOf_i4_oneOf_i7)
+    - [5.8.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > v`](#oneOf_i4_oneOf_i7_v)
+    - [5.8.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > type`](#oneOf_i4_oneOf_i7_type)
+    - [5.8.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > event_id`](#oneOf_i4_oneOf_i7_event_id)
+    - [5.8.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > event`](#oneOf_i4_oneOf_i7_event)
+    - [5.8.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > occurred_at`](#oneOf_i4_oneOf_i7_occurred_at)
+    - [5.8.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > data`](#oneOf_i4_oneOf_i7_data)
 - [6. Property `Machiavillager bridge protocol > oneOf > Error`](#oneOf_i5)
   - [6.1. Property `Machiavillager bridge protocol > oneOf > Error > v`](#oneOf_i5_v)
   - [6.2. Property `Machiavillager bridge protocol > oneOf > Error > type`](#oneOf_i5_type)
@@ -2203,9 +2212,10 @@ Specific value: `"deliver_black_book"`
 
 **Description:** Arguments for deliver_black_book. See DeliverBlackBookArgs.
 
-| Property                                      | Pattern | Type  | Deprecated | Definition | Title/Description |
-| --------------------------------------------- | ------- | ----- | ---------- | ---------- | ----------------- |
-| + [entries](#oneOf_i2_oneOf_i9_args_entries ) | No      | array | No         | -          | Entries           |
+| Property                                      | Pattern | Type            | Deprecated | Definition | Title/Description |
+| --------------------------------------------- | ------- | --------------- | ---------- | ---------- | ----------------- |
+| + [entries](#oneOf_i2_oneOf_i9_args_entries ) | No      | array           | No         | -          | Entries           |
+| - [pending](#oneOf_i2_oneOf_i9_args_pending ) | No      | array of string | No         | -          | Pending           |
 
 ##### <a name="oneOf_i2_oneOf_i9_args_entries"></a>3.10.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > entries`
 
@@ -2280,6 +2290,41 @@ Specific value: `"deliver_black_book"`
 | -------------- | --- |
 | **Min length** | 1   |
 | **Max length** | 256 |
+
+##### <a name="oneOf_i2_oneOf_i9_args_pending"></a>3.10.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > pending`
+
+**Title:** Pending
+
+|              |                   |
+| ------------ | ----------------- |
+| **Type**     | `array of string` |
+| **Required** | No                |
+
+**Description:** The texts of his unfinished goals, 0 to 5, each 1 to 200 characters. They become the last page of the book. Optional: an older backend sends none, so the page is left out.
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | N/A                |
+| **Max items**        | 5                  |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                        | Description |
+| ------------------------------------------------------ | ----------- |
+| [pending items](#oneOf_i2_oneOf_i9_args_pending_items) | -           |
+
+###### <a name="oneOf_i2_oneOf_i9_args_pending_items"></a>3.10.5.2.1. Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > args > pending > pending items
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+
+| Restrictions   |     |
+| -------------- | --- |
+| **Min length** | 1   |
+| **Max length** | 200 |
 
 #### <a name="oneOf_i2_oneOf_i9_timeout_ms"></a>3.10.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverBlackBookAction > timeout_ms`
 
@@ -3078,6 +3123,7 @@ Specific value: `"interrupted"`
 | [MeetingReplyEvent](#oneOf_i4_oneOf_i4)    |
 | [GameEventEvent](#oneOf_i4_oneOf_i5)       |
 | [SettingsChangedEvent](#oneOf_i4_oneOf_i6) |
+| [MemoryWipedEvent](#oneOf_i4_oneOf_i7)     |
 
 ### <a name="oneOf_i4_oneOf_i0"></a>5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent`
 
@@ -5093,6 +5139,107 @@ Must be one of:
 * "off"
 * "mild"
 * "full"
+
+### <a name="oneOf_i4_oneOf_i7"></a>5.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent`
+
+**Title:** MemoryWipedEvent
+
+|                           |                          |
+| ------------------------- | ------------------------ |
+| **Type**                  | `object`                 |
+| **Required**              | No                       |
+| **Additional properties** | Not allowed              |
+| **Defined in**            | #/$defs/MemoryWipedEvent |
+
+**Description:** Mod reports that the operator erased his memory of this world. No reply is expected.
+
+| Property                                         | Pattern | Type   | Deprecated | Definition                 | Title/Description |
+| ------------------------------------------------ | ------- | ------ | ---------- | -------------------------- | ----------------- |
+| + [v](#oneOf_i4_oneOf_i7_v )                     | No      | const  | No         | -                          | V                 |
+| + [type](#oneOf_i4_oneOf_i7_type )               | No      | const  | No         | -                          | Type              |
+| + [event_id](#oneOf_i4_oneOf_i7_event_id )       | No      | string | No         | -                          | Event Id          |
+| + [event](#oneOf_i4_oneOf_i7_event )             | No      | const  | No         | -                          | Event             |
+| + [occurred_at](#oneOf_i4_oneOf_i7_occurred_at ) | No      | string | No         | -                          | Occurred At       |
+| + [data](#oneOf_i4_oneOf_i7_data )               | No      | object | No         | In #/$defs/MemoryWipedData | MemoryWipedData   |
+
+#### <a name="oneOf_i4_oneOf_i7_v"></a>5.8.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > v`
+
+**Title:** V
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Wire version of the message. Always 1. A breaking change bumps it.
+
+Specific value: `1`
+
+#### <a name="oneOf_i4_oneOf_i7_type"></a>5.8.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > type`
+
+**Title:** Type
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Message kind. Always "event".
+
+Specific value: `"event"`
+
+#### <a name="oneOf_i4_oneOf_i7_event_id"></a>5.8.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > event_id`
+
+**Title:** Event Id
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | Yes      |
+
+**Description:** Generated by the mod: evt_ followed by 8 to 32 letters or digits. Unique per event. Example: evt_01HZX8K2M9.
+
+| Restrictions                      |                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^evt_[A-Za-z0-9]{8,32}$``` [Test](https://regex101.com/?regex=%5Eevt_%5BA-Za-z0-9%5D%7B8%2C32%7D%24) |
+
+#### <a name="oneOf_i4_oneOf_i7_event"></a>5.8.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > event`
+
+**Title:** Event
+
+|              |         |
+| ------------ | ------- |
+| **Type**     | `const` |
+| **Required** | Yes     |
+
+**Description:** Name of the event. "memory_wiped" reports that his memory was erased.
+
+Specific value: `"memory_wiped"`
+
+#### <a name="oneOf_i4_oneOf_i7_occurred_at"></a>5.8.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > occurred_at`
+
+**Title:** Occurred At
+
+|              |             |
+| ------------ | ----------- |
+| **Type**     | `string`    |
+| **Required** | Yes         |
+| **Format**   | `date-time` |
+
+**Description:** When the mod erased his memory, from the mod's clock, in UTC with the Z suffix. Example: 2026-10-18T12:00:00Z.
+
+#### <a name="oneOf_i4_oneOf_i7_data"></a>5.8.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MemoryWipedEvent > data`
+
+**Title:** MemoryWipedData
+
+|                           |                         |
+| ------------------------- | ----------------------- |
+| **Type**                  | `object`                |
+| **Required**              | Yes                     |
+| **Additional properties** | Any type allowed        |
+| **Defined in**            | #/$defs/MemoryWipedData |
+
+**Description:** Empty: nothing is carried. See MemoryWipedData.
 
 ## <a name="oneOf_i5"></a>6. Property `Machiavillager bridge protocol > oneOf > Error`
 

@@ -42,6 +42,10 @@ class WorldSession:
             [] if self._store is None else self._store.lines_outside_window(key, after_id, window)
         )
 
+    def wipe(self) -> None:
+        if self._store is not None:
+            self._store.wipe()
+
     # Above list(): once that method exists, the name list in an annotation means the method.
     def active_goals(self) -> list[Goal]:
         return [] if self._store is None else self._store.active_goals()

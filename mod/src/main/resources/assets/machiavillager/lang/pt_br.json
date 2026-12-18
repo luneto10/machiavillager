@@ -8,6 +8,11 @@
 	"machiavillager.config.profanity.tooltip": "Desligado: nenhum palavrão. Leve: pouco. Completo: ele xinga à vontade.",
 	"machiavillager.config.scope": "Em um mundo: só este mundo. Na tela inicial: padrão para mundos novos.",
 	"machiavillager.config.operators_only": "Só operadores do servidor podem mudar estas configurações.",
+	"machiavillager.config.memory_wipe": "Apagar a memória dele deste mundo",
+	"machiavillager.config.memory_wipe.button": "Apagar",
+	"machiavillager.config.memory_wipe.tooltip": "Apaga o histórico de conversa, as anotações, os resumos, as metas e o Livro Negro deste mundo. Afinidade, progresso da história e configurações ficam.",
+	"machiavillager.config.memory_wipe.confirm_title": "Apagar a memória dele deste mundo?",
+	"machiavillager.config.memory_wipe.confirm_message": "Não dá para desfazer. Afinidade, progresso da história e configurações ficam.",
 	"machiavillager.profanity.off": "Desligado",
 	"machiavillager.profanity.mild": "Leve",
 	"machiavillager.profanity.full": "Completo"

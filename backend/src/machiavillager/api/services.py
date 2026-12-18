@@ -36,6 +36,8 @@ class Services:
     handle_game_event: HandleGameEvent | None = None
     # Called after each hello with the world the mod sent, or None; opens that world's memory.
     on_world: Callable[[str | None], None] = lambda world: None
+    # Called when the operator erases his memory of this world; clears the chat, notes and caches.
+    on_memory_wiped: Callable[[], None] = lambda: None
 
 
 def get_services(connection: HTTPConnection) -> Services:

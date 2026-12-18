@@ -8,6 +8,11 @@
 	"machiavillager.config.profanity.tooltip": "Off: no swearing. Mild: light. Full: he curses freely.",
 	"machiavillager.config.scope": "In a world: this world only. On the title screen: default for new worlds.",
 	"machiavillager.config.operators_only": "Only server operators can change these settings.",
+	"machiavillager.config.memory_wipe": "Erase his memory of this world",
+	"machiavillager.config.memory_wipe.button": "Erase",
+	"machiavillager.config.memory_wipe.tooltip": "Erases his chat history, notes, summaries, goals and Black Book of this world. Affinity, story progress and settings stay.",
+	"machiavillager.config.memory_wipe.confirm_title": "Erase his memory of this world?",
+	"machiavillager.config.memory_wipe.confirm_message": "This cannot be undone. Affinity, story progress and settings stay.",
 	"machiavillager.profanity.off": "Off",
 	"machiavillager.profanity.mild": "Mild",
 	"machiavillager.profanity.full": "Full"

@@ -16,6 +16,7 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeError;
 import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
+import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -187,7 +188,10 @@ final class MessageDecoder {
     private static DeliverBlackBookAction deliverBlackBook(JsonObject object) {
         List<BookEntry> entries = new ArrayList<>();
         args(object).getAsJsonArray("entries").forEach(entry -> entries.add(bookEntry(entry.getAsJsonObject())));
-        return new DeliverBlackBookAction(requestId(object), entries, timeoutMs(object));
+        // Optional: a backend that sends no goals leaves the last page out.
+        JsonObject args = args(object);
+        List<String> pending = args.has("pending") ? stringList(args.get("pending")) : List.of();
+        return new DeliverBlackBookAction(requestId(object), entries, pending, timeoutMs(object));
     }
 
     // The schema holds the id, the item list and the ranges, so the numbers are read as they are sent.
@@ -260,6 +264,7 @@ final class MessageDecoder {
                         case "meeting_reply" -> meetingReply(object);
             case "game_event" -> gameEvent(object);
             case "settings_changed" -> settingsChanged(object);
+            case "memory_wiped" -> memoryWiped(object);
 
             default -> playerChat(object);
         };
@@ -290,6 +295,11 @@ final class MessageDecoder {
     }
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.
+    // The mod writes this event with no data; decoding it keeps the contract examples round-tripping.
+    private static MemoryWipedEvent memoryWiped(JsonObject object) {
+        return new MemoryWipedEvent(eventId(object), occurredAt(object));
+    }
+
     private static SettingsChangedEvent settingsChanged(JsonObject object) {
         JsonObject data = data(object);
         return new SettingsChangedEvent(

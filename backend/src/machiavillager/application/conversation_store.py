@@ -75,6 +75,14 @@ class ConversationStore:
             self._last_player_at.pop(oldest, None)
             self._gap.pop(oldest, None)
 
+    def forget_all(self) -> None:
+        """Drop every conversation held in memory; the world store wipes the saved log."""
+
+        self._lines.clear()
+        self._last_at.clear()
+        self._last_player_at.clear()
+        self._gap.clear()
+
     def recent(self, key: str, now: float) -> list[ConversationLine]:
         self._expire(key, now)
         self._hydrate(key, now)

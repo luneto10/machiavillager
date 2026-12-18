@@ -15,22 +15,35 @@ public final class GossipChoice {
     private GossipChoice() {}
 
     /**
-     * The name of the player to gossip about, or empty when nobody fits. {@code names} holds only the players that can
-     * be named right now. The lowest affinity wins, and a tie goes to the lower name, so the choice is stable.
+     * The player to gossip about, or empty when nobody fits. {@code names} holds only the players that can be named
+     * right now. The lowest affinity wins, and a tie goes to the lower name, so the choice is stable. The player
+     * gossiped about last ({@code previous}) is passed over while anyone else fits.
      */
-    public static Optional<String> pick(
+    public static Optional<UUID> pick(
             Map<UUID, Integer> affinities,
             Predicate<UUID> insultsOptedOut,
             UUID target,
+            UUID previous,
+            Map<UUID, String> names) {
+        Optional<UUID> fresh = lowest(affinities, insultsOptedOut, target, previous, names);
+        return fresh.isPresent() ? fresh : lowest(affinities, insultsOptedOut, target, null, names);
+    }
+
+    private static Optional<UUID> lowest(
+            Map<UUID, Integer> affinities,
+            Predicate<UUID> insultsOptedOut,
+            UUID target,
+            UUID excluded,
             Map<UUID, String> names) {
         return affinities.entrySet().stream()
                 .filter(entry -> !entry.getKey().equals(target))
+                .filter(entry -> !entry.getKey().equals(excluded))
                 .filter(entry -> isLow(entry.getValue()))
                 .filter(entry -> !insultsOptedOut.test(entry.getKey()))
                 .filter(entry -> names.containsKey(entry.getKey()))
                 .min(Comparator.comparingInt((Map.Entry<UUID, Integer> entry) -> entry.getValue())
                         .thenComparing(entry -> names.get(entry.getKey())))
-                .map(entry -> names.get(entry.getKey()));
+                .map(Map.Entry::getKey);
     }
 
     private static boolean isLow(int affinity) {

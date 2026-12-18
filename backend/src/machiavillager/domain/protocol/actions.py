@@ -383,6 +383,8 @@ class QueryAction(ActionEnvelope):
 # The whole book is sent each time, so the mod replaces it and never has to merge entries.
 MAX_BOOK_ENTRIES: Final = 16
 MAX_BOOK_ENTRY_LENGTH: Final = 256
+MAX_PENDING: Final = 5
+MAX_PENDING_LENGTH: Final = 200
 
 
 class BookEntry(ClosedModel):
@@ -404,6 +406,16 @@ class DeliverBlackBookArgs(ClosedModel):
 
     entries: Annotated[list[BookEntry], Field(max_length=MAX_BOOK_ENTRIES)] = Field(
         description="Every entry of the book, 0 to 16, one per player. Replaces the old book."
+    )
+    pending: Annotated[
+        list[Annotated[str, StringConstraints(min_length=1, max_length=MAX_PENDING_LENGTH)]],
+        Field(max_length=MAX_PENDING),
+    ] = Field(
+        default_factory=list,
+        description=(
+            "The texts of his unfinished goals, 0 to 5, each 1 to 200 characters. They become the "
+            "last page of the book. Optional: an older backend sends none, so the page is left out."
+        ),
     )
 
 

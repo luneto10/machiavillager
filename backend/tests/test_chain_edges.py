@@ -11,7 +11,9 @@ def test_every_background_event_type_has_a_route():
     # Why: an event in the ModEvent union with no route would raise KeyError in the socket loop.
     union = get_args(get_args(ModEvent)[0])
     background = {
-        event for event in union if event.__name__ not in ("DevModelEvent", "SettingsChangedEvent")
+        event
+        for event in union
+        if event.__name__ not in ("DevModelEvent", "SettingsChangedEvent", "MemoryWipedEvent")
     }
 
     assert set(_ROUTES) == background

@@ -1,0 +1,1 @@
+{"v": 1, "type": "action", "request_id": "act_01HZX8K2MA", "action": "deliver_black_book", "args": {"entries": [{"player_name": "Luciano", "text": "Gave me a pie. Suspicious generosity."}], "pending": ["Get Pulin to hand over the iron.", "Keep Ana close until the vote."]}, "timeout_ms": 5000}

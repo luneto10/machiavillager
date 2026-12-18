@@ -12,6 +12,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
+import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.minecraft.meeting.MeetingAnswers;
@@ -207,6 +208,22 @@ public final class BridgeLifecycle {
         session.client().setSettings(language.tag(), profanity.wire());
         session.client().trySend(new SettingsChangedEvent(
                 EventIds.newEventId(), Instant.now(), language.tag(), profanity.wire()));
+    }
+
+    /**
+     * Runs on the server thread after the operator erases his memory of this world. The cached lines were written from
+     * that memory, so they go, and the backend is told to clear what it keeps. Nothing is waited for.
+     */
+    public static void memoryWiped() {
+        Session session = activeSession;
+        if (session == null) {
+            return;
+        }
+        session.lines().clear();
+        if (session.client() == null) {
+            return;
+        }
+        session.client().trySend(new MemoryWipedEvent(EventIds.newEventId(), Instant.now()));
     }
 
     /** Dev: the model label the boss bar shows. Back to "no reply yet" when the bridge is off or restarted. */

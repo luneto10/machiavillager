@@ -37,6 +37,10 @@ DEBT_NEEDS_ITEM: Final = "refused: a request needs an item"
 BAD_ITEM: Final = "refused: unknown item"
 DEBT_NEEDS_AMOUNT: Final = "refused: a request needs an amount"
 BAD_AMOUNT: Final = f"refused: amount must be {MIN_DEBT_AMOUNT} to {MAX_DEBT_AMOUNT}"
+
+# Every table that holds what he remembers. A wipe empties them; the schema and its version stay.
+WIPED_TABLES: Final[tuple[str, ...]] = ("messages", "memories", "summaries", "goals", "book")
+
 # One entry per schema version: entry n takes the database from user_version n-1 to n. A later
 # slice adds its change as the next entry, so an old file is upgraded when it is opened.
 MIGRATIONS: Final[tuple[str, ...]] = (
@@ -282,6 +286,13 @@ class WorldDatabase:
         # The total paid so far: a request paid in full names the whole of what was asked.
         row = self._connection.execute("SELECT paid FROM goals WHERE id = ?", (goal_id,)).fetchone()
         return 0 if row is None else row[0]
+
+    def wipe(self) -> None:
+        """Erase what he remembers of this world. One transaction, so a wipe is never half done."""
+
+        with self._connection:
+            for table in WIPED_TABLES:
+                self._connection.execute(f"DELETE FROM {table}")
 
     def _make_room(self, player: str) -> None:
         """Drop the player's oldest note when one more would pass the cap."""
