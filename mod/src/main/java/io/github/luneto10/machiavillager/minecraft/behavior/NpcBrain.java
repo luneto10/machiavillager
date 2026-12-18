@@ -3,6 +3,7 @@ package io.github.luneto10.machiavillager.minecraft.behavior;
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.application.ChooseNextAction;
 import io.github.luneto10.machiavillager.domain.WeightedDice;
+import io.github.luneto10.machiavillager.domain.behavior.BarkGate;
 import io.github.luneto10.machiavillager.domain.behavior.GiftRule;
 import io.github.luneto10.machiavillager.domain.behavior.HitReaction;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
@@ -66,6 +67,8 @@ public final class NpcBrain {
     // After a player tells him to stop following, no new follow is chosen before this game time (ticks).
     private long followPausedUntil;
     private final BrainDebugOverlay overlay = new BrainDebugOverlay();
+    // Holds unprompted speech after damage or combat, with one deferred line. Forced dev actions skip it.
+    private final BarkGate<Runnable> barkGate = new BarkGate<>();
     private final VillageFinder villages = new VillageFinder();
     // True while a bridge speech is running; the brain then makes no new decision, so no bark talks over it.
     private final BooleanSupplier speaking;
@@ -97,11 +100,22 @@ public final class NpcBrain {
 
     /** Called every server tick. Decides again when the timer runs out, then acts on the decision. */
     public void tick(PathfinderMob npc, ServerLevel level) {
+        long now = level.getGameTime();
+        // A mob or player still counts as hitting him while vanilla keeps its last-hurt record.
+        if (npc.getLastHurtByMob() != null || npc.getLastHurtByPlayer() != null) {
+            barkGate.markQuiet(now);
+        }
+
         // A meeting owns him: decisions wait until it ends, while the story clock keeps running.
         if (summons.active()) {
             summons.tick(npc, level);
         } else if (decisionTimer.tick() && !speaking.getAsBoolean()) {
             decide(npc, level);
+        }
+
+        // A held line goes out once the quiet window ends, never over a bridge speech or inside a meeting.
+        if (!speaking.getAsBoolean() && !summons.active()) {
+            barkGate.release(now).ifPresent(deferred -> deferred.speech().run());
         }
         if (storyClock.tick()) {
             // Before the presence check: a retry is due whether or not anyone is near.
@@ -125,6 +139,7 @@ public final class NpcBrain {
     /** Called when he is removed from the world (dead, or his chunk unloaded): his dev bars go with him. */
     public void onRemoved() {
         overlay.hideAll();
+        barkGate.clear();
     }
 
     /** Removed mid-meeting: the player is sent back now, so nobody is stranded away from home. */
@@ -140,6 +155,7 @@ public final class NpcBrain {
     public void onHurtBy(PathfinderMob npc, ServerLevel level, Player attacker) {
         UUID attackerId = attacker.getUUID();
         long now = level.getGameTime();
+        barkGate.markQuiet(now);
         // Asked before the hit is applied, so the speech cooldown is its own and never depends on the affinity loss.
         boolean mayReact = hitReaction.mayReact(attackerId, now);
         StoryData data = story(level);
@@ -337,10 +353,34 @@ public final class NpcBrain {
             case NpcAction.Wander _ -> {
                 // Nothing to do here: the vanilla stroll goal runs whenever MOVE is free.
             }
-            case NpcAction.Bark bark -> bark(npc, level, bark.listener(), forced);
-            case NpcAction.Hint hint -> giveHint(npc, level, hint.listener(), forced);
+            case NpcAction.Bark bark -> speakUnprompted(
+                    npc, level, LineKind.BARK, forced, () -> bark(npc, level, bark.listener(), forced));
+            case NpcAction.Hint hint -> speakUnprompted(
+                    npc, level, LineKind.HINT, forced, () -> giveHint(npc, level, hint.listener(), forced));
             case NpcAction.Summon summon -> summons.start(npc, level, summon.target());
-            case NpcAction.Mutter() -> mutter(npc, level, forced);
+            case NpcAction.Mutter() -> speakUnprompted(
+                    npc, level, LineKind.MUTTER, forced, () -> mutter(npc, level, forced));
+        }
+    }
+
+    // Speaks an unprompted line now, or holds it in the gate during a quiet window. Forced dev actions never wait.
+    private void speakUnprompted(PathfinderMob npc, ServerLevel level, LineKind kind, boolean forced, Runnable speak) {
+        if (forced) {
+            speak.run();
+            return;
+        }
+        // A held line may run much later: it is dropped if he died or was removed in the meantime.
+        Runnable guarded = () -> {
+            if (npc.isAlive() && !npc.isRemoved()) {
+                speak.run();
+            }
+        };
+        BarkGate.Outcome outcome = barkGate.offer(kind, level.getGameTime(), guarded);
+        if (outcome == BarkGate.Outcome.SPEAK_NOW) {
+            speak.run();
+        } else {
+            Machiavillager.LOGGER.info(
+                    "Machiavillager held {} line: {} (suppressed {})", kind, outcome, barkGate.suppressed());
         }
     }
 
