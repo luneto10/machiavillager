@@ -5,6 +5,7 @@ import io.github.luneto10.machiavillager.domain.army.SharedVoice;
 import io.github.luneto10.machiavillager.domain.Barks;
 import io.github.luneto10.machiavillager.domain.faction.FactionRules;
 import io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction;
+import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcBody;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
@@ -46,7 +47,7 @@ public class SoldierEntity extends NpcBody {
     // A soldier warns the same player at most this often, in ticks.
     private static final int WARN_COOLDOWN_TICKS = 400;
     private static final int WARN_CHECK_TICKS = 20;
-    private static final long WARN_PAUSE_TICKS = 200;
+    private static final long WARN_PAUSE_TICKS = 600;
 
     private static final Barks WARN_LINES = new Barks(
             "About face, rebel.",
@@ -57,7 +58,7 @@ public class SoldierEntity extends NpcBody {
             "O Império está de olho em você.",
             "Mais um passo e você vai se arrepender.");
 
-    // The army speaks with one voice: of all the soldiers that want to warn, one does, then ten seconds of quiet.
+    // The army speaks with one voice: of all the soldiers that want to warn, one does, then thirty seconds of quiet.
     private static final SharedVoice VOICE = new SharedVoice(WARN_PAUSE_TICKS);
 
     private long nextWarnTick;
@@ -90,12 +91,20 @@ public class SoldierEntity extends NpcBody {
 
     // What this soldier does about a player: read at the moment of choosing, so a changed faction counts at once.
     private Reaction reactionTo(LivingEntity player, ServerLevel level) {
+        // A meeting is a truce: while he talks to a player the soldiers say nothing and lift no hand.
+        if (meetingOn(level)) {
+            return Reaction.IGNORE;
+        }
         StoryData data = StoryData.get(level.getServer());
         return FactionRules.reaction(
                 data.standingOf(player.getUUID()),
                 data.progress().phase(),
                 rank(),
                 distanceTo(player));
+    }
+
+    private static boolean meetingOn(ServerLevel level) {
+        return MachiavillagerLookup.find(level.getServer()).map(MachiavillagerEntity::inMeeting).orElse(false);
     }
 
     private boolean chases(LivingEntity player, ServerLevel level) {
@@ -146,9 +155,10 @@ public class SoldierEntity extends NpcBody {
     }
 
     // The limit on aggression: a chase ends after a while or when the player runs away, and the soldier rests.
-    private void limitChase() {
+    private void limitChase(ServerLevel level) {
+        // A meeting ends every chase of a player at once, even a revenge.
         if (getTarget() instanceof Player player
-                && FactionRules.givesUp(tickCount - chaseStartTick, distanceTo(player))) {
+                && (meetingOn(level) || FactionRules.givesUp(tickCount - chaseStartTick, distanceTo(player)))) {
             setTarget(null);
             restUntilTick = tickCount + FactionRules.REST_TICKS;
         }
@@ -236,7 +246,7 @@ public class SoldierEntity extends NpcBody {
                         this, Player.class, 10, true, false, this::chases));
             }
         }
-        limitChase();
+        limitChase(level);
         if (tickCount % WARN_CHECK_TICKS == 0) {
             warnNearbyRebel(level);
         }

@@ -14,15 +14,22 @@ public final class SummonOption implements ActionOption {
     private static final int REGIME_WEIGHT = 16;
     private static final int WAR_WEIGHT = 16;
 
+    // A rebel is called in far less often: he does not follow them either, so summons would otherwise be all he does.
+    private static final int ENEMY_DIVISOR = 4;
+
     @Override
     public void propose(Situation now, WeightedDice.Builder<NpcAction> candidates) {
         int weight = weightFor(now.phase());
 
         for (NearbyPlayer player : now.nearbyPlayers()) {
             if (player.distance() >= MIN_DISTANCE && now.isSummonable(player.id())) {
-                candidates.add(new NpcAction.Summon(player.id()), weight);
+                candidates.add(new NpcAction.Summon(player.id()), weightFor(now, player.id(), weight));
             }
         }
+    }
+
+    private static int weightFor(Situation now, java.util.UUID player, int base) {
+        return now.isEnemy(player) ? Math.max(1, base / ENEMY_DIVISOR) : base;
     }
 
     private static int weightFor(Phase phase) {

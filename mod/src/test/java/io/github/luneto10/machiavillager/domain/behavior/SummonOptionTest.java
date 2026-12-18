@@ -32,6 +32,20 @@ class SummonOptionTest {
     }
 
     @Test
+    void anEnemyIsSummonedFarLessOften() {
+        Situation now = new Situation(
+                Mood.CALM,
+                List.of(new NearbyPlayer(PLAYER, "Pat", FAR, 50)),
+                Phase.REGIME,
+                0,
+                Set.of(PLAYER),
+                Set.of(),
+                Set.of(PLAYER));
+
+        assertEquals(REGIME_WEIGHT / 4, propose(now).weightOf(new NpcAction.Summon(PLAYER)));
+    }
+
+    @Test
     void farAndSummonable_isProposed() {
         WeightedDice<NpcAction> dice = propose(situation(Phase.REGIME, FAR, true));
 
