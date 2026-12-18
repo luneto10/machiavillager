@@ -5,17 +5,22 @@ import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.meeting.Briefing;
+import io.github.luneto10.machiavillager.domain.meeting.GossipChoice;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingTalk;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.PlanRules;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
+import io.github.luneto10.machiavillager.minecraft.world.Players;
 import io.github.luneto10.machiavillager.minecraft.world.VillageFinder;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -32,15 +37,33 @@ final class MeetingRequests {
                 .or(() -> villages.lastKnown().map(at -> new Plan.Target(at.getX(), at.getZ())));
     }
 
+    /** The player he talks badly about, or null when no one he can name fits. Online players and players the server's name cache knows can be named. */
+    static String gossipAbout(ServerLevel level, StoryData data, UUID target) {
+        Map<UUID, String> names = new HashMap<>();
+        for (UUID player : data.relationships().affinities().keySet()) {
+            // Offline players count too: gossip about someone who is away reads more natural.
+            ServerPlayer online = Players.online(level, player);
+            if (online != null) {
+                names.put(player, online.getPlainTextName());
+            } else {
+                level.getServer().services().nameToIdCache().get(player)
+                        .ifPresent(known -> names.put(player, known.name()));
+            }
+        }
+        return GossipChoice.pick(data.relationships().affinities(), data::isInsultsOptedOut, target, names)
+                .orElse(null);
+    }
+
     /** The facts the domain reads to pick which topics come up. */
-    static Briefing briefing(StoryData data, UUID target, boolean villageKnown) {
+    static Briefing briefing(StoryData data, UUID target, boolean villageKnown, String gossipAbout) {
         return new Briefing(
                 data.progress().phase(),
                 villageKnown,
                 data.relationships().affinityOf(target),
                 data.relationships().independence(),
                 data.stanceOf(target),
-                planReady(data));
+                planReady(data),
+                gossipAbout);
     }
 
     /** The request for the whole talk, asked once at the warning. */
@@ -51,7 +74,8 @@ final class MeetingRequests {
             UUID target,
             StoryData data,
             List<Topic> agenda,
-            Optional<Plan.Target> village) {
+            Optional<Plan.Target> village,
+            String gossipAbout) {
         return new MeetingNeededEvent(
                 EventIds.newEventId(),
                 Instant.now(),
@@ -64,7 +88,8 @@ final class MeetingRequests {
                 data.stanceOf(target),
                 agenda,
                 village.orElse(null),
-                planScheme(data));
+                planScheme(data),
+                gossipAbout);
     }
 
     /** The request for the line that answers what the player said; {@code spoken} is what he already said. */

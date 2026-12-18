@@ -19,6 +19,7 @@ import java.util.Objects;
  * @param y his block y coordinate
  * @param z his block z coordinate
  * @param ifAskedToCome what he does if the speaker asks him to come
+ * @param insultsOptOut whether the speaker asked him not to insult them
  */
 public record NpcSnapshot(
         Phase phase,
@@ -30,7 +31,8 @@ public record NpcSnapshot(
         int x,
         int y,
         int z,
-        ComeAnswer ifAskedToCome) {
+        ComeAnswer ifAskedToCome,
+        boolean insultsOptOut) {
 
     /** Null checks only. The list is copied, so the record cannot change after it is built. */
     public NpcSnapshot {

@@ -100,7 +100,10 @@ public final class StoryData extends SavedData {
                             .forGetter(data -> data.blackBook),
                     // Optional, so saves from before per-world settings still load: the world takes the config default.
                     LANGUAGE_CODEC.optionalFieldOf("npc_language").forGetter(data -> data.npcLanguage),
-                    PROFANITY_CODEC.optionalFieldOf("profanity").forGetter(data -> data.profanity))
+                    PROFANITY_CODEC.optionalFieldOf("profanity").forGetter(data -> data.profanity),
+                    // Optional, so saves from before the insults command still load: nobody has opted out yet.
+                    Codec.list(UUIDUtil.STRING_CODEC).optionalFieldOf("insults_opt_out", List.of())
+                            .forGetter(data -> List.copyOf(data.insultsOptOut)))
             .apply(instance, StoryData::restore));
 
     private static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
@@ -121,10 +124,12 @@ public final class StoryData extends SavedData {
     // Empty until the world's settings are set; the first read then takes the config default and saves it here.
     private Optional<NpcLanguage> npcLanguage;
     private Optional<Profanity> profanity;
+    // The players who asked not to be insulted. Empty until someone opts out.
+    private Set<UUID> insultsOptOut;
 
     public StoryData() {
         this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of(), List.of(),
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), Set.of());
     }
 
     private StoryData(
@@ -137,7 +142,8 @@ public final class StoryData extends SavedData {
             Map<UUID, Long> lastGiftTicks,
             List<BookEntry> blackBook,
             Optional<NpcLanguage> npcLanguage,
-            Optional<Profanity> profanity) {
+            Optional<Profanity> profanity,
+            Set<UUID> insultsOptOut) {
         this.progress = progress;
         this.relationships = relationships;
         this.summonOptOut = summonOptOut;
@@ -148,6 +154,7 @@ public final class StoryData extends SavedData {
         this.blackBook = blackBook;
         this.npcLanguage = npcLanguage;
         this.profanity = profanity;
+        this.insultsOptOut = insultsOptOut;
     }
 
     /** Loads the story of this server, or creates a fresh one the first time. */
@@ -215,6 +222,23 @@ public final class StoryData extends SavedData {
             updated.remove(player);
         }
         summonOptOut = Set.copyOf(updated);
+        setDirty();
+    }
+
+    /** Whether this player asked him not to insult them. */
+    public boolean isInsultsOptedOut(UUID player) {
+        return insultsOptOut.contains(player);
+    }
+
+    /** Turns this player's insults off or on. Replaces the set, so the saved value is never edited in place. */
+    public void setInsultsOptedOut(UUID player, boolean optedOut) {
+        Set<UUID> updated = new HashSet<>(insultsOptOut);
+        if (optedOut) {
+            updated.add(player);
+        } else {
+            updated.remove(player);
+        }
+        insultsOptOut = Set.copyOf(updated);
         setDirty();
     }
 
@@ -343,7 +367,8 @@ public final class StoryData extends SavedData {
             Map<UUID, Long> lastGiftTicks,
             List<BookEntry> blackBook,
             Optional<NpcLanguage> npcLanguage,
-            Optional<Profanity> profanity) {
+            Optional<Profanity> profanity,
+            List<UUID> insultsOptOut) {
         // A phase nobody knows (an edited or corrupt save) falls back instead of throwing, like the stance does.
         Phase restoredPhase = savedPhase(phase, Phase.PARTNER);
         // Say so once, so a reset save is never silent; the unknown text itself is not logged.
@@ -362,7 +387,8 @@ public final class StoryData extends SavedData {
                 Map.copyOf(lastGiftTicks),
                 List.copyOf(blackBook),
                 npcLanguage,
-                profanity);
+                profanity,
+                Set.copyOf(insultsOptOut));
     }
 
     static Phase savedPhase(String saved, Phase fallback) {

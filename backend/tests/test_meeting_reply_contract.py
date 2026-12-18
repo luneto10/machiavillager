@@ -200,12 +200,12 @@ def test_reply_data_is_accepted():
     assert len(data.talk) == 2
 
 
-def test_reply_talk_needs_one_to_seven_lines():
+def test_reply_talk_needs_one_to_eight_lines():
     with pytest.raises(ValidationError):
         MeetingReplyData(**_reply(talk=[]))
     with pytest.raises(ValidationError):
-        MeetingReplyData(**_reply(talk=["Hi."] * 8))
-    assert len(MeetingReplyData(**_reply(talk=["Hi."] * 7)).talk) == 7
+        MeetingReplyData(**_reply(talk=["Hi."] * 9))
+    assert len(MeetingReplyData(**_reply(talk=["Hi."] * 8)).talk) == 8
 
 
 def test_reply_talk_line_of_201_characters_is_rejected():

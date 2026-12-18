@@ -125,6 +125,7 @@ public final class DevCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> root() {
         var root = Commands.literal("machiavillager")
                 .then(PlayerCommands.summons())
+                .then(PlayerCommands.insults())
                 .then(PlayerCommands.spawn())
                 .then(PlayerCommands.bridge())
                 .then(SettingsCommands.settings());

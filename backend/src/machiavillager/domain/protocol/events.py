@@ -99,6 +99,13 @@ class NpcSnapshot(ClosedModel):
             'Example: "comes".'
         )
     )
+    insults_opt_out: bool = Field(
+        default=False,
+        description=(
+            "Whether the player who spoke asked him not to insult them, with the mod's insults "
+            "command. Set by the mod; absent means false. Example: true."
+        ),
+    )
 
 
 class PlayerChatData(ClosedModel):

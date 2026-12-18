@@ -94,13 +94,13 @@ class SummonAgendaTest {
 
     @Test
     void question_staysOutWithoutAPlan() {
-        assertFalse(SummonAgenda.build(new Briefing(Phase.REGIME, true, 80, NO_INDEPENDENCE, Stance.UNDECIDED, false))
+        assertFalse(SummonAgenda.build(new Briefing(Phase.REGIME, true, 80, NO_INDEPENDENCE, Stance.UNDECIDED, false, null))
                 .contains(Topic.QUESTION));
     }
 
     @Test
     void question_staysOutWithoutAKnownVillage() {
-        assertFalse(SummonAgenda.build(new Briefing(Phase.REGIME, false, 80, NO_INDEPENDENCE, Stance.UNDECIDED, true))
+        assertFalse(SummonAgenda.build(new Briefing(Phase.REGIME, false, 80, NO_INDEPENDENCE, Stance.UNDECIDED, true, null))
                 .contains(Topic.QUESTION));
     }
 
@@ -113,7 +113,7 @@ class SummonAgendaTest {
                     for (boolean knows : new boolean[] {false, true}) {
                         for (boolean plan : new boolean[] {false, true}) {
                             List<Topic> agenda = SummonAgenda.build(
-                                    new Briefing(phase, knows, affinity, NO_INDEPENDENCE, stance, plan));
+                                    new Briefing(phase, knows, affinity, NO_INDEPENDENCE, stance, plan, null));
                             if (agenda.contains(Topic.QUESTION)) {
                                 questions++;
                                 assertTrue(agenda.contains(Topic.VILLAGE), () -> "question without village: " + agenda);
@@ -127,10 +127,24 @@ class SummonAgendaTest {
     }
 
     private static Briefing briefing(boolean knowsVillage, int affinity, int independence) {
-        return new Briefing(Phase.SEEDS, knowsVillage, affinity, independence, Stance.UNDECIDED, false);
+        return new Briefing(Phase.SEEDS, knowsVillage, affinity, independence, Stance.UNDECIDED, false, null);
     }
 
     private static Briefing briefingAt(Phase phase, int affinity, Stance stance) {
-        return new Briefing(phase, true, affinity, NO_INDEPENDENCE, stance, true);
+        return new Briefing(phase, true, affinity, NO_INDEPENDENCE, stance, true, null);
+    }
+
+    @Test
+    void gossip_comesAfterTheVillageWhenAPlayerIsNamed() {
+        Briefing named = new Briefing(Phase.SEEDS, true, NEUTRAL_AFFINITY, NO_INDEPENDENCE, Stance.UNDECIDED, false, "Ana");
+
+        assertEquals(
+                List.of(Topic.OPENING, Topic.STATUS, Topic.VILLAGE, Topic.GOSSIP, Topic.CLOSING),
+                SummonAgenda.build(named));
+    }
+
+    @Test
+    void gossip_staysOutWhenNoPlayerIsNamed() {
+        assertFalse(SummonAgenda.build(briefing(true, NEUTRAL_AFFINITY, NO_INDEPENDENCE)).contains(Topic.GOSSIP));
     }
 }

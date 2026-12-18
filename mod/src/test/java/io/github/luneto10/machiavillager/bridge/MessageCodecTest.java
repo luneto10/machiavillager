@@ -69,7 +69,7 @@ class MessageCodecTest {
 
     private static NpcSnapshot snapshot() {
         return new NpcSnapshot(Phase.SEEDS, Mood.BORED, 37, 63, List.of("Luciano", "Ana"),
-                "minecraft:the_nether", -12, 70, 48, ComeAnswer.OTHER_DIMENSION);
+                "minecraft:the_nether", -12, 70, 48, ComeAnswer.OTHER_DIMENSION, false);
     }
 
     @Test
@@ -552,9 +552,27 @@ class MessageCodecTest {
     void encode_omitsVillageWhenTheTalkDoesNotNameIt() {
         MeetingNeededEvent event = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
                 "meet_01HZX8K2M9", "Ana", Phase.PARTNER, Mood.IRRITATED, 12, 75, Stance.UNDECIDED,
-                List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING), null, null);
+                List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING), null, null, null);
 
         assertFalse(MessageCodec.encode(event).contains("village"));
+    }
+
+    @Test
+    void encode_writesGossipAboutWhenTheTalkGossips() {
+        MeetingNeededEvent event = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "meet_01HZX8K2M9", "Luciano", Phase.SEEDS, Mood.CALM, 62, 40, Stance.UNDECIDED,
+                List.of(Topic.OPENING, Topic.GOSSIP, Topic.CLOSING), null, null, "Ana");
+
+        assertTrue(MessageCodec.encode(event).contains("\"gossip_about\":\"Ana\""));
+    }
+
+    @Test
+    void encode_writesInsultsOptOutOnlyWhenThePlayerOptedOut() {
+        NpcSnapshot optedOut = new NpcSnapshot(Phase.SEEDS, Mood.BORED, 37, 63, List.of(), "minecraft:overworld",
+                1, 64, 2, ComeAnswer.COMES, true);
+
+        assertTrue(MessageCodec.encode(chatEvent(Optional.of(optedOut))).contains("\"insults_opt_out\":true"));
+        assertFalse(MessageCodec.encode(chatEvent(Optional.of(snapshot()))).contains("insults_opt_out"));
     }
 
     @Test

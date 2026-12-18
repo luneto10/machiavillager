@@ -112,8 +112,27 @@ class ProtocolRecordsTest {
     }
 
     private static MeetingNeededEvent meeting(List<Topic> topics, Plan.Target village, Scheme scheme) {
+        return meeting(topics, village, scheme, null);
+    }
+
+    private static MeetingNeededEvent meeting(
+            List<Topic> topics, Plan.Target village, Scheme scheme, String gossipAbout) {
         return new MeetingNeededEvent("evt_0123456789abcdef", Instant.EPOCH, "meet_0123456789abcdef", "Luciano",
-                Phase.SEEDS, Mood.CALM, 50, 0, Stance.UNDECIDED, topics, village, scheme);
+                Phase.SEEDS, Mood.CALM, 50, 0, Stance.UNDECIDED, topics, village, scheme, gossipAbout);
+    }
+
+    @Test
+    void meetingNeeded_gossipNeedsTheNameWhenTheTalkGossips() {
+        List<Topic> talk = List.of(Topic.OPENING, Topic.GOSSIP, Topic.CLOSING);
+
+        assertThrows(IllegalArgumentException.class, () -> meeting(talk, null, null, null));
+        assertDoesNotThrow(() -> meeting(talk, null, null, "Ana"));
+    }
+
+    @Test
+    void meetingNeeded_gossipNameIsRefusedWhenTheTalkDoesNotGossip() {
+        assertThrows(IllegalArgumentException.class,
+                () -> meeting(List.of(Topic.OPENING, Topic.CLOSING), null, null, "Ana"));
     }
 
     @Test

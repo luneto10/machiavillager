@@ -54,6 +54,7 @@ def _event(
     topics: list[str] | None = None,
     village: dict | None = None,
     scheme: str | None = None,
+    gossip_about: str | None = None,
 ) -> MeetingNeededEvent:
     fields: dict[str, Any] = {
         "meeting_id": meeting_id,
@@ -69,6 +70,8 @@ def _event(
         fields["village"] = village
     if scheme is not None:
         fields["scheme"] = scheme
+    if gossip_about is not None:
+        fields["gossip_about"] = gossip_about
     return MeetingNeededEvent(
         v=PROTOCOL_VERSION,
         type="event",
@@ -90,6 +93,7 @@ def _handler(
     clock: Any = None,
     meetings_per_hour: int = 12,
     language: Any = lambda: "en",
+    book: Any = None,
 ) -> HandleMeetingNeeded:
     return HandleMeetingNeeded(
         writer,
@@ -100,6 +104,7 @@ def _handler(
         language=language,
         profanity=lambda: "mild",
         meetings_per_hour=meetings_per_hour,
+        book=book,
     )
 
 
@@ -317,6 +322,61 @@ def test_the_scheme_reaches_the_prompt_as_the_plan_and_the_post():
     facts = writer.requests[0].messages[3].content
     assert "His plan: the Emerald Empire, built as an empire held by an army" in facts
     assert "as the general, named in the language of the talk" in facts
+
+
+class FakeBook:
+    """Stands in for the Black Book: the (player name, text) notes the world holds."""
+
+    def __init__(self, entries: list[tuple[str, str]]) -> None:
+        self._entries = entries
+
+    def book_entries(self) -> list[tuple[str, str]]:
+        return self._entries
+
+
+GOSSIP_LINES = [
+    "Luciano, sit down.",
+    "Have you heard about Ana? Keep your distance.",
+    "That is all, you may go.",
+]
+
+
+def test_gossip_notes_about_the_named_player_reach_the_prompt_only():
+    writer = FakeMeetingWriter(GOSSIP_LINES)
+    book = FakeBook([("Ana", "stole two emeralds"), ("Bob", "helped at the farm")])
+
+    _run(
+        _handler(writer, FakeBridge(), book=book),
+        _event(topics=["opening", "gossip", "closing"], gossip_about="Ana"),
+    )
+
+    facts = writer.requests[0].messages[3].content
+    assert "- stole two emeralds" in facts
+    assert "helped at the farm" not in facts
+
+
+def test_gossip_with_no_notes_written_says_so_and_sends_the_talk():
+    writer = FakeMeetingWriter(GOSSIP_LINES)
+    bridge = FakeBridge()
+
+    _run(
+        _handler(writer, bridge, book=FakeBook([])),
+        _event(topics=["opening", "gossip", "closing"], gossip_about="Ana"),
+    )
+
+    assert "he has written no notes on them" in writer.requests[0].messages[3].content
+    assert len(bridge.actions) == 1
+
+
+def test_gossip_without_a_book_says_the_notes_do_not_reach_the_talk():
+    writer = FakeMeetingWriter(GOSSIP_LINES)
+
+    _run(
+        _handler(writer, FakeBridge()),
+        _event(topics=["opening", "gossip", "closing"], gossip_about="Ana"),
+    )
+
+    assert "no notes on them reach this talk" in writer.requests[0].messages[3].content
 
 
 def test_the_talk_language_is_read_when_the_talk_is_written():

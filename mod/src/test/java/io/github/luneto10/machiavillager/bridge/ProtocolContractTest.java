@@ -100,7 +100,7 @@ class ProtocolContractTest {
                 Addressed.NAME,
                 Optional.empty(),
                 Optional.of(new NpcSnapshot(Phase.SEEDS, Mood.BORED, 37, 63, List.of("Luciano", "Ana"),
-                        "minecraft:overworld", 120, 64, -340, ComeAnswer.COMES)),
+                        "minecraft:overworld", 120, 64, -340, ComeAnswer.COMES, false)),
                 Optional.of(Stance.ALLY), Optional.empty(), Optional.empty());
 
         List<String> errors = SCHEMA.errors(MessageCodec.encode(event));

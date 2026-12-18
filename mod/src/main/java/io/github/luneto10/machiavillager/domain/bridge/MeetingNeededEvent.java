@@ -23,10 +23,11 @@ import java.util.Objects;
  * @param affinity how much he likes the player, 0 to 100
  * @param independence how far he has broken away, 0 to 100
  * @param stance where the player stands on his plan
- * @param topics the parts of the talk, in order: 2 to 7, starts with opening, ends with closing, no repeats;
+ * @param topics the parts of the talk, in order: 2 to 8, starts with opening, ends with closing, no repeats;
  *     the question, when present, is second to last
  * @param village the village he points out, required exactly when the topics name it; null otherwise
  * @param scheme the scheme of his plan; required when the topics ask the question, null when unknown
+ * @param gossipAbout the player he talks badly about, required exactly when the topics name gossip; null otherwise
  */
 public record MeetingNeededEvent(
         String eventId,
@@ -40,10 +41,11 @@ public record MeetingNeededEvent(
         Stance stance,
         List<Topic> topics,
         Plan.Target village,
-        Scheme scheme) implements BridgeMessage {
+        Scheme scheme,
+        String gossipAbout) implements BridgeMessage {
 
     private static final int MIN_TOPICS = 2;
-    private static final int MAX_TOPICS = 7;
+    private static final int MAX_TOPICS = 8;
 
     /** Null checks, a copy of the topics, then the topic and village rules. The schema bounds the text and numbers. */
     public MeetingNeededEvent {
@@ -79,6 +81,10 @@ public record MeetingNeededEvent(
         // The question is about his plan, so it needs the scheme and the village the plan points at.
         if (topics.contains(Topic.QUESTION) && (scheme == null || village == null)) {
             throw new IllegalArgumentException("question needs scheme and village");
+        }
+        // The gossip names the player he talks about, so the name is given exactly when the talk gossips.
+        if (topics.contains(Topic.GOSSIP) != (gossipAbout != null)) {
+            throw new IllegalArgumentException("gossip_about must be set exactly when topics include gossip");
         }
     }
 }

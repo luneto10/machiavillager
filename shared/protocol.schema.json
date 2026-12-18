@@ -425,7 +425,7 @@
             "minLength": 1,
             "type": "string"
           },
-          "maxItems": 7,
+          "maxItems": 8,
           "minItems": 2,
           "title": "Lines",
           "type": "array"
@@ -1105,12 +1105,13 @@
           "type": "string"
         },
         "topics": {
-          "description": "The parts of the talk, in the order they are spoken. Between 2 and 7 items, no repeats. Starts with \"opening\", ends with \"closing\". \"village\" is listed only when village is set. \"question\" is listed only second to last, right before \"closing\". Example: [\"opening\", \"status\", \"closing\"].",
+          "description": "The parts of the talk, in the order they are spoken. Between 2 and 8 items, no repeats. Starts with \"opening\", ends with \"closing\". \"village\" is listed only when village is set. \"gossip\" is listed only when gossip_about is set. \"question\" is listed only second to last, right before \"closing\". Example: [\"opening\", \"status\", \"closing\"].",
           "items": {
             "enum": [
               "opening",
               "status",
               "village",
+              "gossip",
               "bond",
               "independence",
               "question",
@@ -1118,7 +1119,7 @@
             ],
             "type": "string"
           },
-          "maxItems": 7,
+          "maxItems": 8,
           "minItems": 2,
           "title": "Topics",
           "type": "array"
@@ -1126,6 +1127,14 @@
         "village": {
           "$ref": "#/$defs/MeetingVillage",
           "description": "The village he points out, as x and z. Required when \"village\" is in topics, and omitted otherwise. Explicit null is rejected. Example: {\"x\": 120, \"z\": -340}."
+        },
+        "gossip_about": {
+          "description": "The player he talks badly about, by name. Required when \"gossip\" is in topics, and omitted otherwise. Explicit null is rejected. Example: \"Ana\".",
+          "maxLength": 16,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_]+$",
+          "title": "Gossip About",
+          "type": "string"
         }
       },
       "required": [
@@ -1280,7 +1289,7 @@
             "minLength": 1,
             "type": "string"
           },
-          "maxItems": 7,
+          "maxItems": 8,
           "minItems": 1,
           "title": "Talk",
           "type": "array"
@@ -1467,6 +1476,12 @@
           ],
           "title": "If Asked To Come",
           "type": "string"
+        },
+        "insults_opt_out": {
+          "default": false,
+          "description": "Whether the player who spoke asked him not to insult them, with the mod's insults command. Set by the mod; absent means false. Example: true.",
+          "title": "Insults Opt Out",
+          "type": "boolean"
         }
       },
       "required": [

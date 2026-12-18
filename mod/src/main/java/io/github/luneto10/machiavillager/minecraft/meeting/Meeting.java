@@ -78,6 +78,8 @@ public final class Meeting {
     private List<Topic> agenda = List.of();
     // The spoken line of each agenda topic, in order. Filled with the agenda when the player arrives.
     private List<String> lines = List.of();
+    // The player the talk gossips about, null when it does not; set with the agenda, at the warning.
+    private String gossipAbout;
     // True once the backend was asked for the talk; the question is only put when it was.
     private boolean talkRequested;
     // The question turn is used once: after it, the held closing line is spoken and the meeting ends.
@@ -259,8 +261,10 @@ public final class Meeting {
         Optional<Plan.Target> village = MeetingRequests.talkedVillage(data, context.villages());
 
         // The domain decides which topics come up; the same topics are asked for and later spoken.
-        agenda = SummonAgenda.build(MeetingRequests.briefing(data, target, village.isPresent()));
-        MeetingNeededEvent event = MeetingRequests.needed(meetingId, mood, player, target, data, agenda, village);
+        gossipAbout = MeetingRequests.gossipAbout(context.level(), data, target);
+        agenda = SummonAgenda.build(MeetingRequests.briefing(data, target, village.isPresent(), gossipAbout));
+        MeetingNeededEvent event =
+                MeetingRequests.needed(meetingId, mood, player, target, data, agenda, village, gossipAbout);
 
         // Registered only once the request is queued, so a talk is never awaited for a meeting nobody asked.
         talkRequested = BridgeLifecycle.requestMeeting(event);
@@ -288,6 +292,7 @@ public final class Meeting {
                 phase,
                 village,
                 affinity,
+                gossipAbout,
                 script,
                 topic -> TopicLineKind.of(topic).flatMap(kind -> linePools()
                         .flatMap(pools -> pools.takeScripted(kind, phase, mood, band))));

@@ -97,9 +97,10 @@ class MeetingNeededData(ClosedModel):
         min_length=MIN_MEETING_TOPICS,
         max_length=MAX_MEETING_TOPICS,
         description=(
-            "The parts of the talk, in the order they are spoken. Between 2 and 7 items, no "
+            "The parts of the talk, in the order they are spoken. Between 2 and 8 items, no "
             'repeats. Starts with "opening", ends with "closing". "village" is listed only when '
-            'village is set. "question" is listed only second to last, right before "closing". '
+            'village is set. "gossip" is listed only when gossip_about is set. "question" is '
+            'listed only second to last, right before "closing". '
             'Example: ["opening", "status", "closing"].'
         ),
     )
@@ -110,6 +111,15 @@ class MeetingNeededData(ClosedModel):
         description=(
             'The village he points out, as x and z. Required when "village" is in topics, and '
             'omitted otherwise. Explicit null is rejected. Example: {"x": 120, "z": -340}.'
+        ),
+    )  # type: ignore[assignment]
+    # Not Optional on purpose: explicit null is rejected, and the default None applies when absent.
+    # Required when "gossip" is in topics, refused otherwise: the model validator below checks it.
+    gossip_about: PlayerName = Field(
+        default=None,
+        description=(
+            'The player he talks badly about, by name. Required when "gossip" is in topics, and '
+            'omitted otherwise. Explicit null is rejected. Example: "Ana".'
         ),
     )  # type: ignore[assignment]
 
@@ -125,6 +135,11 @@ class MeetingNeededData(ClosedModel):
             raise ValueError('village is required when "village" is in topics')
         if self.village is not None and not has_village_topic:
             raise ValueError('village must be omitted when "village" is not in topics')
+        has_gossip_topic = "gossip" in self.topics
+        if has_gossip_topic and self.gossip_about is None:
+            raise ValueError('gossip_about is required when "gossip" is in topics')
+        if self.gossip_about is not None and not has_gossip_topic:
+            raise ValueError('gossip_about must be omitted when "gossip" is not in topics')
         # A JSON Schema cannot place one value relative to another, so this rule lives here too.
         if "question" in self.topics and self.topics[-2] != "question":
             raise ValueError('"question" must be the second to last topic, right before "closing"')
