@@ -3,6 +3,7 @@
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -101,6 +102,8 @@ def make_client(**fields: Any) -> TestClient:
     settings = Settings(_env_file=None, **({"bridge_token": SecretStr(TOKEN)} | fields))
     app = create_app(settings)
     app.dependency_overrides[get_settings] = lambda: settings
+    # No world file in ordinary tests, so a hello does not write into backend/data.
+    app.state.services = replace(app.state.services, on_world=lambda world: None)
     return TestClient(app)
 
 

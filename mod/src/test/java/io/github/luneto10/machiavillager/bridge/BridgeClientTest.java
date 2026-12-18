@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 class BridgeClientTest {
     private static final String MOD_VERSION = "0.1.0";
+    private static final String WORLD = "New World-1234567890";
 
     @Test
     void start_withoutToken_staysOff_andStartsNoBridgeThread() {
@@ -34,7 +35,7 @@ class BridgeClientTest {
         try {
             client.start();
 
-            assertDoesNotThrow(() -> client.send(new Hello(MOD_VERSION)));
+            assertDoesNotThrow(() -> client.send(new Hello(MOD_VERSION, WORLD)));
         } finally {
             client.stop();
         }
@@ -45,7 +46,7 @@ class BridgeClientTest {
         BridgeClient client = offClient();
         client.stop();
 
-        assertDoesNotThrow(() -> client.send(new Hello(MOD_VERSION)));
+        assertDoesNotThrow(() -> client.send(new Hello(MOD_VERSION, WORLD)));
     }
 
     @Test
@@ -54,7 +55,7 @@ class BridgeClientTest {
         try {
             client.start();
 
-            assertFalse(client.trySend(new Hello(MOD_VERSION)));
+            assertFalse(client.trySend(new Hello(MOD_VERSION, WORLD)));
         } finally {
             client.stop();
         }
@@ -63,7 +64,7 @@ class BridgeClientTest {
     // Game executor runs inline, and no token is set, so nothing touches the network.
     private static BridgeClient offClient() {
         BridgeConfig config = BridgeConfig.fromEnvironment(Map.of());
-        return new BridgeClient(config, MOD_VERSION, Runnable::run, message -> { });
+        return new BridgeClient(config, MOD_VERSION, WORLD, Runnable::run, message -> { });
     }
 
     private static List<Thread> bridgeThreads() {

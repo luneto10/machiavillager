@@ -79,13 +79,14 @@ public final class BridgeClient {
      *
      * @param config where to connect and the token; without a token the client stays off
      * @param modVersion sent in hello, 1 to 32 characters
+     * @param world the save's id sent in hello, or null to leave it out
      * @param gameThread receives every decoded message that is not handshake or error traffic
      * @param onMessage handles each message on the game thread
      */
     public BridgeClient(
-            BridgeConfig config, String modVersion, Executor gameThread, Consumer<BridgeMessage> onMessage) {
+            BridgeConfig config, String modVersion, String world, Executor gameThread, Consumer<BridgeMessage> onMessage) {
         this.config = Objects.requireNonNull(config, "config");
-        this.hello = new Hello(modVersion);
+        this.hello = new Hello(modVersion, world);
         this.gameThread = Objects.requireNonNull(gameThread, "gameThread");
         this.onMessage = Objects.requireNonNull(onMessage, "onMessage");
         // The HttpClient shares this executor, so every network callback lands on the one bridge thread.

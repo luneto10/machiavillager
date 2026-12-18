@@ -1,5 +1,6 @@
 """What the app wires once at startup, held in one typed place instead of loose app.state fields."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from starlette.requests import HTTPConnection
@@ -28,6 +29,8 @@ class Services:
     handle_lines_needed: HandleLinesNeeded | None = None
     handle_meeting_needed: HandleMeetingNeeded | None = None
     handle_meeting_reply: HandleMeetingReply | None = None
+    # Called after each hello with the world the mod sent, or None; opens that world's memory.
+    on_world: Callable[[str | None], None] = lambda world: None
 
 
 def get_services(connection: HTTPConnection) -> Services:

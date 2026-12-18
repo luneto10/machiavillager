@@ -23,6 +23,7 @@ from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
 from machiavillager.infrastructure.llm_writer import LlmLineWriter
 from machiavillager.infrastructure.persona import read_persona
 from machiavillager.infrastructure.settings import Settings, get_settings
+from machiavillager.infrastructure.world_memory import WorldDatabase, open_world
 
 # Same shape as uvicorn's own lines, so app and server logs read alike.
 LOG_FORMAT = "%(levelname)s:     %(name)s - %(message)s"
@@ -67,6 +68,7 @@ def _build_player_chat(
     settings: Settings,
     bridge: GameBridge,
     writer: LlmLineWriter,
+    store: ConversationStore,
 ) -> HandlePlayerChat | None:
     """The AI reply to player chat, or None when no model has a key to write it."""
 
@@ -76,7 +78,7 @@ def _build_player_chat(
         lambda: HandlePlayerChat(
             writer,
             bridge,
-            ConversationStore(),
+            store,
             read_persona,
             settings.profanity,
             new_request_id,
@@ -160,16 +162,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     game_bridge = ModGameBridge(connections, pending)
     writer = LlmLineWriter.from_settings(effective)
 
+    # One chat store for the app. Each hello attaches the world's database to it.
+    chat_store = ConversationStore()
+    world_database: WorldDatabase | None = None
+
+    def on_world(world: str | None) -> None:
+        nonlocal world_database
+        if world_database is not None:
+            world_database.close()
+        # Detached first, so a failure in open_world leaves memory only, never a closed file.
+        chat_store.attach(None)
+        world_database = open_world(effective.data_dir, world)
+        chat_store.attach(world_database)
+
     # Everything handle_event, the welcome and the dev routes read, built once and never changed.
     app.state.services = Services(
         game_bridge=game_bridge,
         llm_writer=writer,
         dev_echo=effective.dev_echo,
         dev_endpoints=effective.dev_endpoints,
-        handle_player_chat=_build_player_chat(effective, game_bridge, writer),
+        handle_player_chat=_build_player_chat(effective, game_bridge, writer, chat_store),
         handle_lines_needed=_build_lines_needed(effective, game_bridge),
         handle_meeting_needed=_build_meeting_needed(effective, game_bridge),
         handle_meeting_reply=_build_meeting_reply(effective, game_bridge),
+        on_world=on_world,
     )
     app.include_router(router)
 

@@ -79,7 +79,7 @@ final class MessageDecoder {
 
     static BridgeMessage decode(JsonObject object) {
         return switch (string(object, "type")) {
-            case "hello" -> new Hello(string(object, "mod_version"));
+            case "hello" -> new Hello(string(object, "mod_version"), optionalString(object, "world").orElse(null));
             case "welcome" -> new Welcome(object.has("models") ? stringList(object.get("models")) : List.of());
             case "action" -> actionMessage(object);
             case "action_status" -> actionStatus(object);

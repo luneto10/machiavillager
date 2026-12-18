@@ -5,6 +5,7 @@ Time is passed in by the caller, so tests control it and this module never reads
 
 from typing import Final
 
+from machiavillager.application.ports import ConversationLog
 from machiavillager.application.prompt_builder import ConversationLine
 
 # Only the newest lines reach the prompt, so a long chat cannot grow it without limit. Twenty is
@@ -31,6 +32,16 @@ class ConversationStore:
         # Kept apart from _last_at so the gap survives expiry: a long silence is what it measures.
         self._last_player_at: dict[str, float] = {}
         self._gap: dict[str, float | None] = {}
+        self._log: ConversationLog | None = None
+
+    def attach(self, log: ConversationLog | None) -> None:
+        """Sets the log for lines across restarts. Clears memory: a new world starts empty."""
+
+        self._log = log
+        self._lines.clear()
+        self._last_at.clear()
+        self._last_player_at.clear()
+        self._gap.clear()
 
     def add(self, key: str, line: ConversationLine, now: float) -> None:
         # Read before _expire runs, because the gap is measured against the player's previous line.
@@ -44,12 +55,16 @@ class ConversationStore:
 
         # An old conversation is cleared first, so a late line never joins a finished thread.
         self._expire(key, now)
+        # Loaded before the append, or after a restart the new line would start a thread of one.
+        self._hydrate(key, now)
         # Popped and put back, so the dict stays in write order and its first key is the oldest.
         lines = self._lines.pop(key, [])
         lines.append(line)
         del lines[:-MAX_LINES]
         self._lines[key] = lines
         self._last_at[key] = now
+        if self._log is not None:
+            self._log.append(key, line)
 
         # A dict keeps insertion order, so the front is the conversation written to longest ago.
         while len(self._lines) > self._max_conversations:
@@ -61,7 +76,17 @@ class ConversationStore:
 
     def recent(self, key: str, now: float) -> list[ConversationLine]:
         self._expire(key, now)
+        self._hydrate(key, now)
         return list(self._lines.get(key, []))
+
+    def _hydrate(self, key: str, now: float) -> None:
+        # Only a key with nothing in memory reads the log, so a live thread is never reloaded.
+        if self._log is None or key in self._lines:
+            return
+        lines = self._log.load(key, MAX_LINES)
+        if lines:
+            self._lines[key] = lines
+            self._last_at[key] = now
 
     def gap_seconds(self, key: str) -> float | None:
         """Seconds from the player's previous line to their last one; None until they have two."""

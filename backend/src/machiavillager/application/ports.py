@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from machiavillager.application.prompt_builder import PromptMessage
+from machiavillager.application.prompt_builder import ConversationLine, PromptMessage
 from machiavillager.domain.action_gate import ActionKind
 from machiavillager.domain.perception import Need
 from machiavillager.domain.protocol import BackendAction, LineKind, TerminalStatus
@@ -20,6 +20,16 @@ from machiavillager.domain.protocol.common import (
 
 class BridgeUnavailable(Exception):
     """No mod is connected, so an action cannot be sent right now."""
+
+
+class ConversationLog(Protocol):
+    """Keeps the chat lines of each conversation across restarts."""
+
+    def load(self, key: str, limit: int) -> list[ConversationLine]:
+        """Return at most limit of the newest lines, oldest first."""
+
+    def append(self, key: str, line: ConversationLine) -> None:
+        """Store one line at the end of its conversation."""
 
 
 class GameBridge(Protocol):
