@@ -20,7 +20,8 @@ public final class TopicLineKind {
             case VILLAGE -> Optional.of(LineKind.MEETING_VILLAGE);
             case BOND -> Optional.of(LineKind.MEETING_BOND);
             case INDEPENDENCE -> Optional.of(LineKind.MEETING_INDEPENDENCE);
-            // No pool for the question: it is always the fixed English line.
+            // No pool for gossip or the question: their fixed text speaks.
+            case GOSSIP -> Optional.empty();
             case QUESTION -> Optional.empty();
             case CLOSING -> Optional.of(LineKind.MEETING_CLOSING);
         };

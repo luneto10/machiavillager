@@ -183,7 +183,7 @@ def _build_lines_needed(
 
 
 def _build_meeting_needed(
-    settings: Settings, bridge: GameBridge, game_settings: GameSettings
+    settings: Settings, bridge: GameBridge, game_settings: GameSettings, book: BookStore
 ) -> HandleMeetingNeeded | None:
     """The meeting handler, or None when no main-chain model has a key to write a talk."""
 
@@ -200,6 +200,7 @@ def _build_meeting_needed(
             language=game_settings.language,
             profanity=game_settings.profanity,
             meetings_per_hour=settings.meetings_per_hour,
+            book=book,
         ),
     )
 
@@ -283,7 +284,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             game_settings,
         ),
         handle_lines_needed=_build_lines_needed(effective, game_bridge, game_settings),
-        handle_meeting_needed=_build_meeting_needed(effective, game_bridge, game_settings),
+        handle_meeting_needed=_build_meeting_needed(
+            effective, game_bridge, game_settings, world_session
+        ),
         handle_meeting_reply=_build_meeting_reply(effective, game_bridge, game_settings),
         handle_game_event=HandleGameEvent(chat_store, time.monotonic, on_activity=on_activity),
         on_world=on_world,

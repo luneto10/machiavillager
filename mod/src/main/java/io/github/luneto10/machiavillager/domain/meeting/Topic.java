@@ -8,6 +8,8 @@ public enum Topic {
     STATUS,
     /** The village he found. */
     VILLAGE,
+    /** He talks badly about one player he has low feelings for, named in the meeting. */
+    GOSSIP,
     /** How he feels about you. */
     BOND,
     /** That he needs nobody. */

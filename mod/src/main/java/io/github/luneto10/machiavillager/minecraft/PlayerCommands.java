@@ -64,6 +64,22 @@ final class PlayerCommands {
         return 1;
     }
 
+    static LiteralArgumentBuilder<CommandSourceStack> insults() {
+        return Commands.literal("insults")
+                .then(Commands.literal("off").executes(context -> runInsults(context, true)))
+                .then(Commands.literal("on").executes(context -> runInsults(context, false)));
+    }
+
+    // Saves the choice for the player who typed it; he reads it before he insults them or picks them for a gossip.
+    private static int runInsults(CommandContext<CommandSourceStack> context, boolean optOut)
+            throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        UUID playerId = playerId(source);
+        StoryData.get(source.getServer()).setInsultsOptedOut(playerId, optOut);
+        reply(source, optOut ? "He will not insult you anymore." : "He may insult you again.");
+        return 1;
+    }
+
     // There is only one Machiavillager: if he already exists, he is brought to you instead.
     private static int runSpawn(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();

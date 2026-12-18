@@ -25,6 +25,7 @@ public final class AgendaLines {
     private static final String STATUS_WAR = "There are traitors among us. Not you. Probably.";
     private static final String VILLAGE_LINE = "The village at %d, %d. Too many emeralds, too few leaders.";
     private static final String VILLAGE_UNKNOWN_LINE = "Which village? Never mind.";
+    private static final String GOSSIP_LINE = "Have you heard about %s? Keep your distance from them.";
     private static final String BOND_CLOSE_LINE = "You are one of the few people I tolerate. Don't ruin it.";
     private static final String BOND_COLD_LINE = "We need to talk about your attitude. Later. In writing.";
     private static final String INDEPENDENCE_LINE =
@@ -48,13 +49,14 @@ public final class AgendaLines {
             Phase phase,
             Optional<Plan.Target> village,
             int affinity,
+            String gossipAbout,
             List<String> script,
             Function<Topic, Optional<String>> pooled) {
         List<String> lines = new ArrayList<>();
         for (int index = 0; index < topics.size(); index++) {
             Topic topic = topics.get(index);
             lines.add(MeetingScripts.lineAt(script, index, topics.size())
-                    .orElseGet(() -> lineFor(topic, playerName, phase, village, affinity, pooled)));
+                    .orElseGet(() -> lineFor(topic, playerName, phase, village, affinity, gossipAbout, pooled)));
         }
         return List.copyOf(lines);
     }
@@ -65,6 +67,7 @@ public final class AgendaLines {
             Phase phase,
             Optional<Plan.Target> village,
             int affinity,
+            String gossipAbout,
             Function<Topic, Optional<String>> pooled) {
         // A village line needs a village to name; without one the pool is not asked and the written text speaks.
         Optional<String> scripted =
@@ -79,6 +82,7 @@ public final class AgendaLines {
             case OPENING -> OPENING_LINES.pick(ThreadLocalRandom.current()).formatted(playerName);
             case STATUS -> statusLine(phase);
             case VILLAGE -> villageLine(village);
+            case GOSSIP -> GOSSIP_LINE.formatted(gossipAbout);
             case BOND -> affinity >= SummonAgenda.CLOSE_BOND_AFFINITY ? BOND_CLOSE_LINE : BOND_COLD_LINE;
             case INDEPENDENCE -> INDEPENDENCE_LINE;
             case QUESTION -> QUESTION_LINE;

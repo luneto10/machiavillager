@@ -97,7 +97,8 @@ public final class PlayerChatReporter {
                 npc.getBlockX(),
                 npc.getBlockY(),
                 npc.getBlockZ(),
-                ifAskedToCome);
+                ifAskedToCome,
+                story.isInsultsOptedOut(sender.getUUID()));
     }
 
     // Living, non-spectator players within reach of him. The schema caps the list, so the rest are left out.

@@ -9,7 +9,7 @@ from typing import Final
 from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
 from machiavillager.application.delivery import send_logged
 from machiavillager.application.meeting_prompt import build_meeting_prompt
-from machiavillager.application.ports import GameBridge, MeetingRequest, MeetingWriter
+from machiavillager.application.ports import BookStore, GameBridge, MeetingRequest, MeetingWriter
 from machiavillager.application.prompt_builder import ProfanityLevel
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
@@ -97,9 +97,12 @@ class HandleMeetingNeeded:
         language: Callable[[], str],
         profanity: Callable[[], ProfanityLevel],
         meetings_per_hour: int,
+        book: BookStore | None = None,
     ) -> None:
         self._writer = writer
         self._bridge = bridge
+        # Read for the gossip: the Black Book is the only notes store keyed by name.
+        self._book = book
         self._new_request_id = new_request_id
         self._read_persona = read_persona
         self._language = language
@@ -124,6 +127,13 @@ class HandleMeetingNeeded:
         with self._in_flight.hold(meeting_id):
             await self._deliver(event.data)
 
+    def _gossip_notes(self, about: str | None) -> list[str] | None:
+        """His Black Book notes on the gossiped player, by name; None when no book is open."""
+
+        if about is None or self._book is None:
+            return None
+        return [text for name, text in self._book.book_entries() if name == about]
+
     async def _deliver(self, data: MeetingNeededData) -> None:
         """Write the whole talk in one call and send it, only when it passes the checks."""
 
@@ -132,6 +142,7 @@ class HandleMeetingNeeded:
             data,
             language=self._language(),
             profanity=self._profanity(),
+            gossip_notes=self._gossip_notes(data.gossip_about),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.

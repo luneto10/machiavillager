@@ -271,6 +271,8 @@ final class MessageEncoder {
         }
         // The scheme is written only when his plan exists, never as null.
         addScheme(data, event.scheme());
+        // The gossip names its player only when the talk gossips, so the key is left out otherwise.
+        addIfPresent(data, "gossip_about", event.gossipAbout());
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }
 
@@ -379,6 +381,10 @@ final class MessageEncoder {
         json.addProperty("y", npc.y());
         json.addProperty("z", npc.z());
         json.addProperty("if_asked_to_come", Wire.name(npc.ifAskedToCome()));
+        // Written only when the speaker opted out, so an absent key means false, as the schema reads it.
+        if (npc.insultsOptOut()) {
+            json.addProperty("insults_opt_out", true);
+        }
         return json;
     }
 

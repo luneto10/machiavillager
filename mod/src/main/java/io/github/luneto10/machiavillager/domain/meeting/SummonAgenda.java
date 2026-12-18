@@ -24,6 +24,10 @@ public final class SummonAgenda {
             agenda.add(Topic.VILLAGE);
         }
 
+        if (briefing.gossipAbout() != null) {
+            agenda.add(Topic.GOSSIP);
+        }
+
         // Bond is only worth raising when he is clearly warm or clearly cold.
         if (briefing.affinity() >= CLOSE_BOND_AFFINITY || briefing.affinity() <= COLD_BOND_AFFINITY) {
             agenda.add(Topic.BOND);

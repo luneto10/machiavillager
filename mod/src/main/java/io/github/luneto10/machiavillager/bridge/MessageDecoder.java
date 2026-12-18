@@ -306,7 +306,8 @@ final class MessageDecoder {
                 facts.stance(),
                 topics(data.get("topics")),
                 optionalVillage(data),
-                optionalScheme(data));
+                optionalScheme(data),
+                optionalString(data, "gossip_about").orElse(null));
     }
 
     // The mod writes this event; decoding it keeps the contract examples round-tripping.
@@ -405,7 +406,8 @@ final class MessageDecoder {
                 npc.get("x").getAsInt(),
                 npc.get("y").getAsInt(),
                 npc.get("z").getAsInt(),
-                wire(ComeAnswer.class, string(npc, "if_asked_to_come"))));
+                wire(ComeAnswer.class, string(npc, "if_asked_to_come")),
+                npc.has("insults_opt_out") && npc.get("insults_opt_out").getAsBoolean()));
     }
 
     private static BridgeError error(JsonObject object) {

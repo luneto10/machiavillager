@@ -183,6 +183,7 @@
         - [5.1.6.5.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > y`](#oneOf_i4_oneOf_i0_data_npc_y)
         - [5.1.6.5.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > z`](#oneOf_i4_oneOf_i0_data_npc_z)
         - [5.1.6.5.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > if_asked_to_come`](#oneOf_i4_oneOf_i0_data_npc_if_asked_to_come)
+        - [5.1.6.5.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > insults_opt_out`](#oneOf_i4_oneOf_i0_data_npc_insults_opt_out)
       - [5.1.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > stance`](#oneOf_i4_oneOf_i0_data_stance)
       - [5.1.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > stance_minutes_ago`](#oneOf_i4_oneOf_i0_data_stance_minutes_ago)
       - [5.1.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > scheme`](#oneOf_i4_oneOf_i0_data_scheme)
@@ -230,6 +231,7 @@
       - [5.4.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village`](#oneOf_i4_oneOf_i3_data_village)
         - [5.4.6.10.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > x`](#oneOf_i4_oneOf_i3_data_village_x)
         - [5.4.6.10.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > z`](#oneOf_i4_oneOf_i3_data_village_z)
+      - [5.4.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > gossip_about`](#oneOf_i4_oneOf_i3_data_gossip_about)
   - [5.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent`](#oneOf_i4_oneOf_i4)
     - [5.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > v`](#oneOf_i4_oneOf_i4_v)
     - [5.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > type`](#oneOf_i4_oneOf_i4_type)
@@ -1322,7 +1324,7 @@ Specific value: `"deliver_meeting"`
 |                      | Array restrictions |
 | -------------------- | ------------------ |
 | **Min items**        | 2                  |
-| **Max items**        | 7                  |
+| **Max items**        | 8                  |
 | **Items unicity**    | False              |
 | **Additional items** | False              |
 | **Tuple validation** | See below          |
@@ -3053,6 +3055,7 @@ Must be one of:
 | + [y](#oneOf_i4_oneOf_i0_data_npc_y )                               | No      | integer          | No         | -          | Y                 |
 | + [z](#oneOf_i4_oneOf_i0_data_npc_z )                               | No      | integer          | No         | -          | Z                 |
 | + [if_asked_to_come](#oneOf_i4_oneOf_i0_data_npc_if_asked_to_come ) | No      | enum (of string) | No         | -          | If Asked To Come  |
+| - [insults_opt_out](#oneOf_i4_oneOf_i0_data_npc_insults_opt_out )   | No      | boolean          | No         | -          | Insults Opt Out   |
 
 ###### <a name="oneOf_i4_oneOf_i0_data_npc_phase"></a>5.1.6.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > phase`
 
@@ -3237,6 +3240,18 @@ Must be one of:
 * "refuses"
 * "other_dimension"
 * "just_came"
+
+###### <a name="oneOf_i4_oneOf_i0_data_npc_insults_opt_out"></a>5.1.6.5.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > npc > insults_opt_out`
+
+**Title:** Insults Opt Out
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `boolean` |
+| **Required** | No        |
+| **Default**  | `false`   |
+
+**Description:** Whether the player who spoke asked him not to insult them, with the mod's insults command. Set by the mod; absent means false. Example: true.
 
 ##### <a name="oneOf_i4_oneOf_i0_data_stance"></a>5.1.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > PlayerChatEvent > data > stance`
 
@@ -3774,6 +3789,7 @@ Specific value: `"meeting_needed"`
 | - [scheme](#oneOf_i4_oneOf_i3_data_scheme )             | No      | enum (of string)          | No         | -                         | Scheme            |
 | + [topics](#oneOf_i4_oneOf_i3_data_topics )             | No      | array of enum (of string) | No         | -                         | Topics            |
 | - [village](#oneOf_i4_oneOf_i3_data_village )           | No      | object                    | No         | In #/$defs/MeetingVillage | MeetingVillage    |
+| - [gossip_about](#oneOf_i4_oneOf_i3_data_gossip_about ) | No      | string                    | No         | -                         | Gossip About      |
 
 ##### <a name="oneOf_i4_oneOf_i3_data_meeting_id"></a>5.4.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > meeting_id`
 
@@ -3915,12 +3931,12 @@ Must be one of:
 | **Type**     | `array of enum (of string)` |
 | **Required** | Yes                         |
 
-**Description:** The parts of the talk, in the order they are spoken. Between 2 and 7 items, no repeats. Starts with "opening", ends with "closing". "village" is listed only when village is set. "question" is listed only second to last, right before "closing". Example: ["opening", "status", "closing"].
+**Description:** The parts of the talk, in the order they are spoken. Between 2 and 8 items, no repeats. Starts with "opening", ends with "closing". "village" is listed only when village is set. "gossip" is listed only when gossip_about is set. "question" is listed only second to last, right before "closing". Example: ["opening", "status", "closing"].
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |
 | **Min items**        | 2                  |
-| **Max items**        | 7                  |
+| **Max items**        | 8                  |
 | **Items unicity**    | False              |
 | **Additional items** | False              |
 | **Tuple validation** | See below          |
@@ -3940,6 +3956,7 @@ Must be one of:
 * "opening"
 * "status"
 * "village"
+* "gossip"
 * "bond"
 * "independence"
 * "question"
@@ -3994,6 +4011,23 @@ Must be one of:
 | ------------ | -------------- |
 | **Minimum**  | &ge; -30000000 |
 | **Maximum**  | &le; 30000000  |
+
+##### <a name="oneOf_i4_oneOf_i3_data_gossip_about"></a>5.4.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > gossip_about`
+
+**Title:** Gossip About
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+
+**Description:** The player he talks badly about, by name. Required when "gossip" is in topics, and omitted otherwise. Explicit null is rejected. Example: "Ana".
+
+| Restrictions                      |                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| **Min length**                    | 1                                                                                   |
+| **Max length**                    | 16                                                                                  |
+| **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
 
 ### <a name="oneOf_i4_oneOf_i4"></a>5.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent`
 
@@ -4270,7 +4304,7 @@ Must be one of:
 |                      | Array restrictions |
 | -------------------- | ------------------ |
 | **Min items**        | 1                  |
-| **Max items**        | 7                  |
+| **Max items**        | 8                  |
 | **Items unicity**    | False              |
 | **Additional items** | False              |
 | **Tuple validation** | See below          |

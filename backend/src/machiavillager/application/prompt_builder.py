@@ -66,6 +66,9 @@ WHERE_REMINDER: Final = (
     "answer only about coming."
 )
 
+# Said for a player who opted out of insults with the mod's command; it overrides the swearing.
+INSULTS_OPT_OUT_LINE: Final = "They opted out of insults: never insult them, whatever you feel."
+
 # The @m channel is secret on purpose: he schemes with one player against the others there.
 PRIVATE_LINE: Final = (
     "Private: this player wrote to you alone and only they read your reply, at any distance."
@@ -392,6 +395,7 @@ def _state_block(
             *plan,
             *plan_lines,
             secrecy,
+            *([INSULTS_OPT_OUT_LINE] if npc.insults_opt_out else []),
             *world,
             *quiet,
             f"Independence: {independence_words(npc.independence)}",
