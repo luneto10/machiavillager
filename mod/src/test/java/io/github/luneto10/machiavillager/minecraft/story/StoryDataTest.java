@@ -90,6 +90,7 @@ class StoryDataTest {
         assertEquals(2, data.openDebtOf(debtor, DebtItem.COAL).orElseThrow().goalId());
         assertTrue(data.openDebtOf(debtor, DebtItem.DIAMOND).isEmpty());
     }
+
     @Test
     void openDebtOf_skipsPaidOffDebts() {
         UUID debtor = UUID.fromString("0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
@@ -97,6 +98,54 @@ class StoryDataTest {
         data.setDebts(List.of(new Debt(3, debtor, "Luciano", DebtItem.BREAD, 5, 5, 72_000L)));
 
         assertTrue(data.openDebtOf(debtor).isEmpty());
+    }
+
+    @Test
+    void gossipState_roundTripsThroughTheSave() {
+        UUID player = UUID.fromString("7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69");
+        StoryData data = new StoryData();
+        data.recordMeeting(player);
+        data.recordMeeting(null);
+
+        StoryData loaded = load(save(data));
+
+        assertEquals(1, loaded.meetingsSinceGossip());
+        assertEquals(Optional.of(player), loaded.lastGossipTarget());
+    }
+
+    @Test
+    void clearingTheGossipForgetsTheCountAndTheTarget() {
+        StoryData data = new StoryData();
+        data.recordMeeting(UUID.fromString("7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69"));
+
+        data.clearGossip();
+
+        assertEquals(0, data.meetingsSinceGossip());
+        assertTrue(data.lastGossipTarget().isEmpty());
+    }
+
+    @Test
+    void pendingGoals_roundTripThroughTheSave() {
+        StoryData data = new StoryData();
+        data.setPending(java.util.List.of("Get the iron.", "Keep Ana close."));
+
+        StoryData loaded = load(save(data));
+
+        assertEquals(java.util.List.of("Get the iron.", "Keep Ana close."), loaded.pending());
+    }
+
+    @Test
+    void oldSave_withoutGossipOrPending_loadsWithNone() {
+        JsonObject oldSave = save(new StoryData()).getAsJsonObject();
+        oldSave.remove("meetings_since_gossip");
+        oldSave.remove("last_gossip_target");
+        oldSave.remove("pending");
+
+        StoryData loaded = load(oldSave);
+
+        assertEquals(0, loaded.meetingsSinceGossip());
+        assertTrue(loaded.lastGossipTarget().isEmpty());
+        assertTrue(loaded.pending().isEmpty());
     }
 
     @Test

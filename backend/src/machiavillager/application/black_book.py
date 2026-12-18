@@ -21,6 +21,7 @@ from machiavillager.domain.protocol import (
     DeliverBlackBookAction,
     DeliverBlackBookArgs,
 )
+from machiavillager.domain.protocol.actions import MAX_PENDING, MAX_PENDING_LENGTH
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,12 @@ logger = logging.getLogger(__name__)
 DEFAULT_PHASE: Final = "partner"
 # The mod stores the book at once, so a short wait keeps a silent mod from holding the task.
 BOOK_TIMEOUT_MS: Final = 5_000
+
+
+def pending_texts(texts: list[str]) -> list[str]:
+    """The goal texts the book shows: the first five non-empty, each cut to the length limit."""
+
+    return [text[:MAX_PENDING_LENGTH] for text in texts if text][:MAX_PENDING]
 
 
 class BlackBookKeeper:
@@ -48,7 +55,9 @@ class BlackBookKeeper:
         profanity: Callable[[], ProfanityLevel],
         every: int = 6,
         min_seconds: float = 300.0,
+        pending: Callable[[], list[str]] = lambda: [],
     ) -> None:
+        self._pending = pending
         self._writer = writer
         self._bridge = bridge
         self._book = book
@@ -89,6 +98,14 @@ class BlackBookKeeper:
 
     def _in_flight(self) -> bool:
         return self._task is not None and not self._task.done()
+
+    def forget(self) -> None:
+        """Drop every count and timer: a wiped world starts counting from zero."""
+
+        self._counts.clear()
+        self._names.clear()
+        self._phases.clear()
+        self._last_at.clear()
 
     async def _write(self, player: str) -> None:
         """Run one write as a task that never raises; only the error type is logged."""
@@ -137,7 +154,7 @@ class BlackBookKeeper:
             type="action",
             request_id=self._new_request_id(),
             action="deliver_black_book",
-            args=DeliverBlackBookArgs(entries=entries),
+            args=DeliverBlackBookArgs(entries=entries, pending=pending_texts(self._pending())),
             timeout_ms=BOOK_TIMEOUT_MS,
         )
         try:

@@ -7,6 +7,7 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.meeting.Briefing;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.meeting.GossipChoice;
+import io.github.luneto10.machiavillager.domain.meeting.GossipOdds;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingTalk;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Plan;
@@ -38,8 +39,27 @@ final class MeetingRequests {
                 .or(() -> villages.lastKnown().map(at -> new Plan.Target(at.getX(), at.getZ())));
     }
 
-    /** The player he talks badly about, or null when no one he can name fits. Online players and players the server's name cache knows can be named. */
+    /**
+     * The player he talks badly about this meeting, or null. The odds roll first; the meeting is then counted, so the
+     * next one knows how long it has been. Only online players and players the name cache knows can be named.
+     */
     static String gossipAbout(ServerLevel level, StoryData data, UUID target) {
+        Map<UUID, String> names = nameablePlayers(level, data);
+        boolean rolled = GossipOdds.rolls(
+                data.meetingsSinceGossip(), data.progress().phase(), level.getRandom()::nextDouble);
+        Optional<UUID> who = rolled
+                ? GossipChoice.pick(
+                        data.relationships().affinities(),
+                        data::isInsultsOptedOut,
+                        target,
+                        data.lastGossipTarget().orElse(null),
+                        names)
+                : Optional.empty();
+        data.recordMeeting(who.orElse(null));
+        return who.map(names::get).orElse(null);
+    }
+
+    private static Map<UUID, String> nameablePlayers(ServerLevel level, StoryData data) {
         Map<UUID, String> names = new HashMap<>();
         for (UUID player : data.relationships().affinities().keySet()) {
             // Offline players count too: gossip about someone who is away reads more natural.
@@ -51,8 +71,7 @@ final class MeetingRequests {
                         .ifPresent(known -> names.put(player, known.name()));
             }
         }
-        return GossipChoice.pick(data.relationships().affinities(), data::isInsultsOptedOut, target, names)
-                .orElse(null);
+        return names;
     }
 
     /** What the player still owes him, or null when they owe nothing: the talk charges it only then. */

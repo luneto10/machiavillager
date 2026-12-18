@@ -7,6 +7,7 @@ import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.story.RespawnPlan;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
+import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -62,7 +63,8 @@ public final class NpcRespawn {
 
         // A fresh copy of his notes, dropped where he fell. Nothing drops until he has written something.
         if (!data.blackBook().isEmpty()) {
-            npc.spawnAtLocation(level, BlackBook.create(data.blackBook()));
+            npc.spawnAtLocation(
+                    level, BlackBook.create(data.blackBook(), data.pending(), data.npcLanguage().orElse(NpcLanguage.ENGLISH)));
         }
     }
 

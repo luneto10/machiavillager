@@ -29,6 +29,7 @@ import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.PlanRules;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import io.github.luneto10.machiavillager.domain.story.StoryProgress;
+import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.minecraft.npc.BlackBook;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
 import io.github.luneto10.machiavillager.minecraft.bridge.RelationshipNudger;
@@ -36,6 +37,8 @@ import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcRespawn;
 import io.github.luneto10.machiavillager.minecraft.settings.SettingsCommands;
+import io.github.luneto10.machiavillager.minecraft.story.GoalCommands;
+import io.github.luneto10.machiavillager.minecraft.story.MemoryCommands;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.time.Instant;
 import java.util.List;
@@ -128,7 +131,9 @@ public final class DevCommands {
                 .then(PlayerCommands.insults())
                 .then(PlayerCommands.spawn())
                 .then(PlayerCommands.bridge())
-                .then(SettingsCommands.settings());
+                .then(SettingsCommands.settings())
+                .then(MemoryCommands.memory())
+                .then(GoalCommands.goals());
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
             root.then(brain()); // dev only: debugging shortcuts
             root.then(ai()); // dev only: pick the model that answers
@@ -145,12 +150,13 @@ public final class DevCommands {
     private static int runBook(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         var player = source.getPlayerOrException();
-        List<BookEntry> entries = StoryData.get(source.getServer()).blackBook();
-        if (!player.addItem(BlackBook.create(entries))) {
+        StoryData data = StoryData.get(source.getServer());
+        if (!player.addItem(BlackBook.create(
+                data.blackBook(), data.pending(), data.npcLanguage().orElse(NpcLanguage.ENGLISH)))) {
             fail(source, "No room in your inventory for the Black Book.");
             return 0;
         }
-        reply(source, "Gave you the Black Book: " + entries.size() + " entries.");
+        reply(source, "Gave you the Black Book: " + data.blackBook().size() + " entries.");
         return 1;
     }
 

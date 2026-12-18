@@ -472,6 +472,11 @@ class HandlePlayerChat:
             phase = npc.phase if npc is not None else None
             self._on_activity(str(event.data.player_uuid), event.data.player_name, phase)
 
+    def forget_grudges(self) -> None:
+        """Forgive everyone: a wiped world starts with no grudges."""
+
+        self._grudges.clear()
+
     def _grudge_reaction(self, event: PlayerChatEvent) -> Reaction:
         """How he takes this line given his grudge against the player; only lines said to him."""
 

@@ -14,6 +14,7 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
+import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
@@ -95,6 +96,7 @@ final class MessageEncoder {
                         case MeetingReplyEvent event -> meetingReplyJson(event);
             case GameEvent event -> gameEventJson(event);
             case SettingsChangedEvent event -> settingsChangedJson(event);
+            case MemoryWipedEvent event -> memoryWipedJson(event);
 
             case DeliverMeetingAction deliver -> deliverMeetingJson(deliver);
             case DeliverMeetingReplyAction deliver -> deliverMeetingReplyJson(deliver);
@@ -175,6 +177,7 @@ final class MessageEncoder {
         }
         JsonObject args = new JsonObject();
         args.add("entries", entries);
+        args.add("pending", stringList(deliver.pending()));
         return actionEnvelope("deliver_black_book", deliver.requestId(), args, deliver.timeoutMs());
     }
 
@@ -253,6 +256,11 @@ final class MessageEncoder {
         addIfPresent(data, BAND, event.band());
         addIfPresent(data, SITUATION, event.situation());
         return eventEnvelope("lines_needed", event.eventId(), event.occurredAt(), data);
+    }
+
+    // The memory_wiped event: no data, only the envelope, so the data object is empty.
+    private static JsonObject memoryWipedJson(MemoryWipedEvent event) {
+        return eventEnvelope("memory_wiped", event.eventId(), event.occurredAt(), new JsonObject());
     }
 
     // The settings_changed event: both values, always, under data like the other events.

@@ -8,5 +8,6 @@ public sealed interface BridgeMessage
         permits Hello, Welcome, SettingsChangedEvent, SpeakAction, SuggestRelationshipAction, DeliverLinesAction, DeliverMeetingAction,
                 DeliverMeetingReplyAction, DeliverBlackBookAction, TrackDebtAction, ComeToAction, StopFollowingAction, PlaySoundAction, QueryAction,
                 ActionStatus,
-                PlayerChatEvent, DevModelEvent, LinesNeededEvent, MeetingNeededEvent, MeetingReplyEvent, GameEvent, BridgeError {
+                PlayerChatEvent, DevModelEvent, LinesNeededEvent, MeetingNeededEvent, MeetingReplyEvent, GameEvent, MemoryWipedEvent,
+                BridgeError {
 }

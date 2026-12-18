@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.client.config;
 
+import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
@@ -11,8 +12,10 @@ import io.github.luneto10.machiavillager.domain.language.Profanity;
 import io.github.luneto10.machiavillager.minecraft.config.MachiavillagerConfig;
 import io.github.luneto10.machiavillager.minecraft.settings.SettingsSyncPayload;
 import io.github.luneto10.machiavillager.minecraft.settings.SettingsUpdatePayload;
+import io.github.luneto10.machiavillager.minecraft.story.MemoryWipePayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -54,10 +57,29 @@ final class MachiavillagerConfigScreen {
                 .available(canEdit)
                 .build();
 
+        // Only in a world, and only for someone who may change its settings: the wipe is refused on the server otherwise.
+        ButtonOption eraseMemory = ButtonOption.createBuilder()
+                .name(Component.translatable("machiavillager.config.memory_wipe"))
+                .description(OptionDescription.of(Component.translatable("machiavillager.config.memory_wipe.tooltip")))
+                .text(Component.translatable("machiavillager.config.memory_wipe.button"))
+                .action((screen, button) -> Minecraft.getInstance().setScreenAndShow(new ConfirmScreen(
+                        yes -> {
+                            if (yes) {
+                                ClientPlayNetworking.send(new MemoryWipePayload());
+                            }
+                            Minecraft.getInstance().setScreenAndShow(screen);
+                        },
+                        Component.translatable("machiavillager.config.memory_wipe.confirm_title"),
+                        Component.translatable("machiavillager.config.memory_wipe.confirm_message"))))
+                .build();
+
         ConfigCategory.Builder category = ConfigCategory.createBuilder()
                 .name(Component.translatable("machiavillager.config.title"))
                 .option(language)
                 .option(profanity);
+        if (inWorld && canEdit) {
+            category.option(eraseMemory);
+        }
         if (inWorld && !canEdit) {
             category.tooltip(Component.translatable("machiavillager.config.operators_only"));
         }

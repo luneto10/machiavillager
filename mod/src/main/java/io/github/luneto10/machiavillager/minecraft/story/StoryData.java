@@ -1,6 +1,8 @@
 package io.github.luneto10.machiavillager.minecraft.story;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.Wire;
@@ -86,7 +88,7 @@ public final class StoryData extends SavedData {
     private static final Codec<Profanity> PROFANITY_CODEC = Codec.STRING.xmap(Profanity::fromWire, Profanity::wire);
 
     // Package-private for the save tests; the game reads and writes it through SavedDataType.
-    static final Codec<StoryData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    private static final MapCodec<StoryData> CORE_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                     Codec.DOUBLE.fieldOf("ambition").forGetter(data -> data.progress.ambition()),
                     Codec.STRING.fieldOf("phase").forGetter(data -> data.progress.phase().name()),
                     Codec.STRING.fieldOf("highest_phase").forGetter(data -> data.progress.highestPhase().name()),
@@ -124,6 +126,21 @@ public final class StoryData extends SavedData {
                     Codec.list(DEBT_CODEC).optionalFieldOf("debts", List.of()).forGetter(data -> data.debts))
             .apply(instance, StoryData::restore));
 
+    // Kept apart from the group above: a record builder takes at most sixteen fields, and the story has more.
+    private static final MapCodec<Carried> CARRIED_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                    // Optional, so saves from before the gossip odds still load: he has not been counting yet.
+                    Codec.INT.optionalFieldOf("meetings_since_gossip", 0).forGetter(Carried::meetingsSinceGossip),
+                    UUIDUtil.STRING_CODEC.optionalFieldOf("last_gossip_target")
+                            .forGetter(carried -> Optional.ofNullable(carried.lastGossipTarget())),
+                    // Optional, so saves from before the pending page still load: nothing is pending.
+                    Codec.list(Codec.STRING).optionalFieldOf("pending", List.of()).forGetter(Carried::pending))
+            .apply(instance, (meetings, target, pending) -> new Carried(meetings, target.orElse(null), pending)));
+
+    // One flat map: the main group and the carried fields are saved together.
+    static final Codec<StoryData> CODEC = Codec.mapPair(CORE_CODEC, CARRIED_CODEC)
+            .xmap(pair -> pair.getFirst().withCarried(pair.getSecond()), data -> Pair.of(data, data.carried()))
+            .codec();
+
     private static final SavedDataType<StoryData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(Machiavillager.MOD_ID, "story"), StoryData::new, CODEC, null);
 
@@ -146,6 +163,11 @@ public final class StoryData extends SavedData {
     private Set<UUID> insultsOptOut;
     // The debts he is owed, one per goal. Empty until someone owes him.
     private List<Debt> debts;
+    // How many summoned meetings passed since he last gossiped, and about whom. Zero and null before any gossip.
+    private int meetingsSinceGossip;
+    private UUID lastGossipTarget;
+    // The unfinished goals he last wrote down. Empty until he has one.
+    private List<String> pending = List.of();
 
     public StoryData() {
         this(StoryProgress.initial(), Relationships.initial(), Set.of(), Map.of(), null, null, Map.of(), List.of(),
@@ -396,6 +418,59 @@ public final class StoryData extends SavedData {
         if (plan != null && !plan.locked()) {
             setPlan(PlanRules.lock(plan));
         }
+    }
+
+    // The fields saved beside the main group, gathered for the codec.
+    private record Carried(int meetingsSinceGossip, UUID lastGossipTarget, List<String> pending) {}
+
+    private Carried carried() {
+        return new Carried(meetingsSinceGossip, lastGossipTarget, pending);
+    }
+
+    private StoryData withCarried(Carried carried) {
+        meetingsSinceGossip = carried.meetingsSinceGossip();
+        lastGossipTarget = carried.lastGossipTarget();
+        pending = List.copyOf(carried.pending());
+        return this;
+    }
+
+    /** How many summoned meetings passed since he last gossiped. */
+    public int meetingsSinceGossip() {
+        return meetingsSinceGossip;
+    }
+
+    /** The player he gossiped about last, empty before any gossip. */
+    public Optional<UUID> lastGossipTarget() {
+        return Optional.ofNullable(lastGossipTarget);
+    }
+
+    /** Counts one summoned meeting: a gossip about this player resets the count and is remembered, none adds to it. */
+    public void recordMeeting(UUID gossipedAbout) {
+        if (gossipedAbout == null) {
+            meetingsSinceGossip++;
+        } else {
+            meetingsSinceGossip = 0;
+            lastGossipTarget = gossipedAbout;
+        }
+        setDirty();
+    }
+
+    /** Forgets the gossip count and whom he gossiped about last. */
+    public void clearGossip() {
+        meetingsSinceGossip = 0;
+        lastGossipTarget = null;
+        setDirty();
+    }
+
+    /** The unfinished goals he last wrote down, one text each. Empty when he has none. */
+    public List<String> pending() {
+        return pending;
+    }
+
+    /** Replaces the pending goals. The backend sends the whole list each time. */
+    public void setPending(List<String> texts) {
+        pending = List.copyOf(texts);
+        setDirty();
     }
 
     private static StoryData restore(

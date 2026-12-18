@@ -147,7 +147,9 @@ public final class ActionExecutor {
      */
     public void deliverBlackBook(DeliverBlackBookAction action) {
         String id = action.requestId();
-        StoryData.get(server).setBlackBook(action.entries());
+        StoryData data = StoryData.get(server);
+        data.setBlackBook(action.entries());
+        data.setPending(action.pending());
 
         status.succeededAtOnce(id);
         // Logged by id and count only, never the note text.

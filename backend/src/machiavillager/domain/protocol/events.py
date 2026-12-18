@@ -430,6 +430,20 @@ class SettingsChangedEvent(EventEnvelope):
     data: SettingsChangedData = Field(description="The new settings. See SettingsChangedData.")
 
 
+class MemoryWipedData(ClosedModel):
+    """Payload for memory_wiped: nothing. The operator erased his memory of this world."""
+
+
+class MemoryWipedEvent(EventEnvelope):
+    """Mod reports that the operator erased his memory of this world. No reply is expected."""
+
+    event: Literal["memory_wiped"] = Field(
+        description='Name of the event. "memory_wiped" reports that his memory was erased.'
+    )
+    occurred_at: AwareDatetime = occurred_at_field("erased his memory")
+    data: MemoryWipedData = Field(description="Empty: nothing is carried. See MemoryWipedData.")
+
+
 # Every event has type "event", so they are told apart by their event name. The outer union in
 # __init__.py discriminates on type first, then this union discriminates on event.
 ModEvent = Annotated[
@@ -439,6 +453,7 @@ ModEvent = Annotated[
     | MeetingNeededEvent
     | MeetingReplyEvent
     | GameEventEvent
-    | SettingsChangedEvent,
+    | SettingsChangedEvent
+    | MemoryWipedEvent,
     Field(discriminator="event"),
 ]

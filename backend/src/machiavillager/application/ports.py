@@ -253,6 +253,9 @@ class SummaryStore(Protocol):
 class WorldStore(MemoryStore, BookStore, SummaryStore, Protocol):
     """What one world keeps: his notes about players, his Black Book and the rolling summaries."""
 
+    def wipe(self) -> None:
+        """Erase this world's chat, notes, summaries, goals and Black Book."""
+
 
 class BookWriter(Protocol):
     """Writes one entry of the Black Book from a built prompt."""

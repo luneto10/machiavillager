@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.minecraft.npc;
 
 import io.github.luneto10.machiavillager.domain.book.BlackBookPages;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
+import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -20,9 +21,12 @@ public final class BlackBook {
 
     private BlackBook() {}
 
-    /** A new written book holding every note as a page. The notes are read here; the list is not kept. */
-    public static ItemStack create(List<BookEntry> entries) {
-        List<Filterable<Component>> pages = BlackBookPages.pages(entries).stream()
+    /**
+     * A new written book holding every note as a page, then the unfinished goals on their own page. The notes are read
+     * here; the lists are not kept.
+     */
+    public static ItemStack create(List<BookEntry> entries, List<String> pending, NpcLanguage language) {
+        List<Filterable<Component>> pages = BlackBookPages.pages(entries, pending, language).stream()
                 .map(BlackBook::page)
                 .map(Filterable::passThrough)
                 .toList();
