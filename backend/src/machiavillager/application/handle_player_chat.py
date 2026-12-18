@@ -26,7 +26,12 @@ from machiavillager.application.prompt_builder import (
 )
 from machiavillager.application.speak_fit import fit_to_speak
 from machiavillager.domain.action_gate import ActionKind, offered_actions
-from machiavillager.domain.npc_state import COORDINATE_PLACEHOLDERS, coordinate_values
+from machiavillager.domain.grudge import SULK_AT, SULK_AT_ADORED, Grudge, Reaction, react
+from machiavillager.domain.npc_state import (
+    COORDINATE_PLACEHOLDERS,
+    band_for_affinity,
+    coordinate_values,
+)
 from machiavillager.domain.on_his_mind import NO_REPEAT_WINDOW, pick_topic
 from machiavillager.domain.perception import Detection, Need, detect, with_player
 from machiavillager.domain.perception_gate import offered_kinds
@@ -78,6 +83,19 @@ REFUSAL_TEXT: Final = {
     "invalid_sound": "that sound is not one he can play",
 }
 NOT_POSSIBLE: Final = "not possible right now"
+# What he is told about a player's rude lines; the reaction picks which one goes in the prompt.
+INSULT_HINTS: Final[dict[Reaction, str]] = {
+    "stop_it": "They insulted you twice in a few minutes. Tell them, in character, to cut it out.",
+    "cold": "That is the third insult in a few minutes. Answer in one short, cold line.",
+    "last_word": (
+        "That is enough insults. Say, in one short line, that you are done talking to them "
+        "until they apologize properly."
+    ),
+    "forgive": (
+        "They apologized more than once. Forgive them grudgingly, in character, "
+        "and make them feel it."
+    ),
+}
 
 
 def conversation_key(event: PlayerChatEvent) -> str:
@@ -269,6 +287,8 @@ class HandlePlayerChat:
         self._topics: dict[str, deque[str]] = {}
         # Told after each reply is sent, so the Black Book can count the talk with this player.
         self._on_activity = on_activity
+        # Grudges are not persisted: a backend restart forgives everyone.
+        self._grudges: dict[str, Grudge] = {}
 
     async def __call__(self, event: PlayerChatEvent) -> None:
         player = event.data.player_uuid
@@ -326,6 +346,12 @@ class HandlePlayerChat:
     async def _reply(self, event: PlayerChatEvent) -> None:
         key = conversation_key(event)
 
+        # The grudge decides before any model call: a sulking player gets no reply at all.
+        reaction = self._grudge_reaction(event)
+        if reaction == "silent":
+            logger.info("sulking: silent event_id=%s", event.event_id)
+            return
+
         # The thread already ends with his newest line, so the prompt reads it from the store.
         # The store keeps every line; only the newest that fit the token budget reach the model.
         history = fit_history(self._store.recent(key, self._clock()))
@@ -365,6 +391,7 @@ class HandlePlayerChat:
             memories=notes,
             memory_tools=memory is not None,
             on_his_mind=topic,
+            insult_hint=INSULT_HINTS.get(reaction),
         )
         irritated = npc is not None and npc.mood == IRRITATED_MOOD
 
@@ -408,6 +435,26 @@ class HandlePlayerChat:
         if self._on_activity is not None:
             phase = npc.phase if npc is not None else None
             self._on_activity(str(event.data.player_uuid), event.data.player_name, phase)
+
+    def _grudge_reaction(self, event: PlayerChatEvent) -> Reaction:
+        """How he takes this line given his grudge against the player; only lines said to him."""
+
+        if event.data.addressed == "near":
+            return "normal"
+
+        # Adored players are harder to push into a sulk; the band is read from his affinity.
+        npc = event.data.npc
+        adored = npc is not None and band_for_affinity(npc.affinity) == "adored"
+        player = str(event.data.player_uuid)
+        grudge, reaction = react(
+            self._grudges.get(player, Grudge()),
+            rude=rudeness_floor(event.data.text) < 0,
+            apology=kindness_floor(event.data.text) > 0,
+            now=self._clock(),
+            sulk_at=SULK_AT_ADORED if adored else SULK_AT,
+        )
+        self._grudges[player] = grudge
+        return reaction
 
     def _memory_for(
         self, event: PlayerChatEvent

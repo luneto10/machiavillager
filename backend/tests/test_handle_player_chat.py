@@ -12,6 +12,7 @@ import pytest
 from machiavillager.application.conversation_store import ConversationStore
 from machiavillager.application.gather_facts import query_action
 from machiavillager.application.handle_player_chat import (
+    INSULT_HINTS,
     HandlePlayerChat,
     conversation_key,
     reply_action,
@@ -1237,3 +1238,115 @@ def test_no_topic_is_offered_when_an_action_tool_is_offered():
 
     assert writer.actions_seen[0] is not None
     assert "On his mind today" not in "\n".join(m.content for m in writer.calls[0][0])
+
+
+def _clocked_handler(
+    writer: FakeWriter, bridge: FakeBridge, clock: list[float]
+) -> HandlePlayerChat:
+    return HandlePlayerChat(
+        writer,
+        bridge,
+        ConversationStore(),
+        lambda: PERSONA,
+        "mild",
+        lambda: REQUEST_ID,
+        lambda: clock[0],
+    )
+
+
+def _numbered_line(text: str, n: int, *, addressed: str = "name", npc=None) -> PlayerChatEvent:
+    return _chat_event(text=text, addressed=addressed, npc=npc, event_id=f"evt_grudge{n:06d}")
+
+
+def _system_text(messages: list[PromptMessage]) -> str:
+    return "\n".join(m.content for m in messages if m.role == "system")
+
+
+def test_four_insults_then_silence_with_no_model_call_and_no_speak(caplog):
+    writer = FakeWriter()
+    bridge = FakeBridge(_succeeded())
+    clock = [0.0]
+    handler = _clocked_handler(writer, bridge, clock)
+
+    for n in range(4):
+        clock[0] = float(n)
+        _run(handler, _numbered_line("idiota", n))
+
+    assert len(writer.calls) == 4
+    assert INSULT_HINTS["stop_it"] in _system_text(writer.calls[1][0])
+    assert INSULT_HINTS["cold"] in _system_text(writer.calls[2][0])
+    assert INSULT_HINTS["last_word"] in _system_text(writer.calls[3][0])
+
+    clock[0] = 4.0
+    with caplog.at_level(logging.INFO):
+        _run(handler, _numbered_line("oi", 4))
+
+    assert len(writer.calls) == 4
+    assert len(_speaks(bridge)) == 4
+    assert "sulking: silent" in caplog.text
+
+
+def test_two_spaced_apologies_forgive_him_and_the_next_insult_starts_over():
+    writer = FakeWriter()
+    bridge = FakeBridge(_succeeded())
+    clock = [0.0]
+    handler = _clocked_handler(writer, bridge, clock)
+
+    for n in range(4):
+        clock[0] = float(n)
+        _run(handler, _numbered_line("idiota", n))
+    # The first apology and the one too soon after it get no reply and count for nothing.
+    clock[0] = 10.0
+    _run(handler, _numbered_line("desculpa", 4))
+    clock[0] = 15.0
+    _run(handler, _numbered_line("desculpa", 5))
+    assert len(writer.calls) == 4
+
+    clock[0] = 40.0
+    _run(handler, _numbered_line("desculpa", 6))
+    assert len(writer.calls) == 5
+    assert INSULT_HINTS["forgive"] in _system_text(writer.calls[4][0])
+
+    clock[0] = 50.0
+    _run(handler, _numbered_line("idiota", 7))
+    assert len(writer.calls) == 6
+    last_system = _system_text(writer.calls[5][0])
+    assert not any(hint in last_system for hint in INSULT_HINTS.values())
+
+
+def test_lines_said_near_him_never_count_toward_a_sulk():
+    writer = FakeWriter()
+    clock = [0.0]
+    handler = _clocked_handler(writer, FakeBridge(_succeeded()), clock)
+
+    for n in range(4):
+        clock[0] = float(n)
+        _run(handler, _numbered_line("idiota", n, addressed="near"))
+    clock[0] = 4.0
+    _run(handler, _numbered_line("idiota", 4))
+
+    assert len(writer.calls) == 5
+    assert not any(hint in _system_text(writer.calls[4][0]) for hint in INSULT_HINTS.values())
+
+
+def test_an_adored_player_is_sulked_at_only_after_six_insults():
+    npc = _npc("calm").model_copy(update={"affinity": 90})
+    writer = FakeWriter()
+    bridge = FakeBridge(_succeeded())
+    clock = [0.0]
+    handler = _clocked_handler(writer, bridge, clock)
+
+    for n in range(5):
+        clock[0] = float(n)
+        _run(handler, _numbered_line("idiota", n, npc=npc))
+    assert len(writer.calls) == 5
+    assert INSULT_HINTS["cold"] in _system_text(writer.calls[2][0])
+    assert not any(hint in _system_text(writer.calls[4][0]) for hint in INSULT_HINTS.values())
+
+    clock[0] = 5.0
+    _run(handler, _numbered_line("idiota", 5, npc=npc))
+    assert INSULT_HINTS["last_word"] in _system_text(writer.calls[5][0])
+
+    clock[0] = 6.0
+    _run(handler, _numbered_line("oi", 6, npc=npc))
+    assert len(writer.calls) == 6
