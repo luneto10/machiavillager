@@ -27,7 +27,8 @@ FORGET_DESCRIPTION: Final = (
 )
 SET_GOAL_DESCRIPTION: Final = (
     "Ask a player for something for your plans: bread for the bakery, iron for your guards, "
-    "emeralds you are owed. Give the player's name, the item and the amount; the game then keeps "
+    "emeralds you are owed. Give the player's exact username (never a nickname you call them), "
+    "the item and the amount; the game then keeps "
     "the request and reminds you of what is still owed. Pick days from how you feel about the "
     "player: a despised player gets one day, a friend more. Ask only when the conversation gives "
     "you a real reason."

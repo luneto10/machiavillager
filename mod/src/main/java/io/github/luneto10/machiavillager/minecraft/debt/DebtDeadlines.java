@@ -23,10 +23,11 @@ public final class DebtDeadlines {
     }
 
     static void tick(MinecraftServer server) {
-        long now = server.getTickCount();
-        if (now % DebtRules.DEADLINE_CHECK_TICKS != 0) {
+        if (server.getTickCount() % DebtRules.DEADLINE_CHECK_TICKS != 0) {
             return;
         }
+        // Deadlines are in world time, which the save keeps, so a restart neither resets nor skips them.
+        long now = server.overworld().getGameTime();
 
         StoryData data = StoryData.get(server);
         List<Debt> overdue = data.debts().stream().filter(debt -> debt.overdue(now)).toList();

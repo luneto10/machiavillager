@@ -198,6 +198,10 @@ public class MachiavillagerEntity extends PathfinderMob {
     // Right-click. Runs on both sides; NpcSpeech only talks on the server, so the line appears once.
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        // The server decides and speaks; the client would otherwise print its own click line over a payment.
+        if (level().isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
         ItemStack held = player.getItemInHand(hand);
         // A pie in the main hand is a gift, not a click. Only an accepted gift takes the pie from the hand.
         if (hand == InteractionHand.MAIN_HAND && held.is(Items.PUMPKIN_PIE)) {
@@ -211,7 +215,7 @@ public class MachiavillagerEntity extends PathfinderMob {
         // A requested item pays a debt the player owes him; with no debt for it, it is not taken and the click goes on.
         if (hand == InteractionHand.MAIN_HAND
                 && level() instanceof ServerLevel serverLevel
-                && DebtPayments.pay(serverLevel, player, held)) {
+                && DebtPayments.pay(this, serverLevel, player, held)) {
             return InteractionResult.SUCCESS;
         }
         NpcSpeech.say(this, CLICK_LINES.pick(ThreadLocalRandom.current()));
