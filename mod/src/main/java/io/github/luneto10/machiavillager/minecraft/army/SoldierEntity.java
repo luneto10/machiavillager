@@ -7,8 +7,11 @@ import io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcBody;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
+import io.github.luneto10.machiavillager.domain.scepter.Throne;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -31,6 +34,8 @@ import net.minecraft.world.level.Level;
  */
 public class SoldierEntity extends NpcBody {
     private static final String RANK_TAG_PREFIX = "machiavillager_rank:";
+    // A rebel was conscripted while a player ruled; it follows the Machiavillager and never the player.
+    private static final String REBEL_TAG = "machiavillager_rebel";
     private static final double MOVEMENT_SPEED = 0.3;
     private static final double FOLLOW_SPEED = 1.0;
     private static final double PATROL_SPEED = 0.6;
@@ -114,11 +119,31 @@ public class SoldierEntity extends NpcBody {
         }
     }
 
-    // The Machiavillager leads for now; the Scepter holder takes over this in a later checkpoint step.
-    private Mob leader() {
-        return level() instanceof ServerLevel serverLevel
-                ? MachiavillagerLookup.find(serverLevel.getServer()).orElse(null)
-                : null;
+    // The ruler leads: the Machiavillager, or the player who holds the Scepter.
+    private LivingEntity leader() {
+        if (!(level() instanceof ServerLevel serverLevel)) {
+            return null;
+        }
+        MinecraftServer server = serverLevel.getServer();
+        Throne throne = StoryData.get(server).throne();
+        // Soldiers obey whoever holds the Scepter, if that player is here; rebels never do.
+        if (throne.heldByPlayer() && !isRebel()) {
+            ServerPlayer ruler = server.getPlayerList().getPlayer(throne.holder());
+            if (ruler != null) {
+                return ruler;
+            }
+        }
+        return MachiavillagerLookup.find(server).orElse(null);
+    }
+
+    /** Whether this soldier was conscripted under a player's reign and so serves only the Machiavillager. */
+    public boolean isRebel() {
+        return entityTags().contains(REBEL_TAG);
+    }
+
+    /** Makes this soldier a rebel. */
+    public void markRebel() {
+        addTag(REBEL_TAG);
     }
 
     /** The rank saved on this soldier; a soldier without one is a plain SOLDIER. */

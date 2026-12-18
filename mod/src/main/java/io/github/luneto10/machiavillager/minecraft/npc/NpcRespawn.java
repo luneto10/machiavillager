@@ -10,6 +10,7 @@ import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.story.PlayerLedgers;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
+import io.github.luneto10.machiavillager.minecraft.scepter.Scepter;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -52,6 +53,7 @@ public final class NpcRespawn {
         if (source.getEntity() instanceof Player killer) {
             chargeKiller(server, killer);
         }
+        Scepter.onMachiavillagerKilled(server, source.getEntity() instanceof ServerPlayer player ? player : null);
         if (source.getEntity() instanceof ServerPlayer killer) {
             BridgeLifecycle.reportGameEvent(killer, GameEventKind.KILLED_HIM);
             PlayerLedgers.count(server, killer.getUUID(), PlayerLedger::withKilledHim);

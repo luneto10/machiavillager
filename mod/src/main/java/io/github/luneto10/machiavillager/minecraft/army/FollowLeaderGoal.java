@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.minecraft.army;
 
 import java.util.EnumSet;
 import java.util.function.Supplier;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -14,11 +15,11 @@ final class FollowLeaderGoal extends Goal {
 
     private final Mob mob;
     private final double speed;
-    private final Supplier<? extends Mob> leaderLookup;
-    private Mob leader;
+    private final Supplier<? extends LivingEntity> leaderLookup;
+    private LivingEntity leader;
     private int untilLookup;
 
-    FollowLeaderGoal(Mob mob, double speed, Supplier<? extends Mob> leaderLookup) {
+    FollowLeaderGoal(Mob mob, double speed, Supplier<? extends LivingEntity> leaderLookup) {
         this.mob = mob;
         this.speed = speed;
         this.leaderLookup = leaderLookup;

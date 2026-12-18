@@ -17,6 +17,7 @@ import io.github.luneto10.machiavillager.domain.debt.ItemRules;
 import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
+import io.github.luneto10.machiavillager.domain.scepter.Throne;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
 import io.github.luneto10.machiavillager.domain.debt.DebtReceipt;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
@@ -196,10 +197,15 @@ public final class StoryData extends SavedData {
                     // Optional, so saves from before the factions still load: everybody is neutral.
                     Codec.unboundedMap(UUIDUtil.STRING_CODEC, FACTION_CODEC)
                             .optionalFieldOf("factions", Map.of())
-                            .forGetter(Carried::factions))
-            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests, ledgers, returned, diary, factions) -> new Carried(
+                            .forGetter(Carried::factions),
+                    // Optional, so saves from before the Scepter still load: he holds it, as at the start.
+                    UUIDUtil.STRING_CODEC.optionalFieldOf("scepter_holder")
+                            .forGetter(carried -> Optional.ofNullable(carried.throne().holder())),
+                    Codec.LONG.optionalFieldOf("scepter_since", 0L).forGetter(carried -> carried.throne().sinceTick()))
+            .apply(instance, (meetings, target, pending, sinceRequest, lastRequests, ledgers, returned, diary, factions,
+                    holder, since) -> new Carried(
                     meetings, target.orElse(null), pending, sinceRequest, lastRequests, ledgers, Set.copyOf(returned),
-                    diary, factions)));
+                    diary, factions, new Throne(holder.orElse(null), since))));
 
     // One flat map: the main group and the carried fields are saved together.
     static final Codec<StoryData> CODEC = Codec.mapPair(CORE_CODEC, CARRIED_CODEC)
@@ -242,6 +248,8 @@ public final class StoryData extends SavedData {
     private Map<UUID, PlayerLedger> ledgers = Map.of();
     // The side each player took; a player who is not here is neutral.
     private Map<UUID, Faction> factions = Map.of();
+    // Who holds the Scepter: a player, or null when the Machiavillager does.
+    private Throne throne = Throne.machiavillager();
     private Set<UUID> returned = Set.of();
 
     public StoryData() {
@@ -528,12 +536,13 @@ public final class StoryData extends SavedData {
             Map<UUID, PlayerLedger> ledgers,
             Set<UUID> returned,
             List<DiaryEntry> diary,
-            Map<UUID, Faction> factions) {}
+            Map<UUID, Faction> factions,
+            Throne throne) {}
 
     private Carried carried() {
         return new Carried(
                 meetingsSinceGossip, lastGossipTarget, pending, meetingsSinceRequest, lastRequests, ledgers, returned,
-                diary, factions);
+                diary, factions, throne);
     }
 
     private StoryData withCarried(Carried carried) {
@@ -546,6 +555,7 @@ public final class StoryData extends SavedData {
         returned = Set.copyOf(carried.returned());
         diary = List.copyOf(carried.diary());
         factions = Map.copyOf(carried.factions());
+        throne = carried.throne();
         return this;
     }
 
@@ -559,6 +569,17 @@ public final class StoryData extends SavedData {
         Map<UUID, PlayerLedger> updated = new HashMap<>(ledgers);
         updated.put(player, change.apply(updated.getOrDefault(player, PlayerLedger.firstMet(today))));
         ledgers = Map.copyOf(updated);
+        setDirty();
+    }
+
+    /** Who holds the Scepter. */
+    public Throne throne() {
+        return throne;
+    }
+
+    /** Passes the Scepter on. */
+    public void setThrone(Throne newThrone) {
+        throne = newThrone;
         setDirty();
     }
 
@@ -600,6 +621,7 @@ public final class StoryData extends SavedData {
     public void clearLedgers() {
         ledgers = Map.of();
         factions = Map.of();
+        throne = Throne.machiavillager();
         returned = Set.of();
         setDirty();
     }

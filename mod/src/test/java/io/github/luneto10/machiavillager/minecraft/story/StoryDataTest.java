@@ -14,6 +14,7 @@ import io.github.luneto10.machiavillager.domain.debt.LastRequest;
 import io.github.luneto10.machiavillager.domain.debt.RequestOutcome;
 import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
+import io.github.luneto10.machiavillager.domain.scepter.Throne;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import java.util.List;
 import java.util.Optional;
@@ -83,6 +84,18 @@ class StoryDataTest {
 
         assertEquals(Faction.RESISTANCE, loaded.factionOf(rebel));
         assertEquals(Faction.NEUTRAL, loaded.factionOf(stranger));
+    }
+
+    @Test
+    void throne_roundTripsThroughTheSaveAndStartsWithHim() {
+        UUID ruler = UUID.fromString("0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
+        assertFalse(new StoryData().throne().heldByPlayer());
+        StoryData data = new StoryData();
+        data.setThrone(new Throne(ruler, 1234L));
+
+        StoryData loaded = load(save(data));
+
+        assertEquals(new Throne(ruler, 1234L), loaded.throne());
     }
 
     @Test
