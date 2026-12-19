@@ -45,6 +45,7 @@ import io.github.luneto10.machiavillager.minecraft.debt.DebtCommands;
 import io.github.luneto10.machiavillager.minecraft.story.GoalCommands;
 import io.github.luneto10.machiavillager.minecraft.story.MemoryCommands;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
+import io.github.luneto10.machiavillager.minecraft.story.StorySpeed;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -351,7 +352,8 @@ public final class DevCommands {
         var set = Commands.literal("set")
                 .then(Commands.literal("ambition").then(valueArgument(DevCommands::runSetAmbition)))
                 .then(Commands.literal("independence").then(valueArgument(DevCommands::runSetIndependence)))
-                .then(Commands.literal("affinity").then(valueArgument(DevCommands::runSetAffinity)));
+                .then(Commands.literal("affinity").then(valueArgument(DevCommands::runSetAffinity)))
+                .then(Commands.literal("speed").then(speedArgument()));
 
         // One literal per mood, phase, stance and scheme, named as on the wire: "brain set mood calm".
         return set.then(enumLiterals("mood", Mood.values(), DevCommands::runSetMood))
@@ -428,6 +430,16 @@ public final class DevCommands {
             Command<CommandSourceStack> action) {
         return Commands.argument(VALUE_ARG, IntegerArgumentType.integer(MIN_DEV_VALUE, MAX_DEV_VALUE))
                 .executes(action);
+    }
+
+    // Story seconds per real second, 1 to 600: "set speed 60" makes one real minute an hour of story.
+    private static RequiredArgumentBuilder<CommandSourceStack, Integer> speedArgument() {
+        return Commands.argument(VALUE_ARG, IntegerArgumentType.integer(StorySpeed.REAL_TIME, StorySpeed.MAX))
+                .executes(context -> {
+                    StorySpeed.set(IntegerArgumentType.getInteger(context, VALUE_ARG));
+                    reply(context.getSource(), "Story speed is x" + StorySpeed.get() + " until the next restart.");
+                    return 1;
+                });
     }
 
     // Sets ambition in the saved story. Works even with no NPC spawned.

@@ -5,6 +5,7 @@ import io.github.luneto10.machiavillager.domain.behavior.IndependenceDrift;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.time.Countdown;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
+import io.github.luneto10.machiavillager.minecraft.story.StorySpeed;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.PathfinderMob;
 
@@ -43,17 +44,19 @@ final class StoryClock {
     void grow(PathfinderMob npc, ServerLevel level) {
         // Time alone only counts while his chunk is loaded: he does not tick otherwise, see #57.
         boolean playersNear = level.getNearestPlayer(npc, PRESENCE_RADIUS) != null;
-        driftIndependence(level, playersNear);
+        // One clock step in story ticks: a dev speed stretches it, so a campaign can be tested in minutes.
+        int step = STORY_CLOCK_TICKS * StorySpeed.get();
+        driftIndependence(level, playersNear, step);
 
         if (!playersNear) {
             return;
         }
 
-        activeTicksSinceHint += STORY_CLOCK_TICKS;
+        activeTicksSinceHint += step;
 
         StoryData data = StoryData.get(level.getServer());
         Phase before = data.progress().phase();
-        data.setProgress(data.progress().grow(STORY_CLOCK_TICKS, StoryData.personality(level.getServer())));
+        data.setProgress(data.progress().grow(step, StoryData.personality(level.getServer())));
         Phase after = data.progress().phase();
 
         if (before != after) {
@@ -62,8 +65,8 @@ final class StoryClock {
     }
 
     /** Moves independence by the drift's whole points, if any. Saved only when the value really changes. */
-    private void driftIndependence(ServerLevel level, boolean playersNear) {
-        int delta = drift.tick(STORY_CLOCK_TICKS, playersNear);
+    private void driftIndependence(ServerLevel level, boolean playersNear, int step) {
+        int delta = drift.tick(step, playersNear);
         // Most clock steps earn no full point, so the log stays quiet.
         if (delta == 0) {
             return;
