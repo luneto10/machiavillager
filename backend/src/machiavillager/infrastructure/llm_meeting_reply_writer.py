@@ -59,7 +59,7 @@ class LlmMeetingReplyWriter(ChainWriter[MeetingReplyOutput]):
 
         return cls(
             cls.pairs_from_settings(settings, settings.llm_chain),
-            timeout_seconds=settings.llm_timeout_seconds,
+            timeout_seconds=settings.meeting_reply_timeout_seconds,
             max_tokens=settings.llm_max_tokens,
         )
 

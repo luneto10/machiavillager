@@ -134,6 +134,8 @@ class Settings(BaseSettings):
 
     # Replies to the closing question allowed in any hour. One LLM call each, on the main chain.
     meeting_replies_per_hour: int = Field(default=24, ge=1)
+    # A debate reply reads a long thread, so it gets more time than a chat line.
+    meeting_reply_timeout_seconds: float = Field(default=6.0, gt=0)
 
     @field_validator("azure_base_url")
     @classmethod
