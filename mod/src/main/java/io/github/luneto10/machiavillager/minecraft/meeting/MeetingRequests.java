@@ -151,7 +151,8 @@ final class MeetingRequests {
                 data.relationships().independence(),
                 data.stanceOf(target),
                 agenda,
-                village.orElse(null),
+                // The village goes out only when the agenda speaks of it: the event refuses one that is not named.
+                village.filter(talked -> agenda.contains(Topic.VILLAGE)).orElse(null),
                 planScheme(data),
                 gossipAbout,
                 debt,
