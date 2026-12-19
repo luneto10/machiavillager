@@ -43,43 +43,6 @@ public record MeetingReplyEvent(
         boolean open,
         String playerUuid) implements BridgeMessage {
 
-    /** A reply that names no player id, the same as before talks were kept with the chat. */
-    public MeetingReplyEvent(
-            String eventId,
-            Instant occurredAt,
-            String meetingId,
-            String playerName,
-            Phase phase,
-            Mood mood,
-            int affinity,
-            int independence,
-            Stance stance,
-            String text,
-            List<String> talk,
-            Scheme scheme,
-            boolean open) {
-        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, text, talk,
-                scheme, open, null);
-    }
-
-    /** A reply to the closing question, the same as before the open floor existed. */
-    public MeetingReplyEvent(
-            String eventId,
-            Instant occurredAt,
-            String meetingId,
-            String playerName,
-            Phase phase,
-            Mood mood,
-            int affinity,
-            int independence,
-            Stance stance,
-            String text,
-            List<String> talk,
-            Scheme scheme) {
-        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, text, talk,
-                scheme, false, null);
-    }
-
     /** Null checks and a copy of the talk. The schema bounds the text and numbers. */
     public MeetingReplyEvent {
         Objects.requireNonNull(eventId, "event_id");
