@@ -263,33 +263,34 @@
     - [5.4.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data`](#oneOf_i4_oneOf_i3_data)
       - [5.4.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > meeting_id`](#oneOf_i4_oneOf_i3_data_meeting_id)
       - [5.4.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > player_name`](#oneOf_i4_oneOf_i3_data_player_name)
-      - [5.4.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > phase`](#oneOf_i4_oneOf_i3_data_phase)
-      - [5.4.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > mood`](#oneOf_i4_oneOf_i3_data_mood)
-      - [5.4.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > affinity`](#oneOf_i4_oneOf_i3_data_affinity)
-      - [5.4.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > independence`](#oneOf_i4_oneOf_i3_data_independence)
-      - [5.4.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > stance`](#oneOf_i4_oneOf_i3_data_stance)
-      - [5.4.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > scheme`](#oneOf_i4_oneOf_i3_data_scheme)
-      - [5.4.6.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics`](#oneOf_i4_oneOf_i3_data_topics)
-        - [5.4.6.9.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics > topics items](#oneOf_i4_oneOf_i3_data_topics_items)
-      - [5.4.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village`](#oneOf_i4_oneOf_i3_data_village)
-        - [5.4.6.10.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > x`](#oneOf_i4_oneOf_i3_data_village_x)
-        - [5.4.6.10.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > z`](#oneOf_i4_oneOf_i3_data_village_z)
-      - [5.4.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > gossip_about`](#oneOf_i4_oneOf_i3_data_gossip_about)
-      - [5.4.6.12. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt`](#oneOf_i4_oneOf_i3_data_debt)
-        - [5.4.6.12.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > item`](#oneOf_i4_oneOf_i3_data_debt_item)
-        - [5.4.6.12.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > owed`](#oneOf_i4_oneOf_i3_data_debt_owed)
-        - [5.4.6.12.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > paid`](#oneOf_i4_oneOf_i3_data_debt_paid)
-      - [5.4.6.13. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request`](#oneOf_i4_oneOf_i3_data_request)
-        - [5.4.6.13.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > item`](#oneOf_i4_oneOf_i3_data_request_item)
-        - [5.4.6.13.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > amount`](#oneOf_i4_oneOf_i3_data_request_amount)
-      - [5.4.6.14. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request`](#oneOf_i4_oneOf_i3_data_last_request)
-        - [5.4.6.14.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > item`](#oneOf_i4_oneOf_i3_data_last_request_item)
-        - [5.4.6.14.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > outcome`](#oneOf_i4_oneOf_i3_data_last_request_outcome)
-      - [5.4.6.15. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > ledger`](#oneOf_i4_oneOf_i3_data_ledger)
-      - [5.4.6.16. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > side`](#oneOf_i4_oneOf_i3_data_side)
-      - [5.4.6.17. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > ruler`](#oneOf_i4_oneOf_i3_data_ruler)
-      - [5.4.6.18. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > format`](#oneOf_i4_oneOf_i3_data_format)
-      - [5.4.6.19. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > traitor`](#oneOf_i4_oneOf_i3_data_traitor)
+      - [5.4.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > player_uuid`](#oneOf_i4_oneOf_i3_data_player_uuid)
+      - [5.4.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > phase`](#oneOf_i4_oneOf_i3_data_phase)
+      - [5.4.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > mood`](#oneOf_i4_oneOf_i3_data_mood)
+      - [5.4.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > affinity`](#oneOf_i4_oneOf_i3_data_affinity)
+      - [5.4.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > independence`](#oneOf_i4_oneOf_i3_data_independence)
+      - [5.4.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > stance`](#oneOf_i4_oneOf_i3_data_stance)
+      - [5.4.6.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > scheme`](#oneOf_i4_oneOf_i3_data_scheme)
+      - [5.4.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics`](#oneOf_i4_oneOf_i3_data_topics)
+        - [5.4.6.10.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics > topics items](#oneOf_i4_oneOf_i3_data_topics_items)
+      - [5.4.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village`](#oneOf_i4_oneOf_i3_data_village)
+        - [5.4.6.11.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > x`](#oneOf_i4_oneOf_i3_data_village_x)
+        - [5.4.6.11.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > z`](#oneOf_i4_oneOf_i3_data_village_z)
+      - [5.4.6.12. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > gossip_about`](#oneOf_i4_oneOf_i3_data_gossip_about)
+      - [5.4.6.13. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt`](#oneOf_i4_oneOf_i3_data_debt)
+        - [5.4.6.13.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > item`](#oneOf_i4_oneOf_i3_data_debt_item)
+        - [5.4.6.13.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > owed`](#oneOf_i4_oneOf_i3_data_debt_owed)
+        - [5.4.6.13.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > paid`](#oneOf_i4_oneOf_i3_data_debt_paid)
+      - [5.4.6.14. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request`](#oneOf_i4_oneOf_i3_data_request)
+        - [5.4.6.14.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > item`](#oneOf_i4_oneOf_i3_data_request_item)
+        - [5.4.6.14.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > amount`](#oneOf_i4_oneOf_i3_data_request_amount)
+      - [5.4.6.15. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request`](#oneOf_i4_oneOf_i3_data_last_request)
+        - [5.4.6.15.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > item`](#oneOf_i4_oneOf_i3_data_last_request_item)
+        - [5.4.6.15.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > outcome`](#oneOf_i4_oneOf_i3_data_last_request_outcome)
+      - [5.4.6.16. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > ledger`](#oneOf_i4_oneOf_i3_data_ledger)
+      - [5.4.6.17. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > side`](#oneOf_i4_oneOf_i3_data_side)
+      - [5.4.6.18. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > ruler`](#oneOf_i4_oneOf_i3_data_ruler)
+      - [5.4.6.19. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > format`](#oneOf_i4_oneOf_i3_data_format)
+      - [5.4.6.20. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > traitor`](#oneOf_i4_oneOf_i3_data_traitor)
   - [5.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent`](#oneOf_i4_oneOf_i4)
     - [5.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > v`](#oneOf_i4_oneOf_i4_v)
     - [5.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > type`](#oneOf_i4_oneOf_i4_type)
@@ -299,16 +300,17 @@
     - [5.5.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data`](#oneOf_i4_oneOf_i4_data)
       - [5.5.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > meeting_id`](#oneOf_i4_oneOf_i4_data_meeting_id)
       - [5.5.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > player_name`](#oneOf_i4_oneOf_i4_data_player_name)
-      - [5.5.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > phase`](#oneOf_i4_oneOf_i4_data_phase)
-      - [5.5.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > mood`](#oneOf_i4_oneOf_i4_data_mood)
-      - [5.5.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > affinity`](#oneOf_i4_oneOf_i4_data_affinity)
-      - [5.5.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > independence`](#oneOf_i4_oneOf_i4_data_independence)
-      - [5.5.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > stance`](#oneOf_i4_oneOf_i4_data_stance)
-      - [5.5.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > scheme`](#oneOf_i4_oneOf_i4_data_scheme)
-      - [5.5.6.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > text`](#oneOf_i4_oneOf_i4_data_text)
-      - [5.5.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > open`](#oneOf_i4_oneOf_i4_data_open)
-      - [5.5.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk`](#oneOf_i4_oneOf_i4_data_talk)
-        - [5.5.6.11.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk > talk items](#oneOf_i4_oneOf_i4_data_talk_items)
+      - [5.5.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > player_uuid`](#oneOf_i4_oneOf_i4_data_player_uuid)
+      - [5.5.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > phase`](#oneOf_i4_oneOf_i4_data_phase)
+      - [5.5.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > mood`](#oneOf_i4_oneOf_i4_data_mood)
+      - [5.5.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > affinity`](#oneOf_i4_oneOf_i4_data_affinity)
+      - [5.5.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > independence`](#oneOf_i4_oneOf_i4_data_independence)
+      - [5.5.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > stance`](#oneOf_i4_oneOf_i4_data_stance)
+      - [5.5.6.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > scheme`](#oneOf_i4_oneOf_i4_data_scheme)
+      - [5.5.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > text`](#oneOf_i4_oneOf_i4_data_text)
+      - [5.5.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > open`](#oneOf_i4_oneOf_i4_data_open)
+      - [5.5.6.12. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk`](#oneOf_i4_oneOf_i4_data_talk)
+        - [5.5.6.12.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk > talk items](#oneOf_i4_oneOf_i4_data_talk_items)
   - [5.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent`](#oneOf_i4_oneOf_i5)
     - [5.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > v`](#oneOf_i4_oneOf_i5_v)
     - [5.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > type`](#oneOf_i4_oneOf_i5_type)
@@ -4581,6 +4583,7 @@ Specific value: `"meeting_needed"`
 | ------------------------------------------------------- | ------- | ------------------------- | ---------- | ------------------------------------------------- | ------------------ |
 | + [meeting_id](#oneOf_i4_oneOf_i3_data_meeting_id )     | No      | string                    | No         | -                                                 | Meeting Id         |
 | + [player_name](#oneOf_i4_oneOf_i3_data_player_name )   | No      | string                    | No         | -                                                 | Player Name        |
+| - [player_uuid](#oneOf_i4_oneOf_i3_data_player_uuid )   | No      | string                    | No         | -                                                 | Player Uuid        |
 | + [phase](#oneOf_i4_oneOf_i3_data_phase )               | No      | enum (of string)          | No         | -                                                 | Phase              |
 | + [mood](#oneOf_i4_oneOf_i3_data_mood )                 | No      | enum (of string)          | No         | -                                                 | Mood               |
 | + [affinity](#oneOf_i4_oneOf_i3_data_affinity )         | No      | integer                   | No         | -                                                 | Affinity           |
@@ -4632,7 +4635,23 @@ Specific value: `"meeting_needed"`
 | **Max length**                    | 16                                                                                  |
 | **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
 
-##### <a name="oneOf_i4_oneOf_i3_data_phase"></a>5.4.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > phase`
+##### <a name="oneOf_i4_oneOf_i3_data_player_uuid"></a>5.4.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > player_uuid`
+
+**Title:** Player Uuid
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+| **Format**   | `uuid`   |
+
+**Description:** Minecraft UUID of the player, canonical 8-4-4-4-12 form. Set by the mod. Optional: without it the talk is not kept with the chat. Explicit null is rejected. Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".
+
+| Restrictions                      |                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$``` [Test](https://regex101.com/?regex=%5E%5B0-9a-fA-F%5D%7B8%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B12%7D%24) |
+
+##### <a name="oneOf_i4_oneOf_i3_data_phase"></a>5.4.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > phase`
 
 **Title:** Phase
 
@@ -4650,7 +4669,7 @@ Must be one of:
 * "regime"
 * "war"
 
-##### <a name="oneOf_i4_oneOf_i3_data_mood"></a>5.4.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > mood`
+##### <a name="oneOf_i4_oneOf_i3_data_mood"></a>5.4.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > mood`
 
 **Title:** Mood
 
@@ -4666,7 +4685,7 @@ Must be one of:
 * "bored"
 * "irritated"
 
-##### <a name="oneOf_i4_oneOf_i3_data_affinity"></a>5.4.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > affinity`
+##### <a name="oneOf_i4_oneOf_i3_data_affinity"></a>5.4.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > affinity`
 
 **Title:** Affinity
 
@@ -4682,7 +4701,7 @@ Must be one of:
 | **Minimum**  | &ge; 0   |
 | **Maximum**  | &le; 100 |
 
-##### <a name="oneOf_i4_oneOf_i3_data_independence"></a>5.4.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > independence`
+##### <a name="oneOf_i4_oneOf_i3_data_independence"></a>5.4.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > independence`
 
 **Title:** Independence
 
@@ -4698,7 +4717,7 @@ Must be one of:
 | **Minimum**  | &ge; 0   |
 | **Maximum**  | &le; 100 |
 
-##### <a name="oneOf_i4_oneOf_i3_data_stance"></a>5.4.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > stance`
+##### <a name="oneOf_i4_oneOf_i3_data_stance"></a>5.4.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > stance`
 
 **Title:** Stance
 
@@ -4714,7 +4733,7 @@ Must be one of:
 * "ally"
 * "dissident"
 
-##### <a name="oneOf_i4_oneOf_i3_data_scheme"></a>5.4.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > scheme`
+##### <a name="oneOf_i4_oneOf_i3_data_scheme"></a>5.4.6.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > scheme`
 
 **Title:** Scheme
 
@@ -4730,7 +4749,7 @@ Must be one of:
 * "emerald_bank"
 * "the_order"
 
-##### <a name="oneOf_i4_oneOf_i3_data_topics"></a>5.4.6.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics`
+##### <a name="oneOf_i4_oneOf_i3_data_topics"></a>5.4.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics`
 
 **Title:** Topics
 
@@ -4753,7 +4772,7 @@ Must be one of:
 | ---------------------------------------------------- | ----------- |
 | [topics items](#oneOf_i4_oneOf_i3_data_topics_items) | -           |
 
-###### <a name="oneOf_i4_oneOf_i3_data_topics_items"></a>5.4.6.9.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics > topics items
+###### <a name="oneOf_i4_oneOf_i3_data_topics_items"></a>5.4.6.10.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > topics > topics items
 
 |              |                    |
 | ------------ | ------------------ |
@@ -4778,7 +4797,7 @@ Must be one of:
 * "decree"
 * "bargain"
 
-##### <a name="oneOf_i4_oneOf_i3_data_village"></a>5.4.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village`
+##### <a name="oneOf_i4_oneOf_i3_data_village"></a>5.4.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village`
 
 **Title:** MeetingVillage
 
@@ -4796,7 +4815,7 @@ Must be one of:
 | + [x](#oneOf_i4_oneOf_i3_data_village_x ) | No      | integer | No         | -          | X                 |
 | + [z](#oneOf_i4_oneOf_i3_data_village_z ) | No      | integer | No         | -          | Z                 |
 
-###### <a name="oneOf_i4_oneOf_i3_data_village_x"></a>5.4.6.10.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > x`
+###### <a name="oneOf_i4_oneOf_i3_data_village_x"></a>5.4.6.11.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > x`
 
 **Title:** X
 
@@ -4812,7 +4831,7 @@ Must be one of:
 | **Minimum**  | &ge; -30000000 |
 | **Maximum**  | &le; 30000000  |
 
-###### <a name="oneOf_i4_oneOf_i3_data_village_z"></a>5.4.6.10.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > z`
+###### <a name="oneOf_i4_oneOf_i3_data_village_z"></a>5.4.6.11.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village > z`
 
 **Title:** Z
 
@@ -4828,7 +4847,7 @@ Must be one of:
 | **Minimum**  | &ge; -30000000 |
 | **Maximum**  | &le; 30000000  |
 
-##### <a name="oneOf_i4_oneOf_i3_data_gossip_about"></a>5.4.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > gossip_about`
+##### <a name="oneOf_i4_oneOf_i3_data_gossip_about"></a>5.4.6.12. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > gossip_about`
 
 **Title:** Gossip About
 
@@ -4845,7 +4864,7 @@ Must be one of:
 | **Max length**                    | 16                                                                                  |
 | **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
 
-##### <a name="oneOf_i4_oneOf_i3_data_debt"></a>5.4.6.12. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt`
+##### <a name="oneOf_i4_oneOf_i3_data_debt"></a>5.4.6.13. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt`
 
 **Title:** MeetingDebt
 
@@ -4864,7 +4883,7 @@ Must be one of:
 | + [owed](#oneOf_i4_oneOf_i3_data_debt_owed ) | No      | integer | No         | -          | Owed              |
 | + [paid](#oneOf_i4_oneOf_i3_data_debt_paid ) | No      | integer | No         | -          | Paid              |
 
-###### <a name="oneOf_i4_oneOf_i3_data_debt_item"></a>5.4.6.12.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > item`
+###### <a name="oneOf_i4_oneOf_i3_data_debt_item"></a>5.4.6.13.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > item`
 
 **Title:** Item
 
@@ -4880,7 +4899,7 @@ Must be one of:
 | **Max length**                    | 80                                                                                                                      |
 | **Must match regular expression** | ```^[a-z0-9_.-]+:[a-z0-9_/.-]+$``` [Test](https://regex101.com/?regex=%5E%5Ba-z0-9_.-%5D%2B%3A%5Ba-z0-9_%2F.-%5D%2B%24) |
 
-###### <a name="oneOf_i4_oneOf_i3_data_debt_owed"></a>5.4.6.12.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > owed`
+###### <a name="oneOf_i4_oneOf_i3_data_debt_owed"></a>5.4.6.13.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > owed`
 
 **Title:** Owed
 
@@ -4896,7 +4915,7 @@ Must be one of:
 | **Minimum**  | &ge; 1  |
 | **Maximum**  | &le; 64 |
 
-###### <a name="oneOf_i4_oneOf_i3_data_debt_paid"></a>5.4.6.12.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > paid`
+###### <a name="oneOf_i4_oneOf_i3_data_debt_paid"></a>5.4.6.13.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > debt > paid`
 
 **Title:** Paid
 
@@ -4912,7 +4931,7 @@ Must be one of:
 | **Minimum**  | &ge; 0  |
 | **Maximum**  | &le; 64 |
 
-##### <a name="oneOf_i4_oneOf_i3_data_request"></a>5.4.6.13. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request`
+##### <a name="oneOf_i4_oneOf_i3_data_request"></a>5.4.6.14. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request`
 
 **Title:** MeetingAsk
 
@@ -4930,7 +4949,7 @@ Must be one of:
 | + [item](#oneOf_i4_oneOf_i3_data_request_item )     | No      | string  | No         | -          | Item              |
 | + [amount](#oneOf_i4_oneOf_i3_data_request_amount ) | No      | integer | No         | -          | Amount            |
 
-###### <a name="oneOf_i4_oneOf_i3_data_request_item"></a>5.4.6.13.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > item`
+###### <a name="oneOf_i4_oneOf_i3_data_request_item"></a>5.4.6.14.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > item`
 
 **Title:** Item
 
@@ -4946,7 +4965,7 @@ Must be one of:
 | **Max length**                    | 80                                                                                                                      |
 | **Must match regular expression** | ```^[a-z0-9_.-]+:[a-z0-9_/.-]+$``` [Test](https://regex101.com/?regex=%5E%5Ba-z0-9_.-%5D%2B%3A%5Ba-z0-9_%2F.-%5D%2B%24) |
 
-###### <a name="oneOf_i4_oneOf_i3_data_request_amount"></a>5.4.6.13.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > amount`
+###### <a name="oneOf_i4_oneOf_i3_data_request_amount"></a>5.4.6.14.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > request > amount`
 
 **Title:** Amount
 
@@ -4962,7 +4981,7 @@ Must be one of:
 | **Minimum**  | &ge; 1  |
 | **Maximum**  | &le; 64 |
 
-##### <a name="oneOf_i4_oneOf_i3_data_last_request"></a>5.4.6.14. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request`
+##### <a name="oneOf_i4_oneOf_i3_data_last_request"></a>5.4.6.15. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request`
 
 **Title:** MeetingLastRequest
 
@@ -4980,7 +4999,7 @@ Must be one of:
 | + [item](#oneOf_i4_oneOf_i3_data_last_request_item )       | No      | string           | No         | -          | Item              |
 | + [outcome](#oneOf_i4_oneOf_i3_data_last_request_outcome ) | No      | enum (of string) | No         | -          | Outcome           |
 
-###### <a name="oneOf_i4_oneOf_i3_data_last_request_item"></a>5.4.6.14.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > item`
+###### <a name="oneOf_i4_oneOf_i3_data_last_request_item"></a>5.4.6.15.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > item`
 
 **Title:** Item
 
@@ -4996,7 +5015,7 @@ Must be one of:
 | **Max length**                    | 80                                                                                                                      |
 | **Must match regular expression** | ```^[a-z0-9_.-]+:[a-z0-9_/.-]+$``` [Test](https://regex101.com/?regex=%5E%5Ba-z0-9_.-%5D%2B%3A%5Ba-z0-9_%2F.-%5D%2B%24) |
 
-###### <a name="oneOf_i4_oneOf_i3_data_last_request_outcome"></a>5.4.6.14.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > outcome`
+###### <a name="oneOf_i4_oneOf_i3_data_last_request_outcome"></a>5.4.6.15.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > last_request > outcome`
 
 **Title:** Outcome
 
@@ -5011,7 +5030,7 @@ Must be one of:
 * "failed"
 * "delivered"
 
-##### <a name="oneOf_i4_oneOf_i3_data_ledger"></a>5.4.6.15. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > ledger`
+##### <a name="oneOf_i4_oneOf_i3_data_ledger"></a>5.4.6.16. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > ledger`
 
 **Title:** PlayerLedger
 
@@ -5024,7 +5043,7 @@ Must be one of:
 
 **Description:** What he has counted about this player. Set by the mod when it has a ledger of them. Optional: without it the talk says nothing of the record. Explicit null is rejected. Example: {"killed_him": 3, "gifts": 2, "requests_delivered": 0, "requests_failed": 1, "player_deaths": 0, "days_since_first_met": 12, "days_since_last_seen": 1}.
 
-##### <a name="oneOf_i4_oneOf_i3_data_side"></a>5.4.6.16. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > side`
+##### <a name="oneOf_i4_oneOf_i3_data_side"></a>5.4.6.17. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > side`
 
 **Title:** Side
 
@@ -5040,7 +5059,7 @@ Must be one of:
 * "loyal"
 * "resistance"
 
-##### <a name="oneOf_i4_oneOf_i3_data_ruler"></a>5.4.6.17. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > ruler`
+##### <a name="oneOf_i4_oneOf_i3_data_ruler"></a>5.4.6.18. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > ruler`
 
 **Title:** Ruler
 
@@ -5057,7 +5076,7 @@ Must be one of:
 | **Max length**                    | 16                                                                                  |
 | **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
 
-##### <a name="oneOf_i4_oneOf_i3_data_format"></a>5.4.6.18. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > format`
+##### <a name="oneOf_i4_oneOf_i3_data_format"></a>5.4.6.19. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > format`
 
 **Title:** Format
 
@@ -5079,7 +5098,7 @@ Must be one of:
 * "bargain"
 * "commission"
 
-##### <a name="oneOf_i4_oneOf_i3_data_traitor"></a>5.4.6.19. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > traitor`
+##### <a name="oneOf_i4_oneOf_i3_data_traitor"></a>5.4.6.20. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > traitor`
 
 **Title:** Traitor
 
@@ -5196,6 +5215,7 @@ Specific value: `"meeting_reply"`
 | ------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
 | + [meeting_id](#oneOf_i4_oneOf_i4_data_meeting_id )     | No      | string           | No         | -          | Meeting Id        |
 | + [player_name](#oneOf_i4_oneOf_i4_data_player_name )   | No      | string           | No         | -          | Player Name       |
+| - [player_uuid](#oneOf_i4_oneOf_i4_data_player_uuid )   | No      | string           | No         | -          | Player Uuid       |
 | + [phase](#oneOf_i4_oneOf_i4_data_phase )               | No      | enum (of string) | No         | -          | Phase             |
 | + [mood](#oneOf_i4_oneOf_i4_data_mood )                 | No      | enum (of string) | No         | -          | Mood              |
 | + [affinity](#oneOf_i4_oneOf_i4_data_affinity )         | No      | integer          | No         | -          | Affinity          |
@@ -5239,7 +5259,23 @@ Specific value: `"meeting_reply"`
 | **Max length**                    | 16                                                                                  |
 | **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
 
-##### <a name="oneOf_i4_oneOf_i4_data_phase"></a>5.5.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > phase`
+##### <a name="oneOf_i4_oneOf_i4_data_player_uuid"></a>5.5.6.3. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > player_uuid`
+
+**Title:** Player Uuid
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+| **Format**   | `uuid`   |
+
+**Description:** Minecraft UUID of the player, canonical 8-4-4-4-12 form. Set by the mod. Optional: without it the talk is not kept with the chat. Explicit null is rejected. Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".
+
+| Restrictions                      |                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$``` [Test](https://regex101.com/?regex=%5E%5B0-9a-fA-F%5D%7B8%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B4%7D-%5B0-9a-fA-F%5D%7B12%7D%24) |
+
+##### <a name="oneOf_i4_oneOf_i4_data_phase"></a>5.5.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > phase`
 
 **Title:** Phase
 
@@ -5257,7 +5293,7 @@ Must be one of:
 * "regime"
 * "war"
 
-##### <a name="oneOf_i4_oneOf_i4_data_mood"></a>5.5.6.4. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > mood`
+##### <a name="oneOf_i4_oneOf_i4_data_mood"></a>5.5.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > mood`
 
 **Title:** Mood
 
@@ -5273,7 +5309,7 @@ Must be one of:
 * "bored"
 * "irritated"
 
-##### <a name="oneOf_i4_oneOf_i4_data_affinity"></a>5.5.6.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > affinity`
+##### <a name="oneOf_i4_oneOf_i4_data_affinity"></a>5.5.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > affinity`
 
 **Title:** Affinity
 
@@ -5289,7 +5325,7 @@ Must be one of:
 | **Minimum**  | &ge; 0   |
 | **Maximum**  | &le; 100 |
 
-##### <a name="oneOf_i4_oneOf_i4_data_independence"></a>5.5.6.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > independence`
+##### <a name="oneOf_i4_oneOf_i4_data_independence"></a>5.5.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > independence`
 
 **Title:** Independence
 
@@ -5305,7 +5341,7 @@ Must be one of:
 | **Minimum**  | &ge; 0   |
 | **Maximum**  | &le; 100 |
 
-##### <a name="oneOf_i4_oneOf_i4_data_stance"></a>5.5.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > stance`
+##### <a name="oneOf_i4_oneOf_i4_data_stance"></a>5.5.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > stance`
 
 **Title:** Stance
 
@@ -5321,7 +5357,7 @@ Must be one of:
 * "ally"
 * "dissident"
 
-##### <a name="oneOf_i4_oneOf_i4_data_scheme"></a>5.5.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > scheme`
+##### <a name="oneOf_i4_oneOf_i4_data_scheme"></a>5.5.6.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > scheme`
 
 **Title:** Scheme
 
@@ -5337,7 +5373,7 @@ Must be one of:
 * "emerald_bank"
 * "the_order"
 
-##### <a name="oneOf_i4_oneOf_i4_data_text"></a>5.5.6.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > text`
+##### <a name="oneOf_i4_oneOf_i4_data_text"></a>5.5.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > text`
 
 **Title:** Text
 
@@ -5353,7 +5389,7 @@ Must be one of:
 | **Min length** | 1   |
 | **Max length** | 256 |
 
-##### <a name="oneOf_i4_oneOf_i4_data_open"></a>5.5.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > open`
+##### <a name="oneOf_i4_oneOf_i4_data_open"></a>5.5.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > open`
 
 **Title:** Open
 
@@ -5365,7 +5401,7 @@ Must be one of:
 
 **Description:** True when the player spoke in the open floor of a meeting that asked no question: the reply is a free exchange, not the end of the talk. Set by the mod. Optional: absent means the closing question. Example: true.
 
-##### <a name="oneOf_i4_oneOf_i4_data_talk"></a>5.5.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk`
+##### <a name="oneOf_i4_oneOf_i4_data_talk"></a>5.5.6.12. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk`
 
 **Title:** Talk
 
@@ -5388,7 +5424,7 @@ Must be one of:
 | ------------------------------------------------ | ----------- |
 | [talk items](#oneOf_i4_oneOf_i4_data_talk_items) | -           |
 
-###### <a name="oneOf_i4_oneOf_i4_data_talk_items"></a>5.5.6.11.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk > talk items
+###### <a name="oneOf_i4_oneOf_i4_data_talk_items"></a>5.5.6.12.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk > talk items
 
 |              |          |
 | ------------ | -------- |

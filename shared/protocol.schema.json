@@ -1327,6 +1327,13 @@
           "title": "Player Name",
           "type": "string"
         },
+        "player_uuid": {
+          "description": "Minecraft UUID of the player, canonical 8-4-4-4-12 form. Set by the mod. Optional: without it the talk is not kept with the chat. Explicit null is rejected. Example: \"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69\".",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "title": "Player Uuid",
+          "type": "string"
+        },
         "phase": {
           "description": "Which stage of his plan he is in. Set by the mod, lowercased. Example: \"seeds\".",
           "enum": [
@@ -1560,6 +1567,13 @@
           "minLength": 1,
           "pattern": "^[A-Za-z0-9_]+$",
           "title": "Player Name",
+          "type": "string"
+        },
+        "player_uuid": {
+          "description": "Minecraft UUID of the player, canonical 8-4-4-4-12 form. Set by the mod. Optional: without it the talk is not kept with the chat. Explicit null is rejected. Example: \"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69\".",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "title": "Player Uuid",
           "type": "string"
         },
         "phase": {

@@ -39,6 +39,7 @@ import java.util.Objects;
  * @param ledger what he has counted about the player; null when he has no ledger of them
  * @param side the side the player stands on in the empire; null when unknown
  * @param ruler the name of the player who holds the Scepter; null when he rules himself or the holder is away
+ * @param playerUuid the player's id, so the talk joins the chat thread; null when not known
  * @param format the shape of the talk the topics already follow; the plain one when not set
  * @param traitor whether the player serves the empire by their deeds but answered against his plan
  */
@@ -63,7 +64,35 @@ public record MeetingNeededEvent(
         Faction side,
         String ruler,
         boolean traitor,
-        MeetingFormat format) implements BridgeMessage {
+        MeetingFormat format,
+        String playerUuid) implements BridgeMessage {
+
+    /** A meeting that names no player id, the same as before talks were kept with the chat. */
+    public MeetingNeededEvent(
+            String eventId,
+            Instant occurredAt,
+            String meetingId,
+            String playerName,
+            Phase phase,
+            Mood mood,
+            int affinity,
+            int independence,
+            Stance stance,
+            List<Topic> topics,
+            Plan.Target village,
+            Scheme scheme,
+            String gossipAbout,
+            DebtOwed debt,
+            RequestAsk request,
+            RequestNews lastRequest,
+            LedgerFacts ledger,
+            Faction side,
+            String ruler,
+            boolean traitor,
+            MeetingFormat format) {
+        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics, village,
+                scheme, gossipAbout, debt, request, lastRequest, ledger, side, ruler, traitor, format, null);
+    }
 
     /** A meeting of the plain shape, the same as before the formats existed. */
     public MeetingNeededEvent(
@@ -88,7 +117,7 @@ public record MeetingNeededEvent(
             String ruler,
             boolean traitor) {
         this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics, village,
-                scheme, gossipAbout, debt, request, lastRequest, ledger, side, ruler, traitor, MeetingFormat.BALANCE);
+                scheme, gossipAbout, debt, request, lastRequest, ledger, side, ruler, traitor, MeetingFormat.BALANCE, null);
     }
 
     /** A meeting that says nothing of the side or the ruler, the same as before they existed. */

@@ -395,6 +395,7 @@ final class MessageEncoder {
         if (event.format() != MeetingFormat.BALANCE) {
             data.addProperty("format", Wire.name(event.format()));
         }
+        addIfPresent(data, "player_uuid", event.playerUuid());
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }
 
@@ -409,6 +410,7 @@ final class MessageEncoder {
         if (event.open()) {
             data.addProperty("open", true);
         }
+        addIfPresent(data, "player_uuid", event.playerUuid());
         return eventEnvelope("meeting_reply", event.eventId(), event.occurredAt(), data);
     }
 

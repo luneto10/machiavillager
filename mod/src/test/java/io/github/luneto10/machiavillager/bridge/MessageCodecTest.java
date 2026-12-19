@@ -561,6 +561,18 @@ class MessageCodecTest {
     }
 
     @Test
+    void encode_writesThePlayerIdOfAMeetingReplyOnlyWhenKnown() {
+        MeetingReplyEvent known = new MeetingReplyEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.ALLY, "yes", List.of("Sit."), null,
+                false, "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69");
+        MeetingReplyEvent unknown = new MeetingReplyEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.ALLY, "yes", List.of("Sit."), null);
+
+        assertTrue(MessageCodec.encode(known).contains("\"player_uuid\":\"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69\""));
+        assertFalse(MessageCodec.encode(unknown).contains("player_uuid"));
+    }
+
+    @Test
     void encode_writesOpenOnlyForTheOpenFloor() {
         MeetingReplyEvent open = new MeetingReplyEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
                 "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.ALLY, "you lie",

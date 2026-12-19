@@ -382,7 +382,8 @@ final class MessageDecoder {
                 optionalString(data, "ruler").orElse(null),
                 data.has("traitor") && data.get("traitor").getAsBoolean(),
                 optionalString(data, "format").flatMap(name -> Wire.parse(MeetingFormat.class, name))
-                        .orElse(MeetingFormat.BALANCE));
+                        .orElse(MeetingFormat.BALANCE),
+                optionalString(data, "player_uuid").orElse(null));
     }
 
     // The new request the talk asks for: absent unless the topics name it.
@@ -431,7 +432,8 @@ final class MessageDecoder {
                 string(data, "text"),
                 stringList(data.get("talk")),
                 optionalScheme(data),
-                data.has("open") && data.get("open").getAsBoolean());
+                data.has("open") && data.get("open").getAsBoolean(),
+                optionalString(data, "player_uuid").orElse(null));
     }
 
     private static MeetingFacts meetingFacts(JsonObject data) {

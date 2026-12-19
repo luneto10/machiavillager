@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import Final
 
 from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
+from machiavillager.application.conversation_store import NPC_SPEAKER, ConversationStore, player_key
 from machiavillager.application.debt_tracking import track_debt
 from machiavillager.application.delivery import send_logged
 from machiavillager.application.meeting_prompt import build_meeting_prompt
@@ -18,7 +19,7 @@ from machiavillager.application.ports import (
     MeetingWriter,
     MemoryStore,
 )
-from machiavillager.application.prompt_builder import ProfanityLevel
+from machiavillager.application.prompt_builder import ConversationLine, ProfanityLevel
 from machiavillager.domain.debt_rules import item_words, request_days
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
@@ -129,6 +130,7 @@ class HandleMeetingNeeded:
         meetings_per_hour: int,
         book: BookStore | None = None,
         memories: MemoryStore | None = None,
+        store: ConversationStore | None = None,
     ) -> None:
         self._writer = writer
         self._bridge = bridge
@@ -138,6 +140,9 @@ class HandleMeetingNeeded:
         self._memories = memories
         self._new_request_id = new_request_id
         self._read_persona = read_persona
+        # The thread he shares with each player: it reaches the talk, and the talk joins it.
+        self._store = store
+        self._clock = clock
         self._openings: deque[str] = deque(maxlen=OPENINGS_KEPT)
         self._closings: deque[str] = deque(maxlen=OPENINGS_KEPT)
         self._language = language
@@ -209,6 +214,7 @@ class HandleMeetingNeeded:
             gossip_epithet=self._epithet_of(data.gossip_about),
             recent_openings=list(self._openings),
             recent_closings=list(self._closings),
+            history=self._history(data),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.
@@ -252,8 +258,27 @@ class HandleMeetingNeeded:
         if status is None:
             return
 
+        # What he said joins the thread, so the next chat or meeting builds on it.
+        self._keep(data, lines)
+
         # Only the request id and the status are logged, never the lines.
         logger.info("meeting %s finished: %s", action.request_id, status.status)
+
+    def _history(self, data: MeetingNeededData) -> list[ConversationLine]:
+        """The thread he shares with this player; empty when it cannot be named."""
+
+        if self._store is None or data.player_uuid is None:
+            return []
+        return self._store.recent(player_key(data.player_uuid), self._clock())
+
+    def _keep(self, data: MeetingNeededData, lines: list[str]) -> None:
+        """Adds the lines he spoke to the thread with this player."""
+
+        if self._store is None or data.player_uuid is None:
+            return
+        key = player_key(data.player_uuid)
+        for text in lines:
+            self._store.add(key, ConversationLine(NPC_SPEAKER, text, from_npc=True), self._clock())
 
     def _can_open_request(self, player: str) -> bool:
         """Whether a request may be written for this player: a store is open, none is still owed."""

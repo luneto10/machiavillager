@@ -7,7 +7,11 @@ from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from typing import Final, NamedTuple
 
-from machiavillager.application.conversation_store import ConversationStore
+from machiavillager.application.conversation_store import (
+    NPC_SPEAKER,
+    ConversationStore,
+    player_key,
+)
 from machiavillager.application.debt_tracking import track_debt
 from machiavillager.application.gather_facts import gather_facts
 from machiavillager.application.history_budget import fit_history
@@ -84,7 +88,6 @@ logger = logging.getLogger(__name__)
 SUGGESTION_TIMEOUT_MS: Final = 5_000
 # come_to is instant on the mod side too, so it gets the same short wait.
 COME_TIMEOUT_MS: Final = 5_000
-NPC_SPEAKER: Final = "Machiavillager"
 # Marks a line he was talked over in the middle of, so the next reply knows it was cut short.
 CUT_OFF_MARK: Final = " (cut off)"
 IRRITATED_MOOD: Final = "irritated"
@@ -150,7 +153,7 @@ def conversation_key(event: PlayerChatEvent) -> str:
     """The thread a chat line belongs to: one per player, so it survives silence and restarts."""
 
     # The mod's conversation id changes after 60 s of silence, which would hide the history.
-    return f"player:{event.data.player_uuid}"
+    return player_key(event.data.player_uuid)
 
 
 def reply_action(

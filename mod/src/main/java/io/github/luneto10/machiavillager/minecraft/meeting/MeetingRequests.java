@@ -165,7 +165,8 @@ final class MeetingRequests {
                 data.standingOf(target),
                 rulerName(player.level().getServer(), data),
                 FactionRules.isTraitor(data.factionOf(target), data.stanceOf(target)),
-                format);
+                format,
+                player.getStringUUID());
     }
 
     // The name of the player who holds the Scepter, when one does and is here; null when he rules himself.
@@ -200,7 +201,8 @@ final class MeetingRequests {
                 playerText,
                 MeetingTalk.fit(spoken),
                 planScheme(data),
-                open);
+                open,
+                player.getStringUUID());
     }
 
     // The question needs his plan with a target: only then the closing question is in the agenda.

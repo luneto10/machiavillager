@@ -12,7 +12,7 @@ from machiavillager.api.bridge.requests import ModGameBridge, PendingRequests
 from machiavillager.api.dev import router as dev_router
 from machiavillager.api.services import Services
 from machiavillager.application.black_book import BlackBookKeeper
-from machiavillager.application.conversation_store import ConversationStore
+from machiavillager.application.conversation_store import ConversationStore, player_key
 from machiavillager.application.diary import DiaryKeeper
 from machiavillager.application.game_settings import GameSettings
 from machiavillager.application.handle_game_event import HandleGameEvent
@@ -216,7 +216,7 @@ def _on_activity(
         if black_book is not None:
             black_book.note(player_uuid, name, phase)
         if rolling is not None:
-            rolling.note(f"player:{player_uuid}", name)
+            rolling.note(player_key(player_uuid), name)
         if diary is not None:
             diary.check()
         if story is not None:
@@ -287,6 +287,7 @@ def _build_meeting_needed(
     book: BookStore,
     memories: MemoryStore,
     persona: Callable[[], str],
+    store: ConversationStore,
 ) -> HandleMeetingNeeded | None:
     """The meeting handler, or None when no main-chain model has a key to write a talk."""
 
@@ -305,12 +306,17 @@ def _build_meeting_needed(
             meetings_per_hour=settings.meetings_per_hour,
             book=book,
             memories=memories,
+            store=store,
         ),
     )
 
 
 def _build_meeting_reply(
-    settings: Settings, bridge: GameBridge, game_settings: GameSettings, persona: Callable[[], str]
+    settings: Settings,
+    bridge: GameBridge,
+    game_settings: GameSettings,
+    persona: Callable[[], str],
+    store: ConversationStore,
 ) -> HandleMeetingReply | None:
     """The handler for a player's reply to the closing question, or None when no model has a key."""
 
@@ -327,6 +333,7 @@ def _build_meeting_reply(
             language=game_settings.language,
             profanity=game_settings.profanity,
             replies_per_hour=settings.meeting_replies_per_hour,
+            store=store,
         ),
     )
 
@@ -421,9 +428,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         handle_player_chat=player_chat,
         handle_lines_needed=_build_lines_needed(effective, game_bridge, game_settings),
         handle_meeting_needed=_build_meeting_needed(
-            effective, game_bridge, game_settings, world_session, world_session, persona
+            effective, game_bridge, game_settings, world_session, world_session, persona, chat_store
         ),
-        handle_meeting_reply=_build_meeting_reply(effective, game_bridge, game_settings, persona),
+        handle_meeting_reply=_build_meeting_reply(
+            effective, game_bridge, game_settings, persona, chat_store
+        ),
         handle_soldier_recruited=_build_soldier_naming(effective, game_bridge, game_settings),
         handle_game_event=HandleGameEvent(
             chat_store,

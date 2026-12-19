@@ -28,6 +28,7 @@ from machiavillager.domain.protocol.common import (
     NpcPhase,
     PlayerLedger,
     PlayerName,
+    PlayerUuid,
     RelationshipScore,
     ReplyAnswer,
     Scheme,
@@ -105,6 +106,16 @@ class MeetingNeededData(ClosedModel):
     player_name: PlayerName = Field(
         description='The summoned player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
     )
+    # Optional: absent means the mod did not say, so the talk keeps no shared history.
+    # Explicit null is rejected, and the default None applies when absent.
+    player_uuid: PlayerUuid = Field(
+        default=None,
+        description=(
+            "Minecraft UUID of the player, canonical 8-4-4-4-12 form. Set by the mod. Optional: "
+            "without it the talk is not kept with the chat. Explicit null is rejected. "
+            'Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".'
+        ),
+    )  # type: ignore[assignment]
     phase: NpcPhase = Field(
         description=(
             'Which stage of his plan he is in. Set by the mod, lowercased. Example: "seeds".'
@@ -312,6 +323,16 @@ class MeetingReplyData(ClosedModel):
     player_name: PlayerName = Field(
         description='The player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
     )
+    # Optional: absent means the mod did not say, so the talk keeps no shared history.
+    # Explicit null is rejected, and the default None applies when absent.
+    player_uuid: PlayerUuid = Field(
+        default=None,
+        description=(
+            "Minecraft UUID of the player, canonical 8-4-4-4-12 form. Set by the mod. Optional: "
+            "without it the talk is not kept with the chat. Explicit null is rejected. "
+            'Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".'
+        ),
+    )  # type: ignore[assignment]
     phase: NpcPhase = Field(
         description='Which stage of his plan he is in. Set by the mod. Example: "seeds".'
     )
