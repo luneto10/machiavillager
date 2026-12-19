@@ -20,8 +20,8 @@ public final class FollowOption implements ActionOption {
     @Override
     public void propose(Situation now, WeightedDice.Builder<NpcAction> candidates) {
         for (NearbyPlayer player : now.nearbyPlayers()) {
-            // He does not walk after the Resistance: whoever stands against him is not company.
-            if (now.isEnemy(player.id())) {
+            // He does not walk after the Resistance, nor after anyone he despises: they are not company.
+            if (now.isEnemy(player.id()) || !player.isCompany()) {
                 continue;
             }
             if (player.distance() <= MAX_FOLLOW_DISTANCE) {

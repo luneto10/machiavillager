@@ -52,6 +52,14 @@ class FollowOptionTest {
     }
 
     @Test
+    void aDespisedPlayerIsNeverFollowed() {
+        Situation now = new Situation(
+                Mood.CALM, List.of(new NearbyPlayer(PLAYER, "Pat", 5, 0)), Phase.PARTNER, 0, Set.of(), Set.of());
+
+        assertEquals(0, propose(now).weightOf(new NpcAction.Follow(PLAYER)));
+    }
+
+    @Test
     void playerWithin32_isProposed() {
         WeightedDice<NpcAction> dice = propose(situation(Mood.CALM, 30, Set.of()));
 
