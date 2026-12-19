@@ -1,6 +1,5 @@
 package io.github.luneto10.machiavillager.domain.behavior;
 
-import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -19,11 +18,6 @@ public record NearbyPlayer(UUID id, String name, double distance, int affinity) 
         if (affinity < Relationships.MIN || affinity > Relationships.MAX) {
             throw new IllegalArgumentException("affinity must be 0 to 100, was " + affinity);
         }
-    }
-
-    /** False when he despises this player: nobody he hates is company, so he never walks after them. */
-    public boolean isCompany() {
-        return AffinityBand.of(affinity) != AffinityBand.DESPISED;
     }
 
     /** True when he is warm enough toward this player to talk to them unprompted. */
