@@ -14,8 +14,8 @@ public final class BlackBookPages {
     /** The text of the one page a book with no notes shows. */
     public static final String EMPTY_TEXT = "Nothing worth writing. Yet.";
     static final String PENDING_HEADING_EN = "Unfinished business";
-    /** How many characters of a note one page holds; a longer note runs over onto the next page. */
-    static final int PAGE_CHARS = 200;
+    /** How many characters of a note one page holds under its heading: more is cut off by the book. A longer note runs over. */
+    static final int PAGE_CHARS = 160;
 
     static final String PENDING_HEADING_PT_BR = "Pend\u00eancias";
 
