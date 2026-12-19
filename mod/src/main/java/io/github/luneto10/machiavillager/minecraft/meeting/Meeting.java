@@ -405,9 +405,19 @@ public final class Meeting {
         Machiavillager.LOGGER.info("meeting floor open id={} open={}", meetingId, floorOpen);
     }
 
-    // Server thread, handed over by the chat hook. Only the first answer while he asks is kept.
+    // The player may type while he still speaks: that line is kept and sent the moment the floor opens again.
+    private void holdFloorWhileHeSpeaks() {
+        if (asked) {
+            MeetingAnswers.close();
+            return;
+        }
+        MeetingAnswers.open(target, meetingId, this::onAnswer);
+    }
+
+    // Server thread, handed over by the chat hook. Only the first answer is kept: while he asks, or in a free exchange
+    // while he speaks.
     private void onAnswer(String text) {
-        if (state == State.ASKING && answerText == null) {
+        if ((state == State.ASKING || floorOpen) && answerText == null) {
             answerText = text;
         }
     }
@@ -476,6 +486,7 @@ public final class Meeting {
             exchanges++;
             queue = new SpeechQueue(List.of(reply.line(), lines.get(lines.size() - 1)));
             asked = reply.end() || exchanges >= AskWindow.MAX_EXCHANGES;
+            holdFloorWhileHeSpeaks();
             enter(State.MEETING);
             Machiavillager.LOGGER.info("meeting exchange id={} round={} end={}", meetingId, exchanges, reply.end());
             return;
