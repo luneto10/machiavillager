@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.bridge;
 
+import io.github.luneto10.machiavillager.domain.faction.Faction;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -375,7 +376,9 @@ final class MessageDecoder {
                 optionalDebt(data),
                 optionalRequest(data),
                 optionalLastRequest(data),
-                ledgerFacts(data));
+                ledgerFacts(data),
+                optionalString(data, "side").flatMap(Faction::fromId).orElse(null),
+                optionalString(data, "ruler").orElse(null));
     }
 
     // The new request the talk asks for: absent unless the topics name it.

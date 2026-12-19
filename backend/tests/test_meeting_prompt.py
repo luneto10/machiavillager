@@ -258,3 +258,43 @@ def test_undecided_keeps_the_affinity_secrecy_rule():
     text = _text(_prompt(_briefing(affinity=50, stance="undecided")))
 
     assert SECRECY_RULES["neutral"] in text
+
+
+def test_a_resistance_player_is_never_called_an_ally():
+    text = _text(_prompt(_briefing(side="resistance")))
+
+    assert "Their side: RESISTANCE" in text
+    assert "never calls them his ally" in text
+
+
+def test_a_loyal_player_is_never_called_a_rebel():
+    text = _text(_prompt(_briefing(side="loyal")))
+
+    assert "Their side: LOYAL" in text and "never calls them a rebel" in text
+
+
+def test_no_side_means_no_side_line():
+    assert "Their side" not in _text(_prompt(_briefing()))
+
+
+def test_the_ruler_is_named_when_a_player_holds_the_scepter():
+    text = _text(_prompt(_briefing(ruler="Pat")))
+
+    assert "held by Pat" in text and "plots to take it back" in text
+
+
+def test_a_request_topic_without_a_request_is_a_plain_remark():
+    briefing = _briefing(
+        topics=["opening", "request", "closing"],
+        request={"item": "minecraft:bread", "amount": 10},
+    ).model_copy(update={"request": None})
+
+    text = _text(_prompt(briefing))
+
+    assert "never showing weakness" in text and "asks nothing of the player" in text
+
+
+def test_a_resistance_player_never_sees_weakness():
+    text = _text(_prompt(_briefing(side="resistance")))
+
+    assert "never shows them weakness" in text

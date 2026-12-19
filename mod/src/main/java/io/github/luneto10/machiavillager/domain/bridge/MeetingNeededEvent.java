@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
+import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
@@ -35,6 +36,8 @@ import java.util.Objects;
  * @param request the new request, required exactly when the topics name request; null otherwise
  * @param lastRequest the news of the player's last request, when one ended since the last meeting; null otherwise
  * @param ledger what he has counted about the player; null when he has no ledger of them
+ * @param side the side the player stands on in the empire; null when unknown
+ * @param ruler the name of the player who holds the Scepter; null when he rules himself or the holder is away
  */
 public record MeetingNeededEvent(
         String eventId,
@@ -53,7 +56,32 @@ public record MeetingNeededEvent(
         DebtOwed debt,
         RequestAsk request,
         RequestNews lastRequest,
-        LedgerFacts ledger) implements BridgeMessage {
+        LedgerFacts ledger,
+        Faction side,
+        String ruler) implements BridgeMessage {
+
+    /** A meeting that says nothing of the side or the ruler, the same as before they existed. */
+    public MeetingNeededEvent(
+            String eventId,
+            Instant occurredAt,
+            String meetingId,
+            String playerName,
+            Phase phase,
+            Mood mood,
+            int affinity,
+            int independence,
+            Stance stance,
+            List<Topic> topics,
+            Plan.Target village,
+            Scheme scheme,
+            String gossipAbout,
+            DebtOwed debt,
+            RequestAsk request,
+            RequestNews lastRequest,
+            LedgerFacts ledger) {
+        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics, village,
+                scheme, gossipAbout, debt, request, lastRequest, ledger, null, null);
+    }
 
     /** A meeting without a ledger of the player, the same as before the ledger existed. */
     public MeetingNeededEvent(
@@ -74,7 +102,7 @@ public record MeetingNeededEvent(
             RequestAsk request,
             RequestNews lastRequest) {
         this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics, village,
-                scheme, gossipAbout, debt, request, lastRequest, null);
+                scheme, gossipAbout, debt, request, lastRequest, null, null, null);
     }
 
     private static final int MIN_TOPICS = 2;

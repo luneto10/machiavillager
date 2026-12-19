@@ -27,6 +27,11 @@ public record PlayerLedger(
     /** Days away at least this long, when the player joins again, make it a return he remarks on. */
     public static final int ABSENCE_DAYS = 3;
 
+    /** Whether he has a deed against this player to talk about: he killed him, or left a request unpaid. */
+    public boolean hasMisdeeds() {
+        return killedHim > 0 || requestsFailed > 0;
+    }
+
     /** The ledger of a player met for the first time on this day. Every count starts at zero. */
     public static PlayerLedger firstMet(int day) {
         return new PlayerLedger(0, 0, 0, 0, 0, day, day);
