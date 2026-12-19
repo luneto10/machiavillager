@@ -378,7 +378,8 @@ final class MessageDecoder {
                 optionalLastRequest(data),
                 ledgerFacts(data),
                 optionalString(data, "side").flatMap(Faction::fromId).orElse(null),
-                optionalString(data, "ruler").orElse(null));
+                optionalString(data, "ruler").orElse(null),
+                data.has("traitor") && data.get("traitor").getAsBoolean());
     }
 
     // The new request the talk asks for: absent unless the topics name it.

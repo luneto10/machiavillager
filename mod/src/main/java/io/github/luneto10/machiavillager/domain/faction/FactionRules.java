@@ -52,9 +52,14 @@ public final class FactionRules {
 
     /**
      * The side a player is on for the soldiers. A side taken by an act (a coup, a command) counts first; a neutral
-     * player is judged by their stance on his plan, so an ally is never treated as an enemy and a dissident is.
+     * player is judged by their stance on his plan, so an ally is never treated as an enemy and a dissident is. A
+     * Loyal player who answered against his plan is a traitor: their deeds say loyal, their word says otherwise, and
+     * the soldiers treat them as the enemy they are.
      */
     public static Faction standing(Faction taken, Stance stance) {
+        if (isTraitor(taken, stance)) {
+            return Faction.RESISTANCE;
+        }
         if (taken != Faction.NEUTRAL) {
             return taken;
         }
@@ -63,6 +68,11 @@ public final class FactionRules {
             case DISSIDENT -> Faction.RESISTANCE;
             case UNDECIDED -> Faction.NEUTRAL;
         };
+    }
+
+    /** Whether a player serves the empire by their deeds but answered against his plan. */
+    public static boolean isTraitor(Faction taken, Stance stance) {
+        return taken == Faction.LOYAL && stance == Stance.DISSIDENT;
     }
 
     /**

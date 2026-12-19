@@ -38,6 +38,7 @@ import java.util.Objects;
  * @param ledger what he has counted about the player; null when he has no ledger of them
  * @param side the side the player stands on in the empire; null when unknown
  * @param ruler the name of the player who holds the Scepter; null when he rules himself or the holder is away
+ * @param traitor whether the player serves the empire by their deeds but answered against his plan
  */
 public record MeetingNeededEvent(
         String eventId,
@@ -58,7 +59,8 @@ public record MeetingNeededEvent(
         RequestNews lastRequest,
         LedgerFacts ledger,
         Faction side,
-        String ruler) implements BridgeMessage {
+        String ruler,
+        boolean traitor) implements BridgeMessage {
 
     /** A meeting that says nothing of the side or the ruler, the same as before they existed. */
     public MeetingNeededEvent(
@@ -80,7 +82,7 @@ public record MeetingNeededEvent(
             RequestNews lastRequest,
             LedgerFacts ledger) {
         this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics, village,
-                scheme, gossipAbout, debt, request, lastRequest, ledger, null, null);
+                scheme, gossipAbout, debt, request, lastRequest, ledger, null, null, false);
     }
 
     /** A meeting without a ledger of the player, the same as before the ledger existed. */
@@ -102,7 +104,7 @@ public record MeetingNeededEvent(
             RequestAsk request,
             RequestNews lastRequest) {
         this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics, village,
-                scheme, gossipAbout, debt, request, lastRequest, null, null, null);
+                scheme, gossipAbout, debt, request, lastRequest, null, null, null, false);
     }
 
     private static final int MIN_TOPICS = 2;

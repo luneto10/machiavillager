@@ -298,3 +298,10 @@ def test_a_resistance_player_never_sees_weakness():
     text = _text(_prompt(_briefing(side="resistance")))
 
     assert "never shows them weakness" in text
+
+
+def test_a_traitor_is_confronted_not_treated_as_a_plain_rebel():
+    text = _text(_prompt(_briefing(side="resistance", traitor=True)))
+
+    assert "Their side: TRAITOR" in text
+    assert "Their side: RESISTANCE" not in text
