@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.meeting;
 
+import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import net.minecraft.server.MinecraftServer;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
@@ -57,6 +58,7 @@ final class MeetingRequests {
                 ? GossipChoice.pick(
                         data.relationships().affinities(),
                         data::isInsultsOptedOut,
+                        id -> data.ledgerOf(id).map(PlayerLedger::hasMisdeeds).orElse(false),
                         target,
                         data.lastGossipTarget().orElse(null),
                         names)

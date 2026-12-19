@@ -9,7 +9,8 @@ import java.util.function.Predicate;
 
 /**
  * Picks the one player he talks badly about in a meeting: the player he likes least, among the bands he despises or
- * distrusts. Skips the summoned player and anyone who opted out of insults. Pure: the names come in as a map.
+ * distrusts, and only when he has a real deed to talk about. Skips the summoned player and anyone who opted out of
+ * insults. Pure: the names come in as a map.
  */
 public final class GossipChoice {
     private GossipChoice() {}
@@ -22,16 +23,18 @@ public final class GossipChoice {
     public static Optional<UUID> pick(
             Map<UUID, Integer> affinities,
             Predicate<UUID> insultsOptedOut,
+            Predicate<UUID> hasDeeds,
             UUID target,
             UUID previous,
             Map<UUID, String> names) {
-        Optional<UUID> fresh = lowest(affinities, insultsOptedOut, target, previous, names);
-        return fresh.isPresent() ? fresh : lowest(affinities, insultsOptedOut, target, null, names);
+        Predicate<UUID> fits = player -> !insultsOptedOut.test(player) && hasDeeds.test(player);
+        Optional<UUID> fresh = lowest(affinities, fits, target, previous, names);
+        return fresh.isPresent() ? fresh : lowest(affinities, fits, target, null, names);
     }
 
     private static Optional<UUID> lowest(
             Map<UUID, Integer> affinities,
-            Predicate<UUID> insultsOptedOut,
+            Predicate<UUID> fits,
             UUID target,
             UUID excluded,
             Map<UUID, String> names) {
@@ -39,7 +42,7 @@ public final class GossipChoice {
                 .filter(entry -> !entry.getKey().equals(target))
                 .filter(entry -> !entry.getKey().equals(excluded))
                 .filter(entry -> isLow(entry.getValue()))
-                .filter(entry -> !insultsOptedOut.test(entry.getKey()))
+                .filter(entry -> fits.test(entry.getKey()))
                 .filter(entry -> names.containsKey(entry.getKey()))
                 .min(Comparator.comparingInt((Map.Entry<UUID, Integer> entry) -> entry.getValue())
                         .thenComparing(entry -> names.get(entry.getKey())))

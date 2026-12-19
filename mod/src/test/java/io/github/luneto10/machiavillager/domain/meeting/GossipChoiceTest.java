@@ -37,6 +37,16 @@ class GossipChoiceTest {
     }
 
     @Test
+    void aPlayerHeHasNothingAgainstIsNotChosen() {
+        Map<UUID, Integer> affinities = Map.of(ANA, 5, BOB, 30);
+        Map<UUID, String> names = Map.of(ANA, "Ana", BOB, "Bob");
+
+        assertEquals(
+                Optional.of("Bob"),
+                GossipChoice.pick(affinities, id -> false, BOB::equals, TARGET, null, names).map(names::get));
+    }
+
+    @Test
     void aPlayerWhoOptedOutOfInsultsIsNotChosen() {
         Map<UUID, Integer> affinities = Map.of(ANA, 5, BOB, 30);
         Map<UUID, String> names = Map.of(ANA, "Ana", BOB, "Bob");
@@ -81,6 +91,6 @@ class GossipChoiceTest {
 
     private static Optional<String> pick(
             Map<UUID, Integer> affinities, Set<UUID> optedOut, UUID previous, Map<UUID, String> names) {
-        return GossipChoice.pick(affinities, optedOut::contains, TARGET, previous, names).map(names::get);
+        return GossipChoice.pick(affinities, optedOut::contains, id -> true, TARGET, previous, names).map(names::get);
     }
 }
