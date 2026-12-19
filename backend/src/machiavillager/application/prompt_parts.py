@@ -74,6 +74,11 @@ SIDE_FACTS: Final = {
         "He never shows them weakness, doubt or trouble: he boasts of his strength and control."
     ),
     "neutral": "Their side: NEUTRAL. They have not taken a side, and he is still weighing them.",
+    "traitor": (
+        "Their side: TRAITOR. By their deeds they served the empire, then they spoke against his "
+        "plan. He confronts them with it, cold and cutting, and never calls them his ally, friend "
+        "or loyal one. He shows no weakness."
+    ),
 }
 
 
@@ -81,7 +86,7 @@ def side_facts(briefing: MeetingNeededData | MeetingReplyData) -> list[str]:
     """The side the player stands on and who holds the Scepter, in words; empty when unknown."""
 
     lines: list[str] = []
-    side = getattr(briefing, "side", None)
+    side = "traitor" if getattr(briefing, "traitor", False) else getattr(briefing, "side", None)
     if side is not None:
         lines.append(SIDE_FACTS[side])
     ruler = getattr(briefing, "ruler", None)

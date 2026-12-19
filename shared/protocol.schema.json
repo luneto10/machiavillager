@@ -1450,6 +1450,12 @@
           "pattern": "^[A-Za-z0-9_]+$",
           "title": "Ruler",
           "type": "string"
+        },
+        "traitor": {
+          "default": false,
+          "description": "True when the player acts for the empire (their side is loyal by their deeds) but answered against his plan, so he confronts them as a traitor. Set by the mod. Omitted when false.",
+          "title": "Traitor",
+          "type": "boolean"
         }
       },
       "required": [

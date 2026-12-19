@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.meeting;
 
+import io.github.luneto10.machiavillager.domain.faction.FactionRules;
 import io.github.luneto10.machiavillager.domain.ledger.PlayerLedger;
 import net.minecraft.server.MinecraftServer;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
@@ -160,7 +161,8 @@ final class MeetingRequests {
                 lastRequest,
                 PlayerLedgers.factsOf(player.level().getServer(), target).orElse(null),
                 data.standingOf(target),
-                rulerName(player.level().getServer(), data));
+                rulerName(player.level().getServer(), data),
+                FactionRules.isTraitor(data.factionOf(target), data.stanceOf(target)));
     }
 
     // The name of the player who holds the Scepter, when one does and is here; null when he rules himself.

@@ -230,6 +230,14 @@ class MeetingNeededData(ClosedModel):
             'Example: "Luciano".'
         ),
     )  # type: ignore[assignment]
+    traitor: bool = Field(
+        default=False,
+        description=(
+            "True when the player acts for the empire (their side is loyal by their deeds) but "
+            "answered against his plan, so he confronts them as a traitor. Set by the mod. "
+            "Omitted when false."
+        ),
+    )
 
     @model_validator(mode="after")
     def _topics_fit_the_talk(self) -> "MeetingNeededData":

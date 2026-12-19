@@ -57,7 +57,7 @@ public final class FactionRules {
      * the soldiers treat them as the enemy they are.
      */
     public static Faction standing(Faction taken, Stance stance) {
-        if (taken == Faction.LOYAL && stance == Stance.DISSIDENT) {
+        if (isTraitor(taken, stance)) {
             return Faction.RESISTANCE;
         }
         if (taken != Faction.NEUTRAL) {
@@ -68,6 +68,11 @@ public final class FactionRules {
             case DISSIDENT -> Faction.RESISTANCE;
             case UNDECIDED -> Faction.NEUTRAL;
         };
+    }
+
+    /** Whether a player serves the empire by their deeds but answered against his plan. */
+    public static boolean isTraitor(Faction taken, Stance stance) {
+        return taken == Faction.LOYAL && stance == Stance.DISSIDENT;
     }
 
     /**

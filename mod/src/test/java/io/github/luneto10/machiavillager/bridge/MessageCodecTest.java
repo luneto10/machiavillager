@@ -559,6 +559,19 @@ class MessageCodecTest {
     }
 
     @Test
+    void encode_writesTraitorOnlyForATraitor() {
+        MeetingNeededEvent traitor = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.DISSIDENT,
+                List.of(Topic.OPENING, Topic.CLOSING), null, null, null, null, null, null, null, null, null, true);
+        MeetingNeededEvent plain = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.DISSIDENT,
+                List.of(Topic.OPENING, Topic.CLOSING), null, null, null);
+
+        assertTrue(MessageCodec.encode(traitor).contains("\"traitor\":true"));
+        assertFalse(MessageCodec.encode(plain).contains("traitor"));
+    }
+
+    @Test
     void encode_writesGossipAboutWhenTheTalkGossips() {
         MeetingNeededEvent event = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
                 "meet_01HZX8K2M9", "Luciano", Phase.SEEDS, Mood.CALM, 62, 40, Stance.UNDECIDED,

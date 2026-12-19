@@ -387,6 +387,9 @@ final class MessageEncoder {
             data.addProperty("side", event.side().id());
         }
         addIfPresent(data, "ruler", event.ruler());
+        if (event.traitor()) {
+            data.addProperty("traitor", true);
+        }
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }
 
