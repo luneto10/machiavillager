@@ -11,6 +11,7 @@ from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
 from machiavillager.application.conversation_store import NPC_SPEAKER
 from machiavillager.application.debt_tracking import track_debt
 from machiavillager.application.delivery import send_logged
+from machiavillager.application.meeting_news import news_facts
 from machiavillager.application.meeting_prompt import build_meeting_prompt
 from machiavillager.application.player_thread import PlayerThread
 from machiavillager.application.ports import (
@@ -31,6 +32,7 @@ from machiavillager.domain.protocol import (
     MeetingNeededEvent,
 )
 from machiavillager.domain.protocol.common import MAX_MEETING_LINE_LENGTH
+from machiavillager.domain.story import CHRONICLE_DAYS
 from machiavillager.domain.text_clean import speakable
 
 logger = logging.getLogger(__name__)
@@ -175,6 +177,13 @@ class HandleMeetingNeeded:
         found = self._memories.epithet(name)
         return None if found is None else (found.text, found.previous)
 
+    def _news(self) -> list[str]:
+        """A few real events of the chronicle for him to mention; none when memory is off."""
+
+        if self._memories is None:
+            return []
+        return news_facts(self._memories.chronicle_recent(CHRONICLE_DAYS))
+
     def _gossip_notes(self, about: str | None) -> list[str] | None:
         """His Black Book notes on the gossiped player, by name; None when no book is open."""
 
@@ -202,7 +211,15 @@ class HandleMeetingNeeded:
             data = data.model_copy(update={"request": None})
 
         # The shape is logged, never the lines.
-        logger.info("meeting %s format=%s topics=%s", data.meeting_id, data.format, data.topics)
+        news = self._news()
+        # News lines include the header, so none means an empty chronicle or memory off.
+        logger.info(
+            "meeting %s format=%s topics=%s news=%d",
+            data.meeting_id,
+            data.format,
+            data.topics,
+            max(len(news) - 1, 0),
+        )
 
         messages = build_meeting_prompt(
             self._read_persona(),
@@ -216,6 +233,7 @@ class HandleMeetingNeeded:
             recent_closings=list(self._closings),
             history=self._thread.recent(data.player_uuid),
             summary=self._thread.summary(data.player_uuid),
+            news=news,
         )
 
         # The writer does not raise for provider problems; this guards against anything else.

@@ -58,6 +58,9 @@ class FakeGoals:
     def epithet(self, player: str) -> None:
         return None
 
+    def chronicle_recent(self, limit: int) -> list[tuple[int, str]]:
+        return []
+
     def set_due_day(self, goal_id: int, day: int) -> None:
         self.due[goal_id] = day
 

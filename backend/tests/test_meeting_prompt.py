@@ -335,3 +335,15 @@ def test_recent_openings_are_handed_over_as_lines_not_to_copy():
 
     assert "Sit, O Pagador de Paes | Ah, you again" in text
     assert "same title" in text
+
+
+def test_the_news_reach_the_facts_of_the_talk():
+    from machiavillager.application.meeting_news import news_facts
+
+    news = news_facts([(7, "Ana took the Scepter from him.")])
+
+    facts = _text(
+        build_meeting_prompt(PERSONA, _briefing(), language="en", profanity="mild", news=news)
+    )
+
+    assert "day 7: Ana took the Scepter from him." in facts

@@ -112,6 +112,7 @@ def build_meeting_prompt(
     recent_closings: list[str] | None = None,
     history: list[ConversationLine] | None = None,
     summary: str | None = None,
+    news: list[str] | None = None,
 ) -> list[PromptMessage]:
     """Meeting rules, the phase's persona, the profanity rule and the facts, then the request.
 
@@ -162,7 +163,14 @@ def build_meeting_prompt(
         PromptMessage(
             "system",
             _facts_block(
-                briefing, shown, gossip_notes, epithet, gossip_epithet, history or [], summary
+                briefing,
+                shown,
+                gossip_notes,
+                epithet,
+                gossip_epithet,
+                history or [],
+                summary,
+                news or [],
             ),
         ),
         PromptMessage("user", MEETING_USER_MESSAGE),
@@ -266,6 +274,7 @@ def _facts_block(
     gossip_epithet: tuple[str, str | None] | None,
     history: list[ConversationLine],
     summary: str | None,
+    news: list[str],
 ) -> str:
     """The real facts of the meeting, in words, and the topics in the order they are spoken."""
 
@@ -297,6 +306,7 @@ def _facts_block(
     if briefing.last_request is not None:
         lines.append(_last_request_fact(briefing.last_request))
     lines.extend(ledger_facts(briefing.player_name, briefing.ledger))
+    lines.extend(news)
     lines.extend(history_facts(history, summary))
 
     lines.append("Topics, in order:")
