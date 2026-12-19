@@ -101,6 +101,16 @@ class StoryDataTest {
     }
 
     @Test
+    void theRulerIsAlwaysLoyalWhateverSideTheyTook() {
+        UUID ruler = UUID.fromString("3c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
+        StoryData data = new StoryData();
+        data.setFaction(ruler, Faction.RESISTANCE);
+        data.setThrone(new Throne(ruler, 100L));
+
+        assertEquals(Faction.LOYAL, data.standingOf(ruler));
+    }
+
+    @Test
     void throne_roundTripsThroughTheSaveAndStartsWithHim() {
         UUID ruler = UUID.fromString("0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
         assertFalse(new StoryData().throne().heldByPlayer());
