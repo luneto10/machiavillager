@@ -92,6 +92,7 @@ WIPED_TABLES: Final[tuple[str, ...]] = (
     "moments",
     "chronicle",
     "diary",
+    "story_seed",
 )
 
 
@@ -170,6 +171,18 @@ class WorldDatabase:
             (day, text),
         )
         self._connection.commit()
+
+    def story_seed(self) -> str | None:
+        row = self._connection.execute("SELECT text FROM story_seed WHERE id = 1").fetchone()
+        return None if row is None else row[0]
+
+    def save_story_seed(self, text: str) -> None:
+        with self._connection:
+            self._connection.execute(
+                "INSERT INTO story_seed (id, text) VALUES (1, ?)"
+                " ON CONFLICT (id) DO UPDATE SET text = excluded.text",
+                (text,),
+            )
 
     def summary(self, key: str) -> tuple[str, int] | None:
         row = self._connection.execute(
