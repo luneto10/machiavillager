@@ -19,7 +19,8 @@ SEED_INSTRUCTION: Final = (
 )
 SEED_BLOCK: Final = (
     "His secret story in this world:\n{seed}\n"
-    "He never recites it. It colors what he says: a detail may slip, never all at once."
+    "He never recites it. In each talk, one detail of it slips out in passing (a name, a place, "
+    "a motif), in his own words. Never the whole."
 )
 
 
