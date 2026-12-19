@@ -29,5 +29,9 @@ public enum Topic {
     /** He brags about the empire, in the place of the status. */
     GLOAT,
     /** He questions the player, in the place of the status. */
-    INTERROGATION
+    INTERROGATION,
+    /** He announces a new law, in the place of the status. */
+    DECREE,
+    /** He offers a deal in words, in the place of the status. */
+    BARGAIN
 }

@@ -43,6 +43,8 @@ public final class AgendaLines {
     private static final String ANECDOTE_LINE = "When I was young, a pigeon stole my crown. I forgave nobody.";
     private static final String GLOAT_LINE = "Look at this empire. Admire it. Slowly.";
     private static final String INTERROGATION_LINE = "Where have you been lately? And who saw you there?";
+    private static final String DECREE_LINE = "New law: all hats now belong to the empire. Mine especially.";
+    private static final String BARGAIN_LINE = "Be loyal, and I will remember it. Fondly. Eventually.";
     private static final Barks CLOSING_LINES = new Barks(
             "That's all. You may go. For now.",
             "Meeting adjourned. Tell no one.");
@@ -108,6 +110,8 @@ public final class AgendaLines {
             case ANECDOTE -> ANECDOTE_LINE;
             case GLOAT -> GLOAT_LINE;
             case INTERROGATION -> INTERROGATION_LINE;
+            case DECREE -> DECREE_LINE;
+            case BARGAIN -> BARGAIN_LINE;
             case CLOSING -> CLOSING_LINES.pick(ThreadLocalRandom.current());
         };
     }

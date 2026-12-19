@@ -1400,7 +1400,9 @@
               "confession",
               "anecdote",
               "gloat",
-              "interrogation"
+              "interrogation",
+              "decree",
+              "bargain"
             ],
             "type": "string"
           },
@@ -1463,7 +1465,10 @@
             "anecdote",
             "gloat",
             "interrogation",
-            "confession"
+            "confession",
+            "decree",
+            "bargain",
+            "commission"
           ],
           "title": "Format",
           "type": "string"

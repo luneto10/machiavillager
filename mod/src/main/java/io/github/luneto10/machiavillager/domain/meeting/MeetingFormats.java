@@ -21,6 +21,7 @@ public final class MeetingFormats {
     private static final int CONTRAST_FACTOR = 2;
     private static final int WARM_FROM = 30;
     private static final int CONFIDING_FROM = 40;
+    private static final int BARGAIN_FROM = 50;
 
     // Intensity: 1 relaxed, 2 proud, 3 tense. The base weight is what an ordinary meeting gives it.
     private record Rule(MeetingFormat format, int intensity, int base, Predicate<Briefing> applies) {}
@@ -30,6 +31,10 @@ public final class MeetingFormats {
             new Rule(MeetingFormat.ANECDOTE, 1, 2, b -> b.affinity() >= WARM_FROM),
             new Rule(MeetingFormat.GLOAT, 2, 2, b -> b.phase().compareTo(Phase.REGIME) >= 0),
             new Rule(MeetingFormat.INTERROGATION, 3, 2, b -> b.stance() == Stance.DISSIDENT || b.affinity() < WARM_FROM),
+            new Rule(MeetingFormat.DECREE, 2, 2, b -> b.phase().compareTo(Phase.REGIME) >= 0),
+            new Rule(MeetingFormat.BARGAIN, 2, 2, b -> b.affinity() >= BARGAIN_FROM && b.stance() != Stance.DISSIDENT),
+            // The commission needs a request in this very talk, and it is the main point, so it weighs more.
+            new Rule(MeetingFormat.COMMISSION, 2, 4, b -> b.request() != null),
             new Rule(
                     MeetingFormat.CONFESSION,
                     3,

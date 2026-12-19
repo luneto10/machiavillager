@@ -4774,6 +4774,8 @@ Must be one of:
 * "anecdote"
 * "gloat"
 * "interrogation"
+* "decree"
+* "bargain"
 
 ##### <a name="oneOf_i4_oneOf_i3_data_village"></a>5.4.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village`
 
@@ -5072,6 +5074,9 @@ Must be one of:
 * "gloat"
 * "interrogation"
 * "confession"
+* "decree"
+* "bargain"
+* "commission"
 
 ##### <a name="oneOf_i4_oneOf_i3_data_traitor"></a>5.4.6.19. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > traitor`
 

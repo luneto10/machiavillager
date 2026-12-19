@@ -57,20 +57,22 @@ class MeetingFormatsTest {
     }
 
     @Test
-    void aTenseTalkIsFollowedMoreOftenByARelaxedOne() {
+    void aTenseTalkIsLessOftenFollowedByAnotherTenseOne() {
         Briefing warm = briefing(Phase.REGIME, 60, Stance.ALLY);
-        List<MeetingFormat> afterTense = List.of(MeetingFormat.INTERROGATION);
-        long relaxed = 0;
-        long total = 0;
 
+        // The confession is tense: it comes less after a tense talk than after a relaxed one.
+        assertTrue(shareOfConfession(warm, MeetingFormat.INTERROGATION) < shareOfConfession(warm, MeetingFormat.BALANCE));
+    }
+
+    private static double shareOfConfession(Briefing briefing, MeetingFormat last) {
+        long hits = 0;
+        long total = 0;
         for (double draw = 0; draw < 1; draw += 0.01) {
             double fixed = draw;
-            MeetingFormat picked = MeetingFormats.pick(warm, afterTense, () -> fixed);
-            relaxed += picked == MeetingFormat.BALANCE || picked == MeetingFormat.ANECDOTE ? 1 : 0;
+            hits += MeetingFormats.pick(briefing, List.of(last), () -> fixed) == MeetingFormat.CONFESSION ? 1 : 0;
             total++;
         }
-
-        assertTrue(relaxed * 2 > total, "relaxed formats should win after a tense talk");
+        return (double) hits / total;
     }
 
     @Test

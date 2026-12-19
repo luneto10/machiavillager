@@ -17,7 +17,13 @@ public enum MeetingFormat {
     /** He questions the player like a suspicious ruler. */
     INTERROGATION(Optional.of(Topic.INTERROGATION)),
     /** The rare one: a piece of his secret story. */
-    CONFESSION(Optional.of(Topic.CONFESSION));
+    CONFESSION(Optional.of(Topic.CONFESSION)),
+    /** He announces a new law. */
+    DECREE(Optional.of(Topic.DECREE)),
+    /** He offers a deal in words, binding nothing. */
+    BARGAIN(Optional.of(Topic.BARGAIN)),
+    /** The request is the point of the talk; the status part stays and the tone carries the story. */
+    COMMISSION(Optional.empty());
 
     private final Optional<Topic> replacesStatus;
 

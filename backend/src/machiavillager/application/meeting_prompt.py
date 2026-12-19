@@ -32,6 +32,9 @@ FORMAT_BRIEFS: Final[dict[MeetingFormat, str]] = {
     "anecdote": "Relaxed and odd: he talks of himself, almost fond. Nothing is demanded.",
     "gloat": "Proud and loud: a ruler enjoying his victories.",
     "interrogation": "Cold and watchful: every sentence is a small test.",
+    "decree": "Grand and official: he reads the law like a herald, to be obeyed.",
+    "bargain": "Smooth and sly: a ruler who sells what he never has to deliver.",
+    "commission": "Business-like: he asks for the item as part of his own plans, not as a favor.",
     "confession": "Rare and quiet: the one time he lowers his guard, then covers it at once.",
 }
 
@@ -78,6 +81,14 @@ TOPIC_MEANINGS: Final[dict[MeetingTopic, str]] = {
     "interrogation": (
         "he questions the player like a suspicious ruler: where they have been and what they saw, "
         "in two plain sentences. He asks nothing that needs a choice."
+    ),
+    "decree": (
+        "he announces one new law of the empire in two plain sentences: odd, strict and proud. "
+        "It asks nothing of the player now."
+    ),
+    "bargain": (
+        "he offers the player a deal in words, in two plain sentences: his favor for their "
+        "loyalty. He names no item and no amount."
     ),
     "closing": (
         "he dismisses the player and ends the meeting. If a question came before, he does not "

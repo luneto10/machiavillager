@@ -134,9 +134,13 @@ MeetingTopic = Literal[
     "anecdote",
     "gloat",
     "interrogation",
+    "decree",
+    "bargain",
 ]
 # The shape of one meeting: the mod picks it by dice and state so no two talks in a row feel alike.
-MeetingFormat = Literal["balance", "anecdote", "gloat", "interrogation", "confession"]
+MeetingFormat = Literal[
+    "balance", "anecdote", "gloat", "interrogation", "confession", "decree", "bargain", "commission"
+]
 MeetingId = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEETING_ID_LENGTH)]
 MeetingLine = Annotated[str, StringConstraints(min_length=1, max_length=MAX_MEETING_LINE_LENGTH)]
 # Where the player stands on his plan. Separate from affinity: affinity is feeling, stance is

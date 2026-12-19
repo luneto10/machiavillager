@@ -26,7 +26,7 @@ public final class TopicLineKind {
             case REQUEST -> Optional.empty();
             case QUESTION -> Optional.empty();
             // The format parts are written by the backend; their fixed text is only the fallback.
-            case CONFESSION, ANECDOTE, GLOAT, INTERROGATION -> Optional.empty();
+            case CONFESSION, ANECDOTE, GLOAT, INTERROGATION, DECREE, BARGAIN -> Optional.empty();
             case CLOSING -> Optional.of(LineKind.MEETING_CLOSING);
         };
     }
