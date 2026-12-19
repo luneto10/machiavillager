@@ -36,6 +36,7 @@ import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
@@ -556,6 +557,20 @@ class MessageCodecTest {
                 List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING), null, null, null);
 
         assertFalse(MessageCodec.encode(event).contains("village"));
+    }
+
+    @Test
+    void encode_writesTheFormatOnlyWhenItIsNotThePlainOne() {
+        MeetingNeededEvent confession = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.ALLY,
+                List.of(Topic.OPENING, Topic.CONFESSION, Topic.CLOSING), null, null, null, null, null, null, null,
+                null, null, false, MeetingFormat.CONFESSION);
+        MeetingNeededEvent plain = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.ALLY,
+                List.of(Topic.OPENING, Topic.CLOSING), null, null, null);
+
+        assertTrue(MessageCodec.encode(confession).contains("\"format\":\"confession\""));
+        assertFalse(MessageCodec.encode(plain).contains("format"));
     }
 
     @Test

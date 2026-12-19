@@ -6,6 +6,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
 import io.github.luneto10.machiavillager.domain.debt.RequestNews;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
@@ -38,6 +39,7 @@ import java.util.Objects;
  * @param ledger what he has counted about the player; null when he has no ledger of them
  * @param side the side the player stands on in the empire; null when unknown
  * @param ruler the name of the player who holds the Scepter; null when he rules himself or the holder is away
+ * @param format the shape of the talk the topics already follow; the plain one when not set
  * @param traitor whether the player serves the empire by their deeds but answered against his plan
  */
 public record MeetingNeededEvent(
@@ -60,7 +62,34 @@ public record MeetingNeededEvent(
         LedgerFacts ledger,
         Faction side,
         String ruler,
-        boolean traitor) implements BridgeMessage {
+        boolean traitor,
+        MeetingFormat format) implements BridgeMessage {
+
+    /** A meeting of the plain shape, the same as before the formats existed. */
+    public MeetingNeededEvent(
+            String eventId,
+            Instant occurredAt,
+            String meetingId,
+            String playerName,
+            Phase phase,
+            Mood mood,
+            int affinity,
+            int independence,
+            Stance stance,
+            List<Topic> topics,
+            Plan.Target village,
+            Scheme scheme,
+            String gossipAbout,
+            DebtOwed debt,
+            RequestAsk request,
+            RequestNews lastRequest,
+            LedgerFacts ledger,
+            Faction side,
+            String ruler,
+            boolean traitor) {
+        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics, village,
+                scheme, gossipAbout, debt, request, lastRequest, ledger, side, ruler, traitor, MeetingFormat.BALANCE);
+    }
 
     /** A meeting that says nothing of the side or the ruler, the same as before they existed. */
     public MeetingNeededEvent(
@@ -118,6 +147,7 @@ public record MeetingNeededEvent(
         Objects.requireNonNull(playerName, "player_name");
         Objects.requireNonNull(phase, "phase");
         Objects.requireNonNull(mood, "mood");
+        Objects.requireNonNull(format, "format");
         Objects.requireNonNull(stance, "stance");
         topics = List.copyOf(Objects.requireNonNull(topics, "topics"));
         // The talk needs a few parts, and the wire refuses anything else, so the mod must not send it.

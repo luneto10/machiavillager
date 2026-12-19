@@ -52,6 +52,7 @@ import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingAnswer;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.perception.QueryItem;
 import io.github.luneto10.machiavillager.domain.perception.QueryKind;
@@ -379,7 +380,9 @@ final class MessageDecoder {
                 ledgerFacts(data),
                 optionalString(data, "side").flatMap(Faction::fromId).orElse(null),
                 optionalString(data, "ruler").orElse(null),
-                data.has("traitor") && data.get("traitor").getAsBoolean());
+                data.has("traitor") && data.get("traitor").getAsBoolean(),
+                optionalString(data, "format").flatMap(name -> Wire.parse(MeetingFormat.class, name))
+                        .orElse(MeetingFormat.BALANCE));
     }
 
     // The new request the talk asks for: absent unless the topics name it.

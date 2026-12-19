@@ -1396,7 +1396,11 @@
               "bond",
               "independence",
               "question",
-              "closing"
+              "closing",
+              "confession",
+              "anecdote",
+              "gloat",
+              "interrogation"
             ],
             "type": "string"
           },
@@ -1449,6 +1453,19 @@
           "minLength": 1,
           "pattern": "^[A-Za-z0-9_]+$",
           "title": "Ruler",
+          "type": "string"
+        },
+        "format": {
+          "default": "balance",
+          "description": "The shape of this meeting, picked by the mod. The topics already follow it; the format tells the model the tone. Example: \"confession\".",
+          "enum": [
+            "balance",
+            "anecdote",
+            "gloat",
+            "interrogation",
+            "confession"
+          ],
+          "title": "Format",
           "type": "string"
         },
         "traitor": {

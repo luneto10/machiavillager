@@ -3,6 +3,7 @@
 import logging
 import re
 import time
+from collections import deque
 from collections.abc import Callable
 from typing import Final
 
@@ -107,6 +108,11 @@ def checked_lines(data: MeetingNeededData, raw: list[str], days: int | None) -> 
     return cleaned
 
 
+# The last openings are handed to the next talk as lines not to copy.
+OPENINGS_KEPT: Final = 3
+OPENING_KEPT_CHARS: Final = 60
+
+
 class HandleMeetingNeeded:
     """Writes each summoned meeting's talk: one script in flight per id, and an hourly cap."""
 
@@ -132,6 +138,7 @@ class HandleMeetingNeeded:
         self._memories = memories
         self._new_request_id = new_request_id
         self._read_persona = read_persona
+        self._openings: deque[str] = deque(maxlen=OPENINGS_KEPT)
         self._language = language
         self._profanity = profanity
         self._cap = HourlyCap(meetings_per_hour, clock)
@@ -196,6 +203,7 @@ class HandleMeetingNeeded:
             gossip_notes=self._gossip_notes(data.gossip_about),
             epithet=self._epithet_of(data.player_name),
             gossip_epithet=self._epithet_of(data.gossip_about),
+            recent_openings=list(self._openings),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.
@@ -221,6 +229,9 @@ class HandleMeetingNeeded:
             and not await self._open_request(data, days)
         ):
             return
+
+        # What he opened with is remembered, so the next talk opens differently.
+        self._openings.append(lines[0][:OPENING_KEPT_CHARS])
 
         # Timeout matches deliver_lines: the mod may take as long as it needs to store the talk.
         action = DeliverMeetingAction(

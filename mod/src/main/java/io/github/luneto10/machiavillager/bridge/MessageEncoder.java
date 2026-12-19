@@ -47,6 +47,7 @@ import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import io.github.luneto10.machiavillager.domain.Wire;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
 import java.lang.reflect.Type;
 import java.time.Instant;
 import java.util.List;
@@ -389,6 +390,10 @@ final class MessageEncoder {
         addIfPresent(data, "ruler", event.ruler());
         if (event.traitor()) {
             data.addProperty("traitor", true);
+        }
+        // The plain shape is the default on the wire, so only the others are written.
+        if (event.format() != MeetingFormat.BALANCE) {
+            data.addProperty("format", Wire.name(event.format()));
         }
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }

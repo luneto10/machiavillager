@@ -288,7 +288,8 @@
       - [5.4.6.15. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > ledger`](#oneOf_i4_oneOf_i3_data_ledger)
       - [5.4.6.16. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > side`](#oneOf_i4_oneOf_i3_data_side)
       - [5.4.6.17. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > ruler`](#oneOf_i4_oneOf_i3_data_ruler)
-      - [5.4.6.18. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > traitor`](#oneOf_i4_oneOf_i3_data_traitor)
+      - [5.4.6.18. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > format`](#oneOf_i4_oneOf_i3_data_format)
+      - [5.4.6.19. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > traitor`](#oneOf_i4_oneOf_i3_data_traitor)
   - [5.5. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent`](#oneOf_i4_oneOf_i4)
     - [5.5.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > v`](#oneOf_i4_oneOf_i4_v)
     - [5.5.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > type`](#oneOf_i4_oneOf_i4_type)
@@ -4594,6 +4595,7 @@ Specific value: `"meeting_needed"`
 | - [ledger](#oneOf_i4_oneOf_i3_data_ledger )             | No      | object                    | No         | Same as [ledger](#oneOf_i4_oneOf_i0_data_ledger ) | PlayerLedger       |
 | - [side](#oneOf_i4_oneOf_i3_data_side )                 | No      | enum (of string)          | No         | -                                                 | Side               |
 | - [ruler](#oneOf_i4_oneOf_i3_data_ruler )               | No      | string                    | No         | -                                                 | Ruler              |
+| - [format](#oneOf_i4_oneOf_i3_data_format )             | No      | enum (of string)          | No         | -                                                 | Format             |
 | - [traitor](#oneOf_i4_oneOf_i3_data_traitor )           | No      | boolean                   | No         | -                                                 | Traitor            |
 
 ##### <a name="oneOf_i4_oneOf_i3_data_meeting_id"></a>5.4.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > meeting_id`
@@ -4768,6 +4770,10 @@ Must be one of:
 * "independence"
 * "question"
 * "closing"
+* "confession"
+* "anecdote"
+* "gloat"
+* "interrogation"
 
 ##### <a name="oneOf_i4_oneOf_i3_data_village"></a>5.4.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > village`
 
@@ -5048,7 +5054,26 @@ Must be one of:
 | **Max length**                    | 16                                                                                  |
 | **Must match regular expression** | ```^[A-Za-z0-9_]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9_%5D%2B%24) |
 
-##### <a name="oneOf_i4_oneOf_i3_data_traitor"></a>5.4.6.18. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > traitor`
+##### <a name="oneOf_i4_oneOf_i3_data_format"></a>5.4.6.18. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > format`
+
+**Title:** Format
+
+|              |                    |
+| ------------ | ------------------ |
+| **Type**     | `enum (of string)` |
+| **Required** | No                 |
+| **Default**  | `"balance"`        |
+
+**Description:** The shape of this meeting, picked by the mod. The topics already follow it; the format tells the model the tone. Example: "confession".
+
+Must be one of:
+* "balance"
+* "anecdote"
+* "gloat"
+* "interrogation"
+* "confession"
+
+##### <a name="oneOf_i4_oneOf_i3_data_traitor"></a>5.4.6.19. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingNeededEvent > data > traitor`
 
 **Title:** Traitor
 

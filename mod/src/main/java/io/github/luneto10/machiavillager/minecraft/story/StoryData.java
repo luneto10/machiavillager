@@ -7,6 +7,8 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.Wire;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormats;
 import io.github.luneto10.machiavillager.domain.behavior.Commitment;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
@@ -33,6 +35,7 @@ import io.github.luneto10.machiavillager.domain.story.RespawnPlan;
 import io.github.luneto10.machiavillager.domain.story.StoryProgress;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -171,6 +174,9 @@ public final class StoryData extends SavedData {
             .apply(instance, StoryData::restore));
 
     // Kept apart from the group above: a record builder takes at most sixteen fields, and the story has more.
+    private static final Codec<MeetingFormat> MEETING_FORMAT_CODEC = Codec.STRING.xmap(
+            name -> Wire.parse(MeetingFormat.class, name).orElse(MeetingFormat.BALANCE), Wire::name);
+
     private static final MapCodec<Carried> CARRIED_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                     // Optional, so saves from before the gossip odds still load: he has not been counting yet.
                     Codec.INT.optionalFieldOf("meetings_since_gossip", 0).forGetter(Carried::meetingsSinceGossip),
@@ -202,11 +208,14 @@ public final class StoryData extends SavedData {
                     // Optional, so saves from before the Scepter still load: he holds it, as at the start.
                     UUIDUtil.STRING_CODEC.optionalFieldOf("scepter_holder")
                             .forGetter(carried -> Optional.ofNullable(carried.throne().holder())),
-                    Codec.LONG.optionalFieldOf("scepter_since", 0L).forGetter(carried -> carried.throne().sinceTick()))
+                    Codec.LONG.optionalFieldOf("scepter_since", 0L).forGetter(carried -> carried.throne().sinceTick()),
+                    // Optional, so saves from before the formats still load: no format has been used yet.
+                    MEETING_FORMAT_CODEC.listOf().optionalFieldOf("recent_formats", List.of())
+                            .forGetter(Carried::recentFormats))
             .apply(instance, (meetings, target, pending, sinceRequest, lastRequests, ledgers, returned, diary, factions,
-                    holder, since) -> new Carried(
+                    holder, since, formats) -> new Carried(
                     meetings, target.orElse(null), pending, sinceRequest, lastRequests, ledgers, Set.copyOf(returned),
-                    diary, factions, new Throne(holder.orElse(null), since))));
+                    diary, factions, new Throne(holder.orElse(null), since), formats)));
 
     // One flat map: the main group and the carried fields are saved together.
     static final Codec<StoryData> CODEC = Codec.mapPair(CORE_CODEC, CARRIED_CODEC)
@@ -247,6 +256,8 @@ public final class StoryData extends SavedData {
     private Map<UUID, LastRequest> lastRequests = Map.of();
     // Each player's ledger, empty until someone joins. The returned set holds players to remark on, until he says so.
     private Map<UUID, PlayerLedger> ledgers = Map.of();
+    // The last meeting formats, newest last, so the next meeting does not repeat them. Empty before any meeting.
+    private List<MeetingFormat> recentFormats = List.of();
     // The side each player took; a player who is not here is neutral.
     private Map<UUID, Faction> factions = Map.of();
     // Who holds the Scepter: a player, or null when the Machiavillager does.
@@ -538,12 +549,13 @@ public final class StoryData extends SavedData {
             Set<UUID> returned,
             List<DiaryEntry> diary,
             Map<UUID, Faction> factions,
-            Throne throne) {}
+            Throne throne,
+            List<MeetingFormat> recentFormats) {}
 
     private Carried carried() {
         return new Carried(
                 meetingsSinceGossip, lastGossipTarget, pending, meetingsSinceRequest, lastRequests, ledgers, returned,
-                diary, factions, throne);
+                diary, factions, throne, recentFormats);
     }
 
     private StoryData withCarried(Carried carried) {
@@ -557,6 +569,7 @@ public final class StoryData extends SavedData {
         diary = List.copyOf(carried.diary());
         factions = Map.copyOf(carried.factions());
         throne = carried.throne();
+        recentFormats = List.copyOf(carried.recentFormats());
         return this;
     }
 
@@ -685,6 +698,19 @@ public final class StoryData extends SavedData {
         setDirty();
     }
 
+    /** The formats of the last summoned meetings, newest last. */
+    public List<MeetingFormat> recentFormats() {
+        return recentFormats;
+    }
+
+    /** Remembers the format of this meeting; only the last few are kept. */
+    public void recordFormat(MeetingFormat format) {
+        List<MeetingFormat> next = new ArrayList<>(recentFormats);
+        next.add(format);
+        recentFormats = List.copyOf(next.subList(Math.max(0, next.size() - MeetingFormats.MEMORY), next.size()));
+        setDirty();
+    }
+
     /** How many summoned meetings passed since a request was asked. */
     public int meetingsSinceRequest() {
         return meetingsSinceRequest;
@@ -720,6 +746,7 @@ public final class StoryData extends SavedData {
     /** Forgets the request count and every request mark: a wiped world starts with no news. */
     public void clearRequestState() {
         meetingsSinceRequest = 0;
+        recentFormats = List.of();
         lastRequests = Map.of();
         setDirty();
     }

@@ -20,11 +20,20 @@ from machiavillager.domain.ledger import ledger_facts
 from machiavillager.domain.npc_state import band_for_affinity
 from machiavillager.domain.plan import SCHEME_ROLES, shown_scheme
 from machiavillager.domain.protocol import MeetingNeededData
-from machiavillager.domain.protocol.common import MeetingTopic, Scheme
+from machiavillager.domain.protocol.common import MeetingFormat, MeetingTopic, Scheme
 from machiavillager.domain.protocol.meeting import MeetingLastRequest
 
 # The request carries the whole task, so the user message only asks for the talk.
 MEETING_USER_MESSAGE: Final = "Write the meeting."
+
+# How each format sounds. The topics already carry the beats; this is the temperature of the talk.
+FORMAT_BRIEFS: Final[dict[MeetingFormat, str]] = {
+    "balance": "A plain report of where things stand.",
+    "anecdote": "Relaxed and odd: he talks of himself, almost fond. Nothing is demanded.",
+    "gloat": "Proud and loud: a ruler enjoying his victories.",
+    "interrogation": "Cold and watchful: every sentence is a small test.",
+    "confession": "Rare and quiet: the one time he lowers his guard, then covers it at once.",
+}
 
 # One meaning per topic. The village meaning points at the numbers given in the facts block.
 # The status and the question change with the plan, so _topic_meaning words them.
@@ -52,6 +61,24 @@ TOPIC_MEANINGS: Final[dict[MeetingTopic, str]] = {
     "independence": "he says he does things on his own lately and needs nobody.",
     # The closing is said after the question, so it must not repeat it, and it must work whether or
     # not the player answered: the player may stay silent.
+    # The four formats' own parts: each is one short beat, never a request or a question.
+    "confession": (
+        "he lets out one real piece of his secret story, with its names and places, in two plain "
+        "sentences, as a ruler who rarely says it. With no secret story, he admits one petty "
+        "regret."
+    ),
+    "anecdote": (
+        "he tells a short odd story from his own past in two plain sentences, using one of his "
+        "motifs. It is not about the player."
+    ),
+    "gloat": (
+        "he brags about what his empire has done lately and what he will do next, in two plain "
+        "sentences. He never shows weakness."
+    ),
+    "interrogation": (
+        "he questions the player like a suspicious ruler: where they have been and what they saw, "
+        "in two plain sentences. He asks nothing that needs a choice."
+    ),
     "closing": (
         "he dismisses the player and ends the meeting. If a question came before, he does not "
         "repeat it, and the line works whether or not the player answered."
@@ -68,6 +95,7 @@ def build_meeting_prompt(
     gossip_notes: list[str] | None = None,
     epithet: tuple[str, str | None] | None = None,
     gossip_epithet: tuple[str, str | None] | None = None,
+    recent_openings: list[str] | None = None,
 ) -> list[PromptMessage]:
     """Meeting rules, the phase's persona, the profanity rule and the facts, then the request.
 
@@ -99,6 +127,7 @@ def build_meeting_prompt(
         "punctuation. No emoji, no stage directions, no written laughter.\n"
         "Never use em dashes or en dashes; use commas or periods.\n"
         "Address the player by the given name where it is natural.\n"
+        f"{_variety_rule(briefing, recent_openings)}"
         f"{WORLD_RULE}"
         f"{brand}"
         f"{secrecy} This secrecy rule wins over the topic meanings.\n"
@@ -116,6 +145,19 @@ def build_meeting_prompt(
         ),
         PromptMessage("user", MEETING_USER_MESSAGE),
     ]
+
+
+def _variety_rule(briefing: MeetingNeededData, recent_openings: list[str] | None) -> str:
+    """The tone of this format, and the openings of the last talks he must not copy."""
+
+    rule = f"Tone of this talk: {FORMAT_BRIEFS[briefing.format]}\n"
+    if not recent_openings:
+        return rule
+    openings = " | ".join(recent_openings)
+    return (
+        f"{rule}Do not open like his recent talks ({openings}); change the first words and do not "
+        "use the same title for the player again.\n"
+    )
 
 
 def _topic_meaning(topic: MeetingTopic, briefing: MeetingNeededData, shown: Scheme | None) -> str:

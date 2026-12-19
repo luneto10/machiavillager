@@ -21,5 +21,13 @@ public enum Topic {
     /** The closing question: he asks where the player stands, and waits for one reply. */
     QUESTION,
     /** The meeting is over. */
-    CLOSING
+    CLOSING,
+    /** A piece of his secret story, in the place of the status. Only in a confession meeting. */
+    CONFESSION,
+    /** A short odd story from his past, in the place of the status. */
+    ANECDOTE,
+    /** He brags about the empire, in the place of the status. */
+    GLOAT,
+    /** He questions the player, in the place of the status. */
+    INTERROGATION
 }

@@ -13,6 +13,9 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.meeting.AskWindow;
+import io.github.luneto10.machiavillager.domain.meeting.Briefing;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormats;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingAnswer;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingEffects;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
@@ -274,10 +277,13 @@ public final class Meeting {
         debt = MeetingRequests.debtOf(data, target);
         request = MeetingRequests.requestAsk(context.level(), data, target);
         lastRequest = MeetingRequests.takeNews(data, target);
-        agenda = SummonAgenda.build(
-                MeetingRequests.briefing(data, target, village.isPresent(), gossipAbout, debt, request));
+        Briefing briefing = MeetingRequests.briefing(data, target, village.isPresent(), gossipAbout, debt, request);
+        MeetingFormat format =
+                MeetingFormats.pick(briefing, data.recentFormats(), context.level().getRandom()::nextDouble);
+        data.recordFormat(format);
+        agenda = format.shape(SummonAgenda.build(briefing));
         MeetingNeededEvent event = MeetingRequests.needed(
-                meetingId, mood, player, target, data, agenda, village, gossipAbout, debt, request, lastRequest);
+                meetingId, mood, player, target, data, agenda, village, gossipAbout, debt, request, lastRequest, format);
 
         // Registered only once the request is queued, so a talk is never awaited for a meeting nobody asked.
         talkRequested = BridgeLifecycle.requestMeeting(event);

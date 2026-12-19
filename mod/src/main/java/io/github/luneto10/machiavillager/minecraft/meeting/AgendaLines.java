@@ -39,6 +39,10 @@ public final class AgendaLines {
             "I've been doing things on my own lately. I don't need a babysitter.";
     // Fixed text only: the question has no pool, so this is what the player hears in every case.
     private static final String QUESTION_LINE = "Will you stand with me, or against me?";
+    private static final String CONFESSION_LINE = "I once lost something. A hat. Never mind. Forget it.";
+    private static final String ANECDOTE_LINE = "When I was young, a pigeon stole my crown. I forgave nobody.";
+    private static final String GLOAT_LINE = "Look at this empire. Admire it. Slowly.";
+    private static final String INTERROGATION_LINE = "Where have you been lately? And who saw you there?";
     private static final Barks CLOSING_LINES = new Barks(
             "That's all. You may go. For now.",
             "Meeting adjourned. Tell no one.");
@@ -100,6 +104,10 @@ public final class AgendaLines {
             case BOND -> affinity >= SummonAgenda.CLOSE_BOND_AFFINITY ? BOND_CLOSE_LINE : BOND_COLD_LINE;
             case INDEPENDENCE -> INDEPENDENCE_LINE;
             case QUESTION -> QUESTION_LINE;
+            case CONFESSION -> CONFESSION_LINE;
+            case ANECDOTE -> ANECDOTE_LINE;
+            case GLOAT -> GLOAT_LINE;
+            case INTERROGATION -> INTERROGATION_LINE;
             case CLOSING -> CLOSING_LINES.pick(ThreadLocalRandom.current());
         };
     }

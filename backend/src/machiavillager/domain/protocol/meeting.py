@@ -20,6 +20,7 @@ from machiavillager.domain.protocol.common import (
     EventEnvelope,
     HorizontalCoordinate,
     ItemId,
+    MeetingFormat,
     MeetingId,
     MeetingLine,
     MeetingTopic,
@@ -230,6 +231,13 @@ class MeetingNeededData(ClosedModel):
             'Example: "Luciano".'
         ),
     )  # type: ignore[assignment]
+    format: MeetingFormat = Field(
+        default="balance",
+        description=(
+            "The shape of this meeting, picked by the mod. The topics already follow it; the "
+            'format tells the model the tone. Example: "confession".'
+        ),
+    )
     traitor: bool = Field(
         default=False,
         description=(
