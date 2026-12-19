@@ -117,7 +117,7 @@ class ChooseNextActionTest {
     @Test
     void hint_onlyOnceTheStoryHasStarted() {
         // Hint is possible at SEEDS after the hint gap, and never in the partner phase.
-        Situation hintReady = new Situation(Mood.CALM, List.of(nearbyAt(5)), Phase.SEEDS, 24_000, Set.of(), Set.of());
+        Situation hintReady = new Situation(Mood.CALM, List.of(nearbyAt(5)), Phase.SEEDS, 24_000, Set.of(), Set.of(PLAYER));
         ChooseNextAction useCase = ChooseNextAction.withDefaultCatalog();
 
         assertTrue(useCase.odds(hintReady).outcomes().stream().anyMatch(NpcAction.Hint.class::isInstance));
@@ -129,9 +129,9 @@ class ChooseNextActionTest {
         return situation(Mood.CALM, List.of(nearbyAt(distance)));
     }
 
-    // Partner phase, no hint history: the story has not started yet.
+    // Partner phase, no hint history: the story has not started yet. He cares for the player, so he may follow.
     private static Situation situation(Mood mood, List<NearbyPlayer> nearby) {
-        return new Situation(mood, nearby, Phase.PARTNER, 0, Set.of(), Set.of());
+        return new Situation(mood, nearby, Phase.PARTNER, 0, Set.of(), Set.of(PLAYER));
     }
 
     private static NearbyPlayer nearbyAt(double distance) {

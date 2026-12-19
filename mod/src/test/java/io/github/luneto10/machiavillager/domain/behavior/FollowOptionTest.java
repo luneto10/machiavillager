@@ -53,22 +53,22 @@ class FollowOptionTest {
 
     @Test
     void playerWithin32_isProposed() {
-        WeightedDice<NpcAction> dice = propose(situation(Mood.CALM, 30, Set.of()));
+        WeightedDice<NpcAction> dice = propose(situation(Mood.CALM, 30, Set.of(PLAYER)));
 
         assertTrue(dice.weightOf(new NpcAction.Follow(PLAYER)) > 0);
     }
 
     @Test
-    void nearPlayer_notCared_isStillProposed() {
+    void nearPlayer_notCared_isNeverFollowed() {
         WeightedDice<NpcAction> dice = propose(situation(Mood.IRRITATED, 5, Set.of()));
 
-        assertEquals(20, dice.weightOf(new NpcAction.Follow(PLAYER)));
+        assertEquals(0, dice.weightOf(new NpcAction.Follow(PLAYER)));
     }
 
     @Test
     void weightDependsOnMood() {
-        WeightedDice<NpcAction> calm = propose(situation(Mood.CALM, 5, Set.of()));
-        WeightedDice<NpcAction> irritated = propose(situation(Mood.IRRITATED, 5, Set.of()));
+        WeightedDice<NpcAction> calm = propose(situation(Mood.CALM, 5, Set.of(PLAYER)));
+        WeightedDice<NpcAction> irritated = propose(situation(Mood.IRRITATED, 5, Set.of(PLAYER)));
 
         assertEquals(50, calm.weightOf(new NpcAction.Follow(PLAYER)));
         assertEquals(20, irritated.weightOf(new NpcAction.Follow(PLAYER)));
