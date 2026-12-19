@@ -54,6 +54,9 @@ class FactionRulesTest {
         assertEquals(Faction.RESISTANCE, FactionRules.standing(Faction.NEUTRAL, Stance.DISSIDENT));
         assertEquals(Faction.NEUTRAL, FactionRules.standing(Faction.NEUTRAL, Stance.UNDECIDED));
         assertEquals(Faction.RESISTANCE, FactionRules.standing(Faction.RESISTANCE, Stance.ALLY));
+        // A Loyal player who answered against his plan is a traitor, so they stand as the enemy.
+        assertEquals(Faction.RESISTANCE, FactionRules.standing(Faction.LOYAL, Stance.DISSIDENT));
+        assertEquals(Faction.LOYAL, FactionRules.standing(Faction.LOYAL, Stance.UNDECIDED));
     }
 
     @Test
