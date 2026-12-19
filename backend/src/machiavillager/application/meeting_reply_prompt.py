@@ -12,6 +12,7 @@ from machiavillager.application.prompt_builder import (
     persona_for_phase,
 )
 from machiavillager.application.prompt_parts import (
+    NAME_RULE,
     WORLD_RULE,
     brand_rule,
     briefing_facts,
@@ -100,6 +101,7 @@ def build_meeting_reply_prompt(
     brand = brand_rule(language) if shown is not None else ""
     template = OPEN_REPLY_RULES_TEMPLATE if briefing.open else REPLY_RULES_TEMPLATE
     rules = template.format(language=language, world=WORLD_RULE, secrecy=secrecy, brand=brand)
+    rules += NAME_RULE
 
     # Same order as the meeting script: rules, persona, profanity; the facts come after.
     return [

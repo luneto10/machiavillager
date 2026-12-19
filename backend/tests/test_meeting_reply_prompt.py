@@ -279,3 +279,8 @@ def test_the_open_rules_let_him_end_the_talk_and_the_summary_reaches_the_facts()
 
     assert "Set end to true only when" in rules
     assert "He hates pigeons." in facts
+
+
+def test_he_is_told_not_to_use_the_player_name_in_every_line():
+    assert "Do not say the player's name" in _prompt(_briefing(open=True))[0].content
+    assert "Do not say the player's name" in _prompt(_briefing())[0].content

@@ -477,7 +477,7 @@ public final class Meeting {
             queue = new SpeechQueue(List.of(reply.line(), lines.get(lines.size() - 1)));
             asked = reply.end() || exchanges >= AskWindow.MAX_EXCHANGES;
             enter(State.MEETING);
-            Machiavillager.LOGGER.info("meeting exchange id={} round={}", meetingId, exchanges);
+            Machiavillager.LOGGER.info("meeting exchange id={} round={} end={}", meetingId, exchanges, reply.end());
             return;
         }
         Relationships before = data.relationships();

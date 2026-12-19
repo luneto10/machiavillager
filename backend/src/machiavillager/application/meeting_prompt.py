@@ -12,6 +12,7 @@ from machiavillager.application.prompt_builder import (
     persona_for_phase,
 )
 from machiavillager.application.prompt_parts import (
+    NAME_RULE,
     WORLD_RULE,
     brand_rule,
     briefing_facts,
@@ -146,6 +147,7 @@ def build_meeting_prompt(
         "Address the player by the given name where it is natural.\n"
         f"{_variety_rule(briefing, recent_openings, recent_closings)}"
         f"{WORLD_RULE}"
+        f"{NAME_RULE}"
         f"{brand}"
         f"{secrecy} This secrecy rule wins over the topic meanings.\n"
         "Answer by calling deliver_meeting once with the lines array, in topic order, and nothing "
