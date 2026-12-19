@@ -10,10 +10,11 @@ import java.util.Objects;
  * @param meetingId the meeting this reply is for, echoed from the meeting_reply event
  * @param answer how the backend read the player's answer
  * @param line his reaction and farewell, one spoken line
+ * @param end true when he is done with an open talk, so the floor does not reopen
  * @param timeoutMs how long the mod may take before giving up
  */
 public record DeliverMeetingReplyAction(
-        String requestId, String meetingId, MeetingAnswer answer, String line, int timeoutMs)
+        String requestId, String meetingId, MeetingAnswer answer, String line, boolean end, int timeoutMs)
         implements BridgeMessage {
 
     /** Null checks only; the line and the answer are checked where the reply is stored. */

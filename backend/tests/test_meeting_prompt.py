@@ -1,6 +1,10 @@
 import pytest
 
-from machiavillager.application.meeting_prompt import MEETING_USER_MESSAGE, build_meeting_prompt
+from machiavillager.application.meeting_prompt import (
+    FORMAT_BRIEFS,
+    MEETING_USER_MESSAGE,
+    build_meeting_prompt,
+)
 from machiavillager.application.prompt_builder import PROFANITY_RULES
 from machiavillager.application.prompt_parts import (
     DISSIDENT_RULE,
@@ -305,3 +309,29 @@ def test_a_traitor_is_confronted_not_treated_as_a_plain_rebel():
 
     assert "Their side: TRAITOR" in text
     assert "Their side: RESISTANCE" not in text
+
+
+@pytest.mark.parametrize("format_name", ["anecdote", "gloat", "interrogation", "confession"])
+def test_each_format_gives_its_tone_to_the_model(format_name):
+    topic = format_name
+    briefing = _briefing(topics=["opening", topic, "closing"], format=format_name)
+
+    text = _text(_prompt(briefing))
+
+    assert FORMAT_BRIEFS[format_name] in text
+    assert f"{topic}:" in text
+
+
+def test_recent_openings_are_handed_over_as_lines_not_to_copy():
+    messages = build_meeting_prompt(
+        "persona",
+        _briefing(),
+        language="English",
+        profanity="off",
+        recent_openings=["Sit, O Pagador de Paes", "Ah, you again"],
+    )
+
+    text = _text(messages)
+
+    assert "Sit, O Pagador de Paes | Ah, you again" in text
+    assert "same title" in text

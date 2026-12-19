@@ -19,6 +19,16 @@ SILENCE_SECONDS: Final = 60.0
 MAX_CONVERSATIONS: Final = 256
 
 
+# How his own lines are named in every thread he shares with a player.
+NPC_SPEAKER: Final = "Machiavillager"
+
+
+def player_key(player_uuid: str) -> str:
+    """The thread of one player: chat, game events and meetings all write to it."""
+
+    return f"player:{player_uuid}"
+
+
 class ConversationStore:
     """Keeps the last lines of each conversation, up to a cap of conversations."""
 

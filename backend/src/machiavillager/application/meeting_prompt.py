@@ -4,12 +4,15 @@ from typing import Final
 
 from machiavillager.application.prompt_builder import (
     PROFANITY_RULES,
+    ConversationLine,
     ProfanityLevel,
     PromptMessage,
     epithet_line,
+    history_facts,
     persona_for_phase,
 )
 from machiavillager.application.prompt_parts import (
+    NAME_RULE,
     WORLD_RULE,
     brand_rule,
     briefing_facts,
@@ -20,11 +23,23 @@ from machiavillager.domain.ledger import ledger_facts
 from machiavillager.domain.npc_state import band_for_affinity
 from machiavillager.domain.plan import SCHEME_ROLES, shown_scheme
 from machiavillager.domain.protocol import MeetingNeededData
-from machiavillager.domain.protocol.common import MeetingTopic, Scheme
+from machiavillager.domain.protocol.common import MeetingFormat, MeetingTopic, Scheme
 from machiavillager.domain.protocol.meeting import MeetingLastRequest
 
 # The request carries the whole task, so the user message only asks for the talk.
 MEETING_USER_MESSAGE: Final = "Write the meeting."
+
+# How each format sounds. The topics already carry the beats; this is the temperature of the talk.
+FORMAT_BRIEFS: Final[dict[MeetingFormat, str]] = {
+    "balance": "A plain report of where things stand.",
+    "anecdote": "Relaxed and odd: he talks of himself, almost fond. Nothing is demanded.",
+    "gloat": "Proud and loud: a ruler enjoying his victories.",
+    "interrogation": "Cold and watchful: every sentence is a small test.",
+    "decree": "Grand and official: he reads the law like a herald, to be obeyed.",
+    "bargain": "Smooth and sly: a ruler who sells what he never has to deliver.",
+    "commission": "Business-like: he asks for the item as part of his own plans, not as a favor.",
+    "confession": "Rare and quiet: the one time he lowers his guard, then covers it at once.",
+}
 
 # One meaning per topic. The village meaning points at the numbers given in the facts block.
 # The status and the question change with the plan, so _topic_meaning words them.
@@ -52,6 +67,31 @@ TOPIC_MEANINGS: Final[dict[MeetingTopic, str]] = {
     "independence": "he says he does things on his own lately and needs nobody.",
     # The closing is said after the question, so it must not repeat it, and it must work whether or
     # not the player answered: the player may stay silent.
+    # The format parts are one or two short sentences: see FORMAT_PART_LIMIT, in the rules.
+    "confession": (
+        "he lets out one real piece of his secret story, with its names and places, as a ruler "
+        "who rarely says it. With no secret story, he admits one petty regret."
+    ),
+    "anecdote": (
+        "he tells a short odd story from his own past, using one of his motifs. It is not about "
+        "the player."
+    ),
+    "gloat": (
+        "he brags about what his empire has done lately and what he will do next. He never "
+        "shows weakness."
+    ),
+    "interrogation": (
+        "he questions the player like a suspicious ruler: where they have been and what they "
+        "saw. He asks nothing that needs a choice."
+    ),
+    "decree": (
+        "he announces one new law of the empire: odd, strict and proud. It asks nothing of the "
+        "player now."
+    ),
+    "bargain": (
+        "he offers the player a deal in words: his favor for their loyalty. He names no item "
+        "and no amount."
+    ),
     "closing": (
         "he dismisses the player and ends the meeting. If a question came before, he does not "
         "repeat it, and the line works whether or not the player answered."
@@ -68,6 +108,10 @@ def build_meeting_prompt(
     gossip_notes: list[str] | None = None,
     epithet: tuple[str, str | None] | None = None,
     gossip_epithet: tuple[str, str | None] | None = None,
+    recent_openings: list[str] | None = None,
+    recent_closings: list[str] | None = None,
+    history: list[ConversationLine] | None = None,
+    summary: str | None = None,
 ) -> list[PromptMessage]:
     """Meeting rules, the phase's persona, the profanity rule and the facts, then the request.
 
@@ -95,11 +139,15 @@ def build_meeting_prompt(
         "to ask for a favor.\n"
         "Each line continues the previous one. No random jokes, no absurd comparisons, no "
         "unrelated topics: concrete and plain.\n"
-        "Each line is at most 180 characters. Normal sentences with capital letters and "
-        "punctuation. No emoji, no stage directions, no written laughter.\n"
+        "Each line is at most 180 characters; the parts confession, anecdote, gloat, "
+        "interrogation, decree and bargain are one or two short sentences, 170 characters at "
+        "most. Normal sentences with capital letters and punctuation. No emoji, no stage "
+        "directions, no written laughter.\n"
         "Never use em dashes or en dashes; use commas or periods.\n"
         "Address the player by the given name where it is natural.\n"
+        f"{_variety_rule(briefing, recent_openings, recent_closings)}"
         f"{WORLD_RULE}"
+        f"{NAME_RULE}"
         f"{brand}"
         f"{secrecy} This secrecy rule wins over the topic meanings.\n"
         "Answer by calling deliver_meeting once with the lines array, in topic order, and nothing "
@@ -112,10 +160,40 @@ def build_meeting_prompt(
         PromptMessage("system", persona_for_phase(persona, briefing.phase)),
         PromptMessage("system", PROFANITY_RULES[profanity]),
         PromptMessage(
-            "system", _facts_block(briefing, shown, gossip_notes, epithet, gossip_epithet)
+            "system",
+            _facts_block(
+                briefing, shown, gossip_notes, epithet, gossip_epithet, history or [], summary
+            ),
         ),
         PromptMessage("user", MEETING_USER_MESSAGE),
     ]
+
+
+def _variety_rule(
+    briefing: MeetingNeededData,
+    recent_openings: list[str] | None,
+    recent_closings: list[str] | None,
+) -> str:
+    """The tone of this format, and the openings of the last talks he must not copy."""
+
+    rule = f"Tone of this talk: {FORMAT_BRIEFS[briefing.format]}\n"
+    # With no question the last topic line hands the floor over: the player can answer in chat.
+    if "question" not in briefing.topics:
+        rule += (
+            "The line right before the closing turns to the player with a challenge, a question "
+            "or a provocation, because the player may answer him.\n"
+        )
+    if recent_openings:
+        rule += (
+            f"Do not open like his recent talks ({' | '.join(recent_openings)}); change the first "
+            "words and do not use the same title for the player again.\n"
+        )
+    if recent_closings:
+        rule += (
+            f"Do not close like his recent talks ({' | '.join(recent_closings)}); never say the "
+            "meeting is over in the same words.\n"
+        )
+    return rule
 
 
 def _topic_meaning(topic: MeetingTopic, briefing: MeetingNeededData, shown: Scheme | None) -> str:
@@ -186,6 +264,8 @@ def _facts_block(
     gossip_notes: list[str] | None,
     epithet: tuple[str, str | None] | None,
     gossip_epithet: tuple[str, str | None] | None,
+    history: list[ConversationLine],
+    summary: str | None,
 ) -> str:
     """The real facts of the meeting, in words, and the topics in the order they are spoken."""
 
@@ -217,6 +297,7 @@ def _facts_block(
     if briefing.last_request is not None:
         lines.append(_last_request_fact(briefing.last_request))
     lines.extend(ledger_facts(briefing.player_name, briefing.ledger))
+    lines.extend(history_facts(history, summary))
 
     lines.append("Topics, in order:")
     lines.extend(

@@ -26,6 +26,12 @@ WORLD_RULE: Final = (
 )
 
 
+# People rarely use a name in every sentence; the model did, and in the history it copied itself.
+NAME_RULE: Final = (
+    "Do not say the player's name or title in every line. Use it rarely, at most once in a whole "
+    "talk and only when it adds weight, the way a real person does. Most lines have no name.\n"
+)
+
 # The stance words say the player refused him; without this the model wrote as if he had refused.
 DISSIDENT_RULE: Final = (
     "This player turned down his proposal to join the plan. He did not refuse them, so he never "

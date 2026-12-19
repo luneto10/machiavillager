@@ -13,6 +13,9 @@ import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
 import io.github.luneto10.machiavillager.domain.meeting.AskWindow;
+import io.github.luneto10.machiavillager.domain.meeting.Briefing;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormats;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingAnswer;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingEffects;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
@@ -36,6 +39,7 @@ import io.github.luneto10.machiavillager.minecraft.npc.SafeTeleport;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import io.github.luneto10.machiavillager.minecraft.world.Players;
 import io.github.luneto10.machiavillager.minecraft.world.VillageFinder;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -93,6 +97,12 @@ public final class Meeting {
     private boolean talkRequested;
     // The question turn is used once: after it, the held closing line is spoken and the meeting ends.
     private boolean asked;
+    // True when the floor is open to any reply, not to the closing question; the exchanges and his lines so far.
+    private boolean floorOpen;
+    private int exchanges;
+    private final List<String> exchangeLines = new ArrayList<>();
+    // True when the backend's talk arrived, so the floor can open after it.
+    private boolean scripted;
     // The player's answer, set on the server thread by the chat hook; null until it comes.
     private String answerText;
     // A mood change from the reply, read by the brain once; null when the reply changes nothing.
@@ -274,10 +284,13 @@ public final class Meeting {
         debt = MeetingRequests.debtOf(data, target);
         request = MeetingRequests.requestAsk(context.level(), data, target);
         lastRequest = MeetingRequests.takeNews(data, target);
-        agenda = SummonAgenda.build(
-                MeetingRequests.briefing(data, target, village.isPresent(), gossipAbout, debt, request));
+        Briefing briefing = MeetingRequests.briefing(data, target, village.isPresent(), gossipAbout, debt, request);
+        MeetingFormat format =
+                MeetingFormats.pick(briefing, data.recentFormats(), context.level().getRandom()::nextDouble);
+        data.recordFormat(format);
+        agenda = format.shape(SummonAgenda.build(briefing));
         MeetingNeededEvent event = MeetingRequests.needed(
-                meetingId, mood, player, target, data, agenda, village, gossipAbout, debt, request, lastRequest);
+                meetingId, mood, player, target, data, agenda, village, gossipAbout, debt, request, lastRequest, format);
 
         // Registered only once the request is queued, so a talk is never awaited for a meeting nobody asked.
         talkRequested = BridgeLifecycle.requestMeeting(event);
@@ -297,6 +310,7 @@ public final class Meeting {
 
         // A talk that arrived in time is used once; one that comes later finds no id and is dropped.
         List<String> script = scripts().flatMap(talks -> talks.take(meetingId)).orElse(List.of());
+        scripted = !script.isEmpty();
         // Each topic may speak a pooled line in his band of the affinity; a topic with no pool uses its fixed text.
         AffinityBand band = AffinityBand.of(affinity);
         lines = AgendaLines.render(
@@ -369,9 +383,10 @@ public final class Meeting {
     }
 
     private boolean questionReadNow() {
+        // The closing question holds the floor by itself; a talk written by the backend opens it for a free exchange.
         return !asked
                 && talkRequested
-                && AskWindow.endsWithQuestion(agenda)
+                && (AskWindow.endsWithQuestion(agenda) || scripted)
                 && queue.remaining() == 1
                 && !queue.reading();
     }
@@ -380,14 +395,29 @@ public final class Meeting {
     private void startAsking(StoryData data) {
         enter(State.ASKING);
         asked = true;
+        floorOpen = !AskWindow.endsWithQuestion(agenda);
         // The question is out: his scheme is fixed from now on. Saved once, and a plan that is already locked is left alone.
-        data.lockPlan();
+        if (!floorOpen) {
+            data.lockPlan();
+        }
+        MeetingAnswers.open(target, meetingId, this::onAnswer);
+        // Logged by id and kind only, never what is said.
+        Machiavillager.LOGGER.info("meeting floor open id={} open={}", meetingId, floorOpen);
+    }
+
+    // The player may type while he still speaks: that line is kept and sent the moment the floor opens again.
+    private void holdFloorWhileHeSpeaks() {
+        if (asked) {
+            MeetingAnswers.close();
+            return;
+        }
         MeetingAnswers.open(target, meetingId, this::onAnswer);
     }
 
-    // Server thread, handed over by the chat hook. Only the first answer while he asks is kept.
+    // Server thread, handed over by the chat hook. Only the first answer is kept: while he asks, or in a free exchange
+    // while he speaks.
     private void onAnswer(String text) {
-        if (state == State.ASKING && answerText == null) {
+        if ((state == State.ASKING || floorOpen) && answerText == null) {
             answerText = text;
         }
     }
@@ -417,8 +447,10 @@ public final class Meeting {
             return true;
         }
         // What he already said, without the closing line the reply will replace.
-        List<String> spoken = lines.subList(0, lines.size() - 1);
-        MeetingReplyEvent event = MeetingRequests.reply(meetingId, mood, player, target, data, text.get(), spoken);
+        List<String> spoken = new ArrayList<>(lines.subList(0, lines.size() - 1));
+        spoken.addAll(exchangeLines);
+        MeetingReplyEvent event =
+                MeetingRequests.reply(meetingId, mood, player, target, data, text.get(), spoken, floorOpen);
         if (!BridgeLifecycle.requestMeetingReply(event)) {
             Machiavillager.LOGGER.info("meeting_reply not sent, link down: id={}", meetingId);
             enter(State.MEETING);
@@ -448,6 +480,17 @@ public final class Meeting {
 
     // The backend's line replaces the closing line; stance, affinity, independence and mood change once, here.
     private void applyReply(StoryData data, MeetingReplies.Reply reply, long nowTicks) {
+        // A free exchange changes nothing but the talk: his line, then the closing again once the floor is spent.
+        if (floorOpen) {
+            exchangeLines.add(reply.line());
+            exchanges++;
+            queue = new SpeechQueue(List.of(reply.line(), lines.get(lines.size() - 1)));
+            asked = reply.end() || exchanges >= AskWindow.MAX_EXCHANGES;
+            holdFloorWhileHeSpeaks();
+            enter(State.MEETING);
+            Machiavillager.LOGGER.info("meeting exchange id={} round={} end={}", meetingId, exchanges, reply.end());
+            return;
+        }
         Relationships before = data.relationships();
         Relationships after = MeetingEffects.afterAnswer(before, target, reply.answer(), nowTicks);
         data.setRelationships(after);

@@ -120,7 +120,17 @@ async def run_chain[Out: BaseModel](
             continue
 
         elapsed_ms = (time.perf_counter() - started) * 1000
-        return ChainAnswer(label, result.output, result.usage, elapsed_ms)
+        usage = result.usage
+        # Counts only, never text. cached: the input the provider served from its prompt cache.
+        logger.info(
+            "%s %s tokens in=%s cached=%s out=%s",
+            log_name,
+            label,
+            usage.input_tokens,
+            usage.cache_read_tokens,
+            usage.output_tokens,
+        )
+        return ChainAnswer(label, result.output, usage, elapsed_ms)
 
     raise ChainExhaustedError("no model in the chain answered", errors)
 

@@ -12,7 +12,7 @@ from machiavillager.api.bridge.requests import ModGameBridge, PendingRequests
 from machiavillager.api.dev import router as dev_router
 from machiavillager.api.services import Services
 from machiavillager.application.black_book import BlackBookKeeper
-from machiavillager.application.conversation_store import ConversationStore
+from machiavillager.application.conversation_store import ConversationStore, player_key
 from machiavillager.application.diary import DiaryKeeper
 from machiavillager.application.game_settings import GameSettings
 from machiavillager.application.handle_game_event import HandleGameEvent
@@ -20,15 +20,19 @@ from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.handle_player_chat import HandlePlayerChat
+from machiavillager.application.player_thread import PlayerThread
 from machiavillager.application.ports import (
     BookStore,
     DiaryStore,
     GameBridge,
     MemoryStore,
+    StoryStore,
     SummaryStore,
 )
 from machiavillager.application.rolling_summary import RollingSummary
 from machiavillager.application.soldier_naming import HandleSoldierRecruited
+from machiavillager.application.story_seed import StoryKeeper
+from machiavillager.application.story_seed_prompt import with_story
 from machiavillager.application.world_session import WorldSession
 from machiavillager.domain.debt_rules import item_words
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
@@ -37,6 +41,7 @@ from machiavillager.infrastructure.llm_diary_writer import LlmDiaryWriter
 from machiavillager.infrastructure.llm_meeting_reply_writer import LlmMeetingReplyWriter
 from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
 from machiavillager.infrastructure.llm_soldier_namer import LlmSoldierNamer
+from machiavillager.infrastructure.llm_story_writer import LlmStoryWriter
 from machiavillager.infrastructure.llm_summary_writer import LlmSummaryWriter
 from machiavillager.infrastructure.llm_writer import LlmLineWriter
 from machiavillager.infrastructure.persona import read_persona
@@ -100,6 +105,7 @@ def _build_black_book(
     chat: ConversationStore,
     game_settings: GameSettings,
     pending: Callable[[], list[str]],
+    persona: Callable[[], str],
 ) -> BlackBookKeeper | None:
     """The keeper that writes his Black Book, or None when no batch model has a key to write it."""
 
@@ -113,7 +119,7 @@ def _build_black_book(
             book,
             memories,
             chat,
-            read_persona,
+            persona,
             time.monotonic,
             new_request_id,
             language=game_settings.language,
@@ -129,6 +135,7 @@ def _build_diary(
     diary: DiaryStore,
     game_settings: GameSettings,
     current_day: Callable[[], int | None],
+    persona: Callable[[], str],
 ) -> DiaryKeeper | None:
     """The keeper that writes his Emperor's Diary, or None when no batch model has a key."""
 
@@ -140,7 +147,7 @@ def _build_diary(
             writer,
             bridge,
             diary,
-            read_persona,
+            persona,
             current_day,
             time.monotonic,
             new_request_id,
@@ -165,6 +172,24 @@ def _build_soldier_naming(
     )
 
 
+def _build_story(
+    settings: Settings,
+    store: StoryStore,
+    game_settings: GameSettings,
+    persona: Callable[[], str],
+) -> StoryKeeper | None:
+    """The keeper that writes each world's secret story, or None when no batch model has a key."""
+
+    writer = LlmStoryWriter.from_settings(settings)
+    return _if_keyed(
+        writer,
+        "no world stories are written",
+        lambda: StoryKeeper(
+            writer, store, persona, time.monotonic, language=game_settings.language
+        ),
+    )
+
+
 def _build_rolling_summary(settings: Settings, summaries: SummaryStore) -> RollingSummary | None:
     """The keeper that summarizes older talk, or None when no batch model has a key to write it."""
 
@@ -180,20 +205,23 @@ def _on_activity(
     black_book: BlackBookKeeper | None,
     rolling: RollingSummary | None,
     diary: DiaryKeeper | None,
+    story: StoryKeeper | None,
 ) -> Callable[[str, str, str | None], None] | None:
     """One hook for every kept line: the Black Book counts it, the summary updates when due, and
     the diary writes a finished day when one is waiting."""
 
-    if black_book is None and rolling is None and diary is None:
+    if black_book is None and rolling is None and diary is None and story is None:
         return None
 
     def on_activity(player_uuid: str, name: str, phase: str | None) -> None:
         if black_book is not None:
             black_book.note(player_uuid, name, phase)
         if rolling is not None:
-            rolling.note(f"player:{player_uuid}", name)
+            rolling.note(player_key(player_uuid), name)
         if diary is not None:
             diary.check()
+        if story is not None:
+            story.check()
 
     return on_activity
 
@@ -207,6 +235,7 @@ def _build_player_chat(
     summaries: SummaryStore,
     on_activity: Callable[[str, str, str | None], None] | None,
     game_settings: GameSettings,
+    persona: Callable[[], str],
 ) -> HandlePlayerChat | None:
     """The AI reply to player chat, or None when no model has a key to write it."""
 
@@ -217,7 +246,7 @@ def _build_player_chat(
             writer,
             bridge,
             store,
-            read_persona,
+            persona,
             game_settings.profanity,
             new_request_id,
             time.monotonic,
@@ -258,6 +287,8 @@ def _build_meeting_needed(
     game_settings: GameSettings,
     book: BookStore,
     memories: MemoryStore,
+    persona: Callable[[], str],
+    thread: PlayerThread,
 ) -> HandleMeetingNeeded | None:
     """The meeting handler, or None when no main-chain model has a key to write a talk."""
 
@@ -269,19 +300,24 @@ def _build_meeting_needed(
             writer,
             bridge,
             new_request_id,
-            read_persona,
+            persona,
             time.monotonic,
             language=game_settings.language,
             profanity=game_settings.profanity,
             meetings_per_hour=settings.meetings_per_hour,
             book=book,
             memories=memories,
+            thread=thread,
         ),
     )
 
 
 def _build_meeting_reply(
-    settings: Settings, bridge: GameBridge, game_settings: GameSettings
+    settings: Settings,
+    bridge: GameBridge,
+    game_settings: GameSettings,
+    persona: Callable[[], str],
+    thread: PlayerThread,
 ) -> HandleMeetingReply | None:
     """The handler for a player's reply to the closing question, or None when no model has a key."""
 
@@ -293,11 +329,12 @@ def _build_meeting_reply(
             writer,
             bridge,
             new_request_id,
-            read_persona,
+            persona,
             time.monotonic,
             language=game_settings.language,
             profanity=game_settings.profanity,
             replies_per_hour=settings.meeting_replies_per_hour,
+            thread=thread,
         ),
     )
 
@@ -323,6 +360,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The notes follow the same swap: each hello attaches the world's notes, and none when closed.
     world_session = WorldSession()
     world_database: WorldDatabase | None = None
+    # Every prompt reads him through this: the persona file, then the secret story of this world.
+    persona = lambda: with_story(read_persona(), world_session.story_seed())  # noqa: E731
 
     def on_world(world: str | None) -> None:
         nonlocal world_database
@@ -334,6 +373,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         world_database = open_world(effective.data_dir, world)
         chat_store.attach(world_database)
         world_session.attach(world_database)
+        # A world with no story gets one now; a world that has one keeps it.
+        if story is not None:
+            story.check()
 
     # The Black Book counts the talk with each player; the rolling summary follows the same talk.
     black_book = _build_black_book(
@@ -344,12 +386,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         chat_store,
         game_settings,
         lambda: _open_requests(world_session),
+        persona,
     )
     rolling_summary = _build_rolling_summary(effective, world_session)
     diary = _build_diary(
-        effective, game_bridge, world_session, game_settings, world_session.last_day
+        effective, game_bridge, world_session, game_settings, world_session.last_day, persona
     )
-    on_activity = _on_activity(black_book, rolling_summary, diary)
+    story = _build_story(effective, world_session, game_settings, persona)
+    on_activity = _on_activity(black_book, rolling_summary, diary, story)
+    # Both meeting handlers share the chat thread and its summary, so a talk is remembered later.
+    meeting_thread = PlayerThread(
+        chat_store,
+        time.monotonic,
+        world_session,
+        rolling_summary,
+    )
 
     player_chat = _build_player_chat(
         effective,
@@ -360,6 +411,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         world_session,
         on_activity,
         game_settings,
+        persona,
     )
 
     # Wipes the saved world and every cache that mirrors it.
@@ -372,6 +424,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             black_book.forget()
         if diary is not None:
             diary.forget()
+        if story is not None:
+            story.forget()
 
     # Everything handle_event, the welcome and the dev routes read, built once and never changed.
     app.state.services = Services(
@@ -382,9 +436,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         handle_player_chat=player_chat,
         handle_lines_needed=_build_lines_needed(effective, game_bridge, game_settings),
         handle_meeting_needed=_build_meeting_needed(
-            effective, game_bridge, game_settings, world_session, world_session
+            effective,
+            game_bridge,
+            game_settings,
+            world_session,
+            world_session,
+            persona,
+            meeting_thread,
         ),
-        handle_meeting_reply=_build_meeting_reply(effective, game_bridge, game_settings),
+        handle_meeting_reply=_build_meeting_reply(
+            effective, game_bridge, game_settings, persona, meeting_thread
+        ),
         handle_soldier_recruited=_build_soldier_naming(effective, game_bridge, game_settings),
         handle_game_event=HandleGameEvent(
             chat_store,

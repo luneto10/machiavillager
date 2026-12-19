@@ -47,6 +47,7 @@ import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.Scheme;
 import io.github.luneto10.machiavillager.domain.Wire;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
 import java.lang.reflect.Type;
 import java.time.Instant;
 import java.util.List;
@@ -390,6 +391,11 @@ final class MessageEncoder {
         if (event.traitor()) {
             data.addProperty("traitor", true);
         }
+        // The plain shape is the default on the wire, so only the others are written.
+        if (event.format() != MeetingFormat.BALANCE) {
+            data.addProperty("format", Wire.name(event.format()));
+        }
+        addIfPresent(data, "player_uuid", event.playerUuid());
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }
 
@@ -400,6 +406,11 @@ final class MessageEncoder {
         data.addProperty("text", event.text());
         data.add("talk", stringList(event.talk()));
         addScheme(data, event.scheme());
+        // Only the open floor is written; the closing question is the default on the wire.
+        if (event.open()) {
+            data.addProperty("open", true);
+        }
+        addIfPresent(data, "player_uuid", event.playerUuid());
         return eventEnvelope("meeting_reply", event.eventId(), event.occurredAt(), data);
     }
 

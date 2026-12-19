@@ -596,6 +596,12 @@
           "title": "Answer",
           "type": "string"
         },
+        "end": {
+          "default": false,
+          "description": "True when he is done with an open talk, so the line is his farewell and the floor closes after it. False keeps the floor open. Set by the backend. Example: false.",
+          "title": "End",
+          "type": "boolean"
+        },
         "line": {
           "description": "What he says in reaction to the answer, and his farewell, as one spoken line of 1 to 200 characters. Set by the backend. Example: \"Good. Then keep up, do not be late.\".",
           "maxLength": 200,
@@ -1327,6 +1333,13 @@
           "title": "Player Name",
           "type": "string"
         },
+        "player_uuid": {
+          "description": "Minecraft UUID of the player, canonical 8-4-4-4-12 form. Set by the mod. Optional: without it the talk is not kept with the chat. Explicit null is rejected. Example: \"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69\".",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "title": "Player Uuid",
+          "type": "string"
+        },
         "phase": {
           "description": "Which stage of his plan he is in. Set by the mod, lowercased. Example: \"seeds\".",
           "enum": [
@@ -1396,7 +1409,13 @@
               "bond",
               "independence",
               "question",
-              "closing"
+              "closing",
+              "confession",
+              "anecdote",
+              "gloat",
+              "interrogation",
+              "decree",
+              "bargain"
             ],
             "type": "string"
           },
@@ -1449,6 +1468,22 @@
           "minLength": 1,
           "pattern": "^[A-Za-z0-9_]+$",
           "title": "Ruler",
+          "type": "string"
+        },
+        "format": {
+          "default": "balance",
+          "description": "The shape of this meeting, picked by the mod. The topics already follow it; the format tells the model the tone. Example: \"confession\".",
+          "enum": [
+            "balance",
+            "anecdote",
+            "gloat",
+            "interrogation",
+            "confession",
+            "decree",
+            "bargain",
+            "commission"
+          ],
+          "title": "Format",
           "type": "string"
         },
         "traitor": {
@@ -1540,6 +1575,13 @@
           "title": "Player Name",
           "type": "string"
         },
+        "player_uuid": {
+          "description": "Minecraft UUID of the player, canonical 8-4-4-4-12 form. Set by the mod. Optional: without it the talk is not kept with the chat. Explicit null is rejected. Example: \"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69\".",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "title": "Player Uuid",
+          "type": "string"
+        },
         "phase": {
           "description": "Which stage of his plan he is in. Set by the mod. Example: \"seeds\".",
           "enum": [
@@ -1602,6 +1644,12 @@
           "minLength": 1,
           "title": "Text",
           "type": "string"
+        },
+        "open": {
+          "default": false,
+          "description": "True when the player spoke in the open floor of a meeting that asked no question: the reply is a free exchange, not the end of the talk. Set by the mod. Optional: absent means the closing question. Example: true.",
+          "title": "Open",
+          "type": "boolean"
         },
         "talk": {
           "description": "What he already said in this meeting, in order, one item per line he spoke. Set by the mod, so the reply stays coherent. Between 1 and 7 items, each 1 to 200 characters. Example: [\"Sit down, Luciano.\", \"I have been counting seeds all week.\"].",

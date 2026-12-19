@@ -73,3 +73,11 @@ def test_no_keys_at_all_means_no_reply_model():
 
     assert not writer.has_models
     assert _write(writer) is None
+
+
+def test_a_debate_reply_gets_more_time_than_a_chat_line():
+    from machiavillager.infrastructure.settings import Settings
+
+    settings = Settings()
+
+    assert settings.meeting_reply_timeout_seconds > settings.llm_timeout_seconds

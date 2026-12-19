@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "type": "event",
+  "event_id": "evt_5MeetConfess01",
+  "event": "meeting_needed",
+  "occurred_at": "2026-10-18T12:00:00Z",
+  "data": {
+    "meeting_id": "meet_01HZX8K2M9",
+    "player_name": "Luciano",
+    "phase": "seeds",
+    "mood": "calm",
+    "affinity": 62,
+    "independence": 40,
+    "stance": "undecided",
+    "topics": [
+      "opening",
+      "confession",
+      "closing"
+    ],
+    "format": "confession"
+  }
+}

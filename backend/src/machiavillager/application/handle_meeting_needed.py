@@ -3,13 +3,16 @@
 import logging
 import re
 import time
+from collections import deque
 from collections.abc import Callable
 from typing import Final
 
 from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
+from machiavillager.application.conversation_store import NPC_SPEAKER
 from machiavillager.application.debt_tracking import track_debt
 from machiavillager.application.delivery import send_logged
 from machiavillager.application.meeting_prompt import build_meeting_prompt
+from machiavillager.application.player_thread import PlayerThread
 from machiavillager.application.ports import (
     BookStore,
     GameBridge,
@@ -17,7 +20,7 @@ from machiavillager.application.ports import (
     MeetingWriter,
     MemoryStore,
 )
-from machiavillager.application.prompt_builder import ProfanityLevel
+from machiavillager.application.prompt_builder import ConversationLine, ProfanityLevel
 from machiavillager.domain.debt_rules import item_words, request_days
 from machiavillager.domain.protocol import (
     MAX_TIMEOUT_MS,
@@ -107,6 +110,11 @@ def checked_lines(data: MeetingNeededData, raw: list[str], days: int | None) -> 
     return cleaned
 
 
+# The last openings are handed to the next talk as lines not to copy.
+OPENINGS_KEPT: Final = 3
+OPENING_KEPT_CHARS: Final = 60
+
+
 class HandleMeetingNeeded:
     """Writes each summoned meeting's talk: one script in flight per id, and an hourly cap."""
 
@@ -123,6 +131,7 @@ class HandleMeetingNeeded:
         meetings_per_hour: int,
         book: BookStore | None = None,
         memories: MemoryStore | None = None,
+        thread: PlayerThread | None = None,
     ) -> None:
         self._writer = writer
         self._bridge = bridge
@@ -132,6 +141,10 @@ class HandleMeetingNeeded:
         self._memories = memories
         self._new_request_id = new_request_id
         self._read_persona = read_persona
+        # The thread he shares with each player: it reaches the talk, and the talk joins it.
+        self._thread = thread or PlayerThread(None, clock)
+        self._openings: deque[str] = deque(maxlen=OPENINGS_KEPT)
+        self._closings: deque[str] = deque(maxlen=OPENINGS_KEPT)
         self._language = language
         self._profanity = profanity
         self._cap = HourlyCap(meetings_per_hour, clock)
@@ -188,6 +201,9 @@ class HandleMeetingNeeded:
             logger.info("meeting %s: the request becomes a plain remark", data.meeting_id)
             data = data.model_copy(update={"request": None})
 
+        # The shape is logged, never the lines.
+        logger.info("meeting %s format=%s topics=%s", data.meeting_id, data.format, data.topics)
+
         messages = build_meeting_prompt(
             self._read_persona(),
             data,
@@ -196,6 +212,10 @@ class HandleMeetingNeeded:
             gossip_notes=self._gossip_notes(data.gossip_about),
             epithet=self._epithet_of(data.player_name),
             gossip_epithet=self._epithet_of(data.gossip_about),
+            recent_openings=list(self._openings),
+            recent_closings=list(self._closings),
+            history=self._thread.recent(data.player_uuid),
+            summary=self._thread.summary(data.player_uuid),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.
@@ -222,6 +242,10 @@ class HandleMeetingNeeded:
         ):
             return
 
+        # What he opened with is remembered, so the next talk opens differently.
+        self._openings.append(lines[0][:OPENING_KEPT_CHARS])
+        self._closings.append(lines[-1][:OPENING_KEPT_CHARS])
+
         # Timeout matches deliver_lines: the mod may take as long as it needs to store the talk.
         action = DeliverMeetingAction(
             v=PROTOCOL_VERSION,
@@ -234,6 +258,13 @@ class HandleMeetingNeeded:
         status = await send_logged(self._bridge, action, "meeting")
         if status is None:
             return
+
+        # What he said joins the thread, so the next chat or meeting builds on it.
+        self._thread.add(
+            data.player_uuid,
+            data.player_name,
+            *(ConversationLine(NPC_SPEAKER, text, from_npc=True) for text in lines),
+        )
 
         # Only the request id and the status are logged, never the lines.
         logger.info("meeting %s finished: %s", action.request_id, status.status)

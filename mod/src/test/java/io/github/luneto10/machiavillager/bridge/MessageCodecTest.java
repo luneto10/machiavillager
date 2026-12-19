@@ -18,6 +18,7 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
@@ -36,6 +37,7 @@ import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
@@ -551,21 +553,44 @@ class MessageCodecTest {
 
     @Test
     void encode_omitsVillageWhenTheTalkDoesNotNameIt() {
-        MeetingNeededEvent event = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                "meet_01HZX8K2M9", "Ana", Phase.PARTNER, Mood.IRRITATED, 12, 75, Stance.UNDECIDED,
-                List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING), null, null, null);
+        MeetingNeededEvent event = MeetingEvents.needed(List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING));
 
         assertFalse(MessageCodec.encode(event).contains("village"));
     }
 
     @Test
+    void encode_writesThePlayerIdOfAMeetingReplyOnlyWhenKnown() {
+        MeetingReplyEvent known = MeetingEvents.reply("yes", false, "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69");
+        MeetingReplyEvent unknown = MeetingEvents.reply("yes", false, null);
+
+        assertTrue(MessageCodec.encode(known).contains("\"player_uuid\":\"7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69\""));
+        assertFalse(MessageCodec.encode(unknown).contains("player_uuid"));
+    }
+
+    @Test
+    void encode_writesOpenOnlyForTheOpenFloor() {
+        MeetingReplyEvent open = MeetingEvents.reply("you lie", true, null);
+        MeetingReplyEvent question = MeetingEvents.reply("yes", false, null);
+
+        assertTrue(MessageCodec.encode(open).contains("\"open\":true"));
+        assertFalse(MessageCodec.encode(question).contains("open"));
+    }
+
+    @Test
+    void encode_writesTheFormatOnlyWhenItIsNotThePlainOne() {
+        MeetingNeededEvent confession = MeetingEvents.needed(List.of(Topic.OPENING, Topic.CONFESSION, Topic.CLOSING), null, null, null, null, Stance.ALLY, false,
+                MeetingFormat.CONFESSION);
+        MeetingNeededEvent plain = MeetingEvents.needed(List.of(Topic.OPENING, Topic.CLOSING));
+
+        assertTrue(MessageCodec.encode(confession).contains("\"format\":\"confession\""));
+        assertFalse(MessageCodec.encode(plain).contains("format"));
+    }
+
+    @Test
     void encode_writesTraitorOnlyForATraitor() {
-        MeetingNeededEvent traitor = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.DISSIDENT,
-                List.of(Topic.OPENING, Topic.CLOSING), null, null, null, null, null, null, null, null, null, true);
-        MeetingNeededEvent plain = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.DISSIDENT,
-                List.of(Topic.OPENING, Topic.CLOSING), null, null, null);
+        MeetingNeededEvent traitor = MeetingEvents.needed(List.of(Topic.OPENING, Topic.CLOSING), null, null, null, null, Stance.DISSIDENT, true,
+                MeetingFormat.BALANCE);
+        MeetingNeededEvent plain = MeetingEvents.needed(List.of(Topic.OPENING, Topic.CLOSING));
 
         assertTrue(MessageCodec.encode(traitor).contains("\"traitor\":true"));
         assertFalse(MessageCodec.encode(plain).contains("traitor"));
@@ -573,9 +598,8 @@ class MessageCodecTest {
 
     @Test
     void encode_writesGossipAboutWhenTheTalkGossips() {
-        MeetingNeededEvent event = new MeetingNeededEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
-                "meet_01HZX8K2M9", "Luciano", Phase.SEEDS, Mood.CALM, 62, 40, Stance.UNDECIDED,
-                List.of(Topic.OPENING, Topic.GOSSIP, Topic.CLOSING), null, null, "Ana");
+        MeetingNeededEvent event = MeetingEvents.needed(List.of(Topic.OPENING, Topic.GOSSIP, Topic.CLOSING), null, null, "Ana", null, Stance.ALLY, false,
+                MeetingFormat.BALANCE);
 
         assertTrue(MessageCodec.encode(event).contains("\"gossip_about\":\"Ana\""));
     }

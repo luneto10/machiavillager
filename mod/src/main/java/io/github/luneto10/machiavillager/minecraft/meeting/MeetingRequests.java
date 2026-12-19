@@ -16,6 +16,7 @@ import io.github.luneto10.machiavillager.domain.meeting.RequestChoice;
 import io.github.luneto10.machiavillager.domain.meeting.GossipChoice;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingOdds;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingTalk;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.domain.story.PlanRules;
@@ -140,7 +141,8 @@ final class MeetingRequests {
             String gossipAbout,
             DebtOwed debt,
             RequestAsk request,
-            RequestNews lastRequest) {
+            RequestNews lastRequest,
+            MeetingFormat format) {
         return new MeetingNeededEvent(
                 EventIds.newEventId(),
                 Instant.now(),
@@ -162,7 +164,9 @@ final class MeetingRequests {
                 PlayerLedgers.factsOf(player.level().getServer(), target).orElse(null),
                 data.standingOf(target),
                 rulerName(player.level().getServer(), data),
-                FactionRules.isTraitor(data.factionOf(target), data.stanceOf(target)));
+                FactionRules.isTraitor(data.factionOf(target), data.stanceOf(target)),
+                format,
+                player.getStringUUID());
     }
 
     // The name of the player who holds the Scepter, when one does and is here; null when he rules himself.
@@ -182,7 +186,8 @@ final class MeetingRequests {
             UUID target,
             StoryData data,
             String playerText,
-            List<String> spoken) {
+            List<String> spoken,
+            boolean open) {
         return new MeetingReplyEvent(
                 EventIds.newEventId(),
                 Instant.now(),
@@ -195,7 +200,9 @@ final class MeetingRequests {
                 data.stanceOf(target),
                 playerText,
                 MeetingTalk.fit(spoken),
-                planScheme(data));
+                planScheme(data),
+                open,
+                player.getStringUUID());
     }
 
     // The question needs his plan with a target: only then the closing question is in the agenda.

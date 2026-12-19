@@ -336,6 +336,8 @@ class MeetingReplyResult:
     # The use case checks it again before it is sent.
     answer: ReplyAnswer
     line: str
+    # Only an open talk reads it: he is done, so the floor does not reopen.
+    end: bool = False
 
 
 class MeetingReplyWriter(Protocol):
@@ -371,6 +373,16 @@ class DiaryStore(Protocol):
         """Save the entry of this day, replacing the one it had."""
 
 
+class StoryStore(Protocol):
+    """Keeps the secret story of the world: written once, in the world's own file."""
+
+    def story_seed(self) -> str | None:
+        """Return the story, or None when this world has none yet."""
+
+    def save_story_seed(self, text: str) -> None:
+        """Save the story of this world, replacing the one it had."""
+
+
 class SummaryStore(Protocol):
     """Keeps the rolling summary of each conversation: what he remembers of its older lines."""
 
@@ -386,7 +398,7 @@ class SummaryStore(Protocol):
         """Return (id, line) of the lines after after_id outside the newest window, oldest first."""
 
 
-class WorldStore(MemoryStore, BookStore, DiaryStore, SummaryStore, Protocol):
+class WorldStore(MemoryStore, BookStore, DiaryStore, StoryStore, SummaryStore, Protocol):
     """What one world keeps: his notes, his Black Book, his diary and the rolling summaries."""
 
     def wipe(self) -> None:
@@ -421,6 +433,16 @@ class DiaryWriter(Protocol):
 
     async def write_entry(self, messages: list[PromptMessage]) -> str | None:
         """Return the raw entry text, or None on any failure. Never raises for provider problems."""
+
+
+class StoryWriter(Protocol):
+    """Writes the secret story of a world from a built prompt."""
+
+    @property
+    def has_models(self) -> bool: ...
+
+    async def write_seed(self, messages: list[PromptMessage]) -> str | None:
+        """Return the raw story text, or None on any failure. Never raises for provider problems."""
 
 
 class SummaryWriter(Protocol):

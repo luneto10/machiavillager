@@ -67,6 +67,13 @@ class WorldSession:
         if self._store is not None:
             self._store.save_summary(key, text, upto_id)
 
+    def story_seed(self) -> str | None:
+        return None if self._store is None else self._store.story_seed()
+
+    def save_story_seed(self, text: str) -> None:
+        if self._store is not None:
+            self._store.save_story_seed(text)
+
     def lines_outside_window(
         self, key: str, after_id: int, window: int
     ) -> list[tuple[int, ConversationLine]]:

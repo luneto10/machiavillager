@@ -114,4 +114,11 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         day INTEGER NOT NULL
     );
     """,
+    # The secret story of this world, written once by the model from dice-picked ingredients.
+    """
+    CREATE TABLE story_seed (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        text TEXT NOT NULL
+    );
+    """,
 )

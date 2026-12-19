@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.bridge;
 
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -74,16 +75,13 @@ class DebtMessageTest {
 
     @Test
     void meetingNeeded_refusesADebtTopicWithoutTheAmount() {
-        assertThrows(IllegalArgumentException.class, () -> new MeetingNeededEvent("evt_1", Instant.EPOCH, "meet_1",
-                "Luciano", Phase.SEEDS, Mood.IRRITATED, 30, 40, Stance.UNDECIDED,
-                List.of(Topic.OPENING, Topic.DEBT, Topic.CLOSING), null, null, null));
+        assertThrows(IllegalArgumentException.class, () -> MeetingEvents.needed(List.of(Topic.OPENING, Topic.DEBT, Topic.CLOSING)));
     }
 
     @Test
     void meetingNeeded_refusesAnAmountWithoutTheDebtTopic() {
-        assertThrows(IllegalArgumentException.class, () -> new MeetingNeededEvent("evt_1", Instant.EPOCH, "meet_1",
-                "Luciano", Phase.SEEDS, Mood.IRRITATED, 30, 40, Stance.UNDECIDED,
-                List.of(Topic.OPENING, Topic.CLOSING), null, null, null, new DebtOwed("minecraft:bread", 12, 4)));
+        assertThrows(IllegalArgumentException.class, () -> MeetingEvents.needed(List.of(Topic.OPENING, Topic.CLOSING), null, null, null,
+                new DebtOwed("minecraft:bread", 12, 4), Stance.ALLY, false, MeetingFormat.BALANCE));
     }
 
     @Test

@@ -13,6 +13,9 @@ public final class AskWindow {
     /** How long he waits for the backend's reaction to the answer: 8 seconds. */
     public static final int REPLY_WAIT_TICKS = 160;
 
+    /** How many free exchanges the player gets when the floor is open and no question was asked. */
+    public static final int MAX_EXCHANGES = 10;
+
     private AskWindow() {}
 
     /** True when the topic right before the closing line is the question. */

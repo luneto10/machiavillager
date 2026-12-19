@@ -6,6 +6,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
 import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
 import io.github.luneto10.machiavillager.domain.debt.RequestNews;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
 import io.github.luneto10.machiavillager.domain.meeting.Topic;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
@@ -38,6 +39,8 @@ import java.util.Objects;
  * @param ledger what he has counted about the player; null when he has no ledger of them
  * @param side the side the player stands on in the empire; null when unknown
  * @param ruler the name of the player who holds the Scepter; null when he rules himself or the holder is away
+ * @param playerUuid the player's id, so the talk joins the chat thread; null when not known
+ * @param format the shape of the talk the topics already follow; the plain one when not set
  * @param traitor whether the player serves the empire by their deeds but answered against his plan
  */
 public record MeetingNeededEvent(
@@ -60,52 +63,9 @@ public record MeetingNeededEvent(
         LedgerFacts ledger,
         Faction side,
         String ruler,
-        boolean traitor) implements BridgeMessage {
-
-    /** A meeting that says nothing of the side or the ruler, the same as before they existed. */
-    public MeetingNeededEvent(
-            String eventId,
-            Instant occurredAt,
-            String meetingId,
-            String playerName,
-            Phase phase,
-            Mood mood,
-            int affinity,
-            int independence,
-            Stance stance,
-            List<Topic> topics,
-            Plan.Target village,
-            Scheme scheme,
-            String gossipAbout,
-            DebtOwed debt,
-            RequestAsk request,
-            RequestNews lastRequest,
-            LedgerFacts ledger) {
-        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics, village,
-                scheme, gossipAbout, debt, request, lastRequest, ledger, null, null, false);
-    }
-
-    /** A meeting without a ledger of the player, the same as before the ledger existed. */
-    public MeetingNeededEvent(
-            String eventId,
-            Instant occurredAt,
-            String meetingId,
-            String playerName,
-            Phase phase,
-            Mood mood,
-            int affinity,
-            int independence,
-            Stance stance,
-            List<Topic> topics,
-            Plan.Target village,
-            Scheme scheme,
-            String gossipAbout,
-            DebtOwed debt,
-            RequestAsk request,
-            RequestNews lastRequest) {
-        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics, village,
-                scheme, gossipAbout, debt, request, lastRequest, null, null, null, false);
-    }
+        boolean traitor,
+        MeetingFormat format,
+        String playerUuid) implements BridgeMessage {
 
     private static final int MIN_TOPICS = 2;
     private static final int MAX_TOPICS = 8;
@@ -118,6 +78,7 @@ public record MeetingNeededEvent(
         Objects.requireNonNull(playerName, "player_name");
         Objects.requireNonNull(phase, "phase");
         Objects.requireNonNull(mood, "mood");
+        Objects.requireNonNull(format, "format");
         Objects.requireNonNull(stance, "stance");
         topics = List.copyOf(Objects.requireNonNull(topics, "topics"));
         // The talk needs a few parts, and the wire refuses anything else, so the mod must not send it.
@@ -162,42 +123,4 @@ public record MeetingNeededEvent(
         }
     }
 
-    /** The same event without a request or news: the talk asks none. */
-    public MeetingNeededEvent(
-            String eventId,
-            Instant occurredAt,
-            String meetingId,
-            String playerName,
-            Phase phase,
-            Mood mood,
-            int affinity,
-            int independence,
-            Stance stance,
-            List<Topic> topics,
-            Plan.Target village,
-            Scheme scheme,
-            String gossipAbout,
-            DebtOwed debt) {
-        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics,
-                village, scheme, gossipAbout, debt, null, null);
-    }
-
-    /** The same event without a debt, request or news: the talk charges and asks nothing. */
-    public MeetingNeededEvent(
-            String eventId,
-            Instant occurredAt,
-            String meetingId,
-            String playerName,
-            Phase phase,
-            Mood mood,
-            int affinity,
-            int independence,
-            Stance stance,
-            List<Topic> topics,
-            Plan.Target village,
-            Scheme scheme,
-            String gossipAbout) {
-        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, topics,
-                village, scheme, gossipAbout, null);
-    }
 }

@@ -5,7 +5,7 @@ import random
 from collections.abc import Callable
 from typing import Final
 
-from machiavillager.application.conversation_store import ConversationStore
+from machiavillager.application.conversation_store import ConversationStore, player_key
 from machiavillager.application.ports import BridgeUnavailable, GameBridge, MemoryStore
 from machiavillager.application.prompt_builder import ConversationLine
 from machiavillager.domain.debt_rules import item_words
@@ -161,7 +161,7 @@ class HandleGameEvent:
         paid_total = self._settle_debt(data)
         text = _event_text(data, paid_total) + self._follow_through(data)
         line = ConversationLine(speaker=name, text=text, from_npc=False, system=True)
-        self._store.add(f"player:{data.player_uuid}", line, self._clock())
+        self._store.add(player_key(data.player_uuid), line, self._clock())
         self._keep_history(data, paid_total)
 
         if self._on_activity is not None:

@@ -1,5 +1,7 @@
 package io.github.luneto10.machiavillager.domain.bridge;
 
+import io.github.luneto10.machiavillager.bridge.MeetingEvents;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingFormat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -117,8 +119,8 @@ class ProtocolRecordsTest {
 
     private static MeetingNeededEvent meeting(
             List<Topic> topics, Plan.Target village, Scheme scheme, String gossipAbout) {
-        return new MeetingNeededEvent("evt_0123456789abcdef", Instant.EPOCH, "meet_0123456789abcdef", "Luciano",
-                Phase.SEEDS, Mood.CALM, 50, 0, Stance.UNDECIDED, topics, village, scheme, gossipAbout);
+        return MeetingEvents.needed(
+                topics, village, scheme, gossipAbout, null, Stance.UNDECIDED, false, MeetingFormat.BALANCE);
     }
 
     @Test
