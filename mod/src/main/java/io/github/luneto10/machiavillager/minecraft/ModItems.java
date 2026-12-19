@@ -1,5 +1,7 @@
 package io.github.luneto10.machiavillager.minecraft;
 
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.world.item.CreativeModeTabs;
 import io.github.luneto10.machiavillager.Machiavillager;
 import java.util.List;
 import java.util.function.UnaryOperator;
@@ -30,7 +32,10 @@ public final class ModItems {
     private ModItems() {}
 
     /** Loads the class, which registers the items. Call once at mod start. */
-    public static void register() {}
+    public static void register() {
+        // Creative players find the Scepter in the tools tab; survival players only get it from a coup.
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(tab -> tab.accept(SCEPTER));
+    }
 
     private static Item register(String name, UnaryOperator<Item.Properties> properties) {
         ResourceKey<Item> key =

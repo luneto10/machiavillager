@@ -76,3 +76,8 @@ def test_he_speaks_when_he_sees_a_villager_die_once_per_cooldown():
 
 def test_no_mod_connected_is_swallowed():
     asyncio.run(_handler(_Bridge(fail=True), lambda: 0.0)(_event("villager_killed")))
+
+
+def test_a_coup_draws_a_remark_in_the_world_language():
+    assert witness_remark("took_scepter", "Luciano", "en", 0) is not None
+    assert witness_remark("lost_scepter", "Luciano", "pt-BR", 1) is not None

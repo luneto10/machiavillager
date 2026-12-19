@@ -1,5 +1,7 @@
 package io.github.luneto10.machiavillager.minecraft.scepter;
 
+import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
+import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.language.Phrase;
 import io.github.luneto10.machiavillager.domain.scepter.Throne;
@@ -87,6 +89,18 @@ public final class Scepter {
             }
         }
         announce(server, next);
+        if (grudge) {
+            tell(server, next.holder(), GameEventKind.TOOK_SCEPTER);
+            tell(server, before.holder(), GameEventKind.LOST_SCEPTER);
+        }
+    }
+
+    // Tells the backend what happened to a player who holds or held the Scepter; offline players are skipped.
+    private static void tell(MinecraftServer server, java.util.UUID player, GameEventKind kind) {
+        ServerPlayer online = player == null ? null : server.getPlayerList().getPlayer(player);
+        if (online != null) {
+            BridgeLifecycle.reportGameEvent(online, kind);
+        }
     }
 
     private static long now(MinecraftServer server) {

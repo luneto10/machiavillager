@@ -3,7 +3,9 @@
 from typing import Final
 
 # The kinds he reacts to; a few broken blocks are not worth a remark.
-REMARKED_KINDS: Final = frozenset({"villager_killed", "iron_golem_killed"})
+REMARKED_KINDS: Final = frozenset(
+    {"villager_killed", "iron_golem_killed", "took_scepter", "lost_scepter"}
+)
 
 # Seconds before the same player can draw another remark, so a spree is not a monologue.
 REMARK_COOLDOWN_SECONDS: Final = 60.0
@@ -19,6 +21,28 @@ _REMARKS: Final[dict[str, dict[str, tuple[str, ...]]]] = {
             "{name}. Um aldeão. Bem na minha frente. Estou anotando.",
             "Hm. {name} gasta meus cidadãos como esmeraldas. Anotado.",
             "Mata meu povo e espera que eu sorria, {name}?",
+        ),
+    },
+    "took_scepter": {
+        "en": (
+            "{name}. You hold my Scepter. Enjoy it. Thrones are borrowed, and I keep my receipts.",
+            "A coup, {name}? Bold. I was drawing the same plan for you.",
+            "Wear the crown while it fits, {name}. I am only getting started.",
+        ),
+        "pt": (
+            "{name}. Você segura meu Cetro. Aproveite. Trono é emprestado, e eu guardo os recibos.",
+            "Um golpe, {name}? Ousado. Eu desenhava o mesmo plano para você.",
+            "Use a coroa enquanto serve, {name}. Eu estou só começando.",
+        ),
+    },
+    "lost_scepter": {
+        "en": (
+            "The Scepter slipped from you, {name}. Power is heavy, and you were not.",
+            "Already, {name}? I barely finished my speech.",
+        ),
+        "pt": (
+            "O Cetro escapou de você, {name}. O poder é pesado, e você não era.",
+            "Já, {name}? Eu mal terminei meu discurso.",
         ),
     },
     "iron_golem_killed": {

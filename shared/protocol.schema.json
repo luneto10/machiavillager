@@ -822,7 +822,7 @@
           "type": "string"
         },
         "kind": {
-          "description": "What happened. \"hit\": the player hit him. \"player_died\": the player died. \"killed_him\": the player killed him. \"gave_gift\": the player gave him a pumpkin pie he accepted. \"paid_debt\": the player paid part or all of a debt. \"debt_overdue\": the debt ran out unpaid. \"villager_killed\": the player killed a villager he saw. \"iron_golem_killed\": the player killed an iron golem he saw. \"blocks_broken\": the player broke blocks close to him, counted in one window. The backend writes the sentence from this; the mod sends no text. Example: \"hit\".",
+          "description": "What happened. \"hit\": the player hit him. \"player_died\": the player died. \"killed_him\": the player killed him. \"gave_gift\": the player gave him a pumpkin pie he accepted. \"paid_debt\": the player paid part or all of a debt. \"debt_overdue\": the debt ran out unpaid. \"villager_killed\": the player killed a villager he saw. \"iron_golem_killed\": the player killed an iron golem he saw. \"blocks_broken\": the player broke blocks close to him, counted in one window. \"took_scepter\": the player seized the Scepter and rules the empire in his place. \"lost_scepter\": the player lost it again. The backend writes the sentence from this; the mod sends no text. Example: \"hit\".",
           "enum": [
             "hit",
             "player_died",
@@ -832,7 +832,9 @@
             "debt_overdue",
             "villager_killed",
             "iron_golem_killed",
-            "blocks_broken"
+            "blocks_broken",
+            "took_scepter",
+            "lost_scepter"
           ],
           "title": "Kind",
           "type": "string"
