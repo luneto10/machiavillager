@@ -14,8 +14,14 @@ NEWS_HEADER: Final = (
     "invents more:"
 )
 NEWS_RULES: Final = {
-    True: "He MUST work exactly ONE of them into the talk, as something he just heard or did.",
-    False: "He may bring up AT MOST one, as something he heard or did, in his own words.",
+    True: (
+        "He MUST work exactly ONE of them into the talk, as something he just heard or did, in "
+        "a line after the greeting, never in the greeting itself."
+    ),
+    False: (
+        "He may bring up AT MOST one, as something he heard or did, in his own words, never in "
+        "the greeting."
+    ),
 }
 
 
