@@ -283,7 +283,7 @@ def test_the_ruler_is_named_when_a_player_holds_the_scepter():
     assert "held by Pat" in text and "plots to take it back" in text
 
 
-def test_a_request_topic_without_a_request_is_a_reminder():
+def test_a_request_topic_without_a_request_is_a_plain_remark():
     briefing = _briefing(
         topics=["opening", "request", "closing"],
         request={"item": "minecraft:bread", "amount": 10},
@@ -291,4 +291,4 @@ def test_a_request_topic_without_a_request_is_a_reminder():
 
     text = _text(_prompt(briefing))
 
-    assert "is still open" in text and "names no new item" in text
+    assert "state of his empire" in text and "asks nothing of the player" in text

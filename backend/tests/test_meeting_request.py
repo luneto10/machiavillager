@@ -266,7 +266,7 @@ def test_a_request_the_game_refuses_is_dropped_and_the_talk_is_not_sent():
     assert [action.action for action in bridge.actions] == ["track_debt"]
 
 
-def test_no_open_request_store_still_sends_the_talk_as_a_reminder():
+def test_no_open_request_store_still_sends_the_talk_with_a_plain_remark():
     bridge = FakeBridge()
 
     _run(

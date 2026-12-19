@@ -129,11 +129,11 @@ def _topic_meaning(topic: MeetingTopic, briefing: MeetingNeededData, shown: Sche
             f"they join him in the Emerald Empire as the {role}, named in the language of the talk."
         )
 
-    # The mod asked for a new request, but one is still owed: the topic only reminds of it.
+    # The mod asked for a new request, but none can be opened: the topic becomes a plain remark.
     if topic == "request" and briefing.request is None:
         return (
-            "he reminds the player, in one plain sentence, that the request he gave them before "
-            "is still open and he expects it. He names no new item, amount or days."
+            "he says one plain sentence about the state of his empire right now, fitting his "
+            "phase. He asks nothing of the player and names no item, amount or days."
         )
 
     if topic == "status" and shown is not None:

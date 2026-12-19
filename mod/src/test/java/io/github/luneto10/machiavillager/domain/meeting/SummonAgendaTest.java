@@ -135,6 +135,18 @@ class SummonAgendaTest {
     }
 
     @Test
+    void theVillageIsOldNewsOnceTheRegimeRules_unlessTheQuestionNeedsIt() {
+        // Dissident: no question, so no reason to point at a village he already marched on.
+        assertFalse(SummonAgenda.build(briefingAt(Phase.REGIME, NEUTRAL_AFFINITY, Stance.DISSIDENT))
+                .contains(Topic.VILLAGE));
+        assertFalse(SummonAgenda.build(briefingAt(Phase.WAR, NEUTRAL_AFFINITY, Stance.DISSIDENT))
+                .contains(Topic.VILLAGE));
+        // Undecided and warm: the question names the village, so it stays.
+        List<Topic> asking = SummonAgenda.build(briefingAt(Phase.REGIME, WARM_AFFINITY, Stance.UNDECIDED));
+        assertTrue(asking.contains(Topic.QUESTION) && asking.contains(Topic.VILLAGE));
+    }
+
+    @Test
     void gossip_comesAfterTheVillageWhenAPlayerIsNamed() {
         Briefing named = new Briefing(Phase.SEEDS, true, NEUTRAL_AFFINITY, NO_INDEPENDENCE, Stance.UNDECIDED, false, "Ana");
 

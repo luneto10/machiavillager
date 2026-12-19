@@ -182,10 +182,10 @@ class HandleMeetingNeeded:
         """Write the whole talk in one call and send it, only when it passes the checks."""
 
         # A request needs a store to live in and no open request for the same player. When it
-        # cannot be opened the talk still goes out: the request line only reminds the player of
-        # the one still open, so the mod never falls back to its canned talk for this reason.
+        # cannot be opened the talk still goes out: the request line becomes a plain remark on
+        # the empire, so the mod never falls back to its canned talk for this reason.
         if data.request is not None and not self._can_open_request(data.player_name):
-            logger.info("meeting %s: the request becomes a reminder", data.meeting_id)
+            logger.info("meeting %s: the request becomes a plain remark", data.meeting_id)
             data = data.model_copy(update={"request": None})
 
         messages = build_meeting_prompt(
