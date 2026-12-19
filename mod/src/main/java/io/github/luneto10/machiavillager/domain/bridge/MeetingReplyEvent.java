@@ -24,6 +24,7 @@ import java.util.Objects;
  * @param text what the player typed, 1 to 256 characters
  * @param talk the lines he spoke before the question, in order, 1 to 7 lines
  * @param scheme the scheme of his plan when known, null otherwise
+ * @param open true when the player spoke in the open floor, not to the closing question
  */
 public record MeetingReplyEvent(
         String eventId,
@@ -37,7 +38,26 @@ public record MeetingReplyEvent(
         Stance stance,
         String text,
         List<String> talk,
-        Scheme scheme) implements BridgeMessage {
+        Scheme scheme,
+        boolean open) implements BridgeMessage {
+
+    /** A reply to the closing question, the same as before the open floor existed. */
+    public MeetingReplyEvent(
+            String eventId,
+            Instant occurredAt,
+            String meetingId,
+            String playerName,
+            Phase phase,
+            Mood mood,
+            int affinity,
+            int independence,
+            Stance stance,
+            String text,
+            List<String> talk,
+            Scheme scheme) {
+        this(eventId, occurredAt, meetingId, playerName, phase, mood, affinity, independence, stance, text, talk,
+                scheme, false);
+    }
 
     /** Null checks and a copy of the talk. The schema bounds the text and numbers. */
     public MeetingReplyEvent {

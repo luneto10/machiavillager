@@ -18,6 +18,7 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
+import io.github.luneto10.machiavillager.domain.bridge.MeetingReplyEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelEvent;
 import io.github.luneto10.machiavillager.domain.bridge.DevModelOp;
 import io.github.luneto10.machiavillager.domain.bridge.Hello;
@@ -557,6 +558,18 @@ class MessageCodecTest {
                 List.of(Topic.OPENING, Topic.BOND, Topic.CLOSING), null, null, null);
 
         assertFalse(MessageCodec.encode(event).contains("village"));
+    }
+
+    @Test
+    void encode_writesOpenOnlyForTheOpenFloor() {
+        MeetingReplyEvent open = new MeetingReplyEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.ALLY, "you lie",
+                List.of("Sit."), null, true);
+        MeetingReplyEvent question = new MeetingReplyEvent("evt_01HZX8K2M9", Instant.parse("2026-10-18T12:00:00Z"),
+                "meet_01HZX8K2M9", "Ana", Phase.REGIME, Mood.CALM, 50, 40, Stance.ALLY, "yes", List.of("Sit."), null);
+
+        assertTrue(MessageCodec.encode(open).contains("\"open\":true"));
+        assertFalse(MessageCodec.encode(question).contains("open"));
     }
 
     @Test

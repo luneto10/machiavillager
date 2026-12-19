@@ -405,6 +405,10 @@ final class MessageEncoder {
         data.addProperty("text", event.text());
         data.add("talk", stringList(event.talk()));
         addScheme(data, event.scheme());
+        // Only the open floor is written; the closing question is the default on the wire.
+        if (event.open()) {
+            data.addProperty("open", true);
+        }
         return eventEnvelope("meeting_reply", event.eventId(), event.occurredAt(), data);
     }
 

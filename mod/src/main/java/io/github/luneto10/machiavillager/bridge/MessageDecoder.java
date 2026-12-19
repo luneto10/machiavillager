@@ -430,7 +430,8 @@ final class MessageDecoder {
                 facts.stance(),
                 string(data, "text"),
                 stringList(data.get("talk")),
-                optionalScheme(data));
+                optionalScheme(data),
+                data.has("open") && data.get("open").getAsBoolean());
     }
 
     private static MeetingFacts meetingFacts(JsonObject data) {

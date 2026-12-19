@@ -226,3 +226,21 @@ def test_reply_may_name_the_plan_on_agree_but_promises_nothing():
 
     assert "may name the Emerald Empire and the post he offered" in rules
     assert "promises nothing in return" in rules
+
+
+def test_open_floor_answers_the_player_and_does_not_say_farewell():
+    messages = _prompt(_briefing(open=True, text="you are a fraud"))
+
+    rules = messages[0].content
+    user = messages[-1].content
+
+    assert "not a farewell" in rules
+    assert "joins him in his plan" not in rules
+    assert "spoke to you in the meeting" in user
+    assert "you are a fraud" in user
+
+
+def test_closing_question_stays_the_default():
+    rules = _prompt(_briefing())[0].content
+
+    assert "joins him in his plan" in rules

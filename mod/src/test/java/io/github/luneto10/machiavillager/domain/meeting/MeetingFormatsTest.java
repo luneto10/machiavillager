@@ -79,8 +79,8 @@ class MeetingFormatsTest {
     void theFormatSwapsTheStatusPartAndBalanceKeepsIt() {
         List<Topic> agenda = List.of(Topic.OPENING, Topic.STATUS, Topic.BOND, Topic.CLOSING);
 
-        assertEquals(
-                List.of(Topic.OPENING, Topic.GLOAT, Topic.BOND, Topic.CLOSING), MeetingFormat.GLOAT.shape(agenda));
+        // Only the plain report keeps the bond part: it would end every talk alike.
+        assertEquals(List.of(Topic.OPENING, Topic.GLOAT, Topic.CLOSING), MeetingFormat.GLOAT.shape(agenda));
         assertEquals(agenda, MeetingFormat.BALANCE.shape(agenda));
         assertFalse(MeetingFormat.CONFESSION.shape(agenda).contains(Topic.STATUS));
     }

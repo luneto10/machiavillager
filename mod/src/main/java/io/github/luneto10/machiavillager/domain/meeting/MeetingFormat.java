@@ -31,12 +31,17 @@ public enum MeetingFormat {
         this.replacesStatus = replacesStatus;
     }
 
-    /** The agenda with this format's part in the place of the status part. */
+    /**
+     * The agenda with this format's part in the place of the status part. Only the plain report keeps the bond part:
+     * it would make every talk end alike.
+     */
     public List<Topic> shape(List<Topic> agenda) {
-        return replacesStatus
-                .map(part -> agenda.stream()
-                        .map(topic -> topic == Topic.STATUS ? part : topic)
-                        .toList())
-                .orElse(agenda);
+        if (this == BALANCE) {
+            return agenda;
+        }
+        return agenda.stream()
+                .filter(topic -> topic != Topic.BOND)
+                .map(topic -> topic == Topic.STATUS ? replacesStatus.orElse(Topic.STATUS) : topic)
+                .toList();
     }
 }

@@ -185,7 +185,8 @@ final class MeetingRequests {
             UUID target,
             StoryData data,
             String playerText,
-            List<String> spoken) {
+            List<String> spoken,
+            boolean open) {
         return new MeetingReplyEvent(
                 EventIds.newEventId(),
                 Instant.now(),
@@ -198,7 +199,8 @@ final class MeetingRequests {
                 data.stanceOf(target),
                 playerText,
                 MeetingTalk.fit(spoken),
-                planScheme(data));
+                planScheme(data),
+                open);
     }
 
     // The question needs his plan with a target: only then the closing question is in the agenda.

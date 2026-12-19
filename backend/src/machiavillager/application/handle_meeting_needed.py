@@ -139,6 +139,7 @@ class HandleMeetingNeeded:
         self._new_request_id = new_request_id
         self._read_persona = read_persona
         self._openings: deque[str] = deque(maxlen=OPENINGS_KEPT)
+        self._closings: deque[str] = deque(maxlen=OPENINGS_KEPT)
         self._language = language
         self._profanity = profanity
         self._cap = HourlyCap(meetings_per_hour, clock)
@@ -195,6 +196,9 @@ class HandleMeetingNeeded:
             logger.info("meeting %s: the request becomes a plain remark", data.meeting_id)
             data = data.model_copy(update={"request": None})
 
+        # The shape is logged, never the lines.
+        logger.info("meeting %s format=%s topics=%s", data.meeting_id, data.format, data.topics)
+
         messages = build_meeting_prompt(
             self._read_persona(),
             data,
@@ -204,6 +208,7 @@ class HandleMeetingNeeded:
             epithet=self._epithet_of(data.player_name),
             gossip_epithet=self._epithet_of(data.gossip_about),
             recent_openings=list(self._openings),
+            recent_closings=list(self._closings),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.
@@ -232,6 +237,7 @@ class HandleMeetingNeeded:
 
         # What he opened with is remembered, so the next talk opens differently.
         self._openings.append(lines[0][:OPENING_KEPT_CHARS])
+        self._closings.append(lines[-1][:OPENING_KEPT_CHARS])
 
         # Timeout matches deliver_lines: the mod may take as long as it needs to store the talk.
         action = DeliverMeetingAction(

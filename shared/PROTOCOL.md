@@ -306,8 +306,9 @@
       - [5.5.6.7. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > stance`](#oneOf_i4_oneOf_i4_data_stance)
       - [5.5.6.8. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > scheme`](#oneOf_i4_oneOf_i4_data_scheme)
       - [5.5.6.9. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > text`](#oneOf_i4_oneOf_i4_data_text)
-      - [5.5.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk`](#oneOf_i4_oneOf_i4_data_talk)
-        - [5.5.6.10.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk > talk items](#oneOf_i4_oneOf_i4_data_talk_items)
+      - [5.5.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > open`](#oneOf_i4_oneOf_i4_data_open)
+      - [5.5.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk`](#oneOf_i4_oneOf_i4_data_talk)
+        - [5.5.6.11.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk > talk items](#oneOf_i4_oneOf_i4_data_talk_items)
   - [5.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent`](#oneOf_i4_oneOf_i5)
     - [5.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > v`](#oneOf_i4_oneOf_i5_v)
     - [5.6.2. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > GameEventEvent > type`](#oneOf_i4_oneOf_i5_type)
@@ -5202,6 +5203,7 @@ Specific value: `"meeting_reply"`
 | + [stance](#oneOf_i4_oneOf_i4_data_stance )             | No      | enum (of string) | No         | -          | Stance            |
 | - [scheme](#oneOf_i4_oneOf_i4_data_scheme )             | No      | enum (of string) | No         | -          | Scheme            |
 | + [text](#oneOf_i4_oneOf_i4_data_text )                 | No      | string           | No         | -          | Text              |
+| - [open](#oneOf_i4_oneOf_i4_data_open )                 | No      | boolean          | No         | -          | Open              |
 | + [talk](#oneOf_i4_oneOf_i4_data_talk )                 | No      | array of string  | No         | -          | Talk              |
 
 ##### <a name="oneOf_i4_oneOf_i4_data_meeting_id"></a>5.5.6.1. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > meeting_id`
@@ -5351,7 +5353,19 @@ Must be one of:
 | **Min length** | 1   |
 | **Max length** | 256 |
 
-##### <a name="oneOf_i4_oneOf_i4_data_talk"></a>5.5.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk`
+##### <a name="oneOf_i4_oneOf_i4_data_open"></a>5.5.6.10. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > open`
+
+**Title:** Open
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `boolean` |
+| **Required** | No        |
+| **Default**  | `false`   |
+
+**Description:** True when the player spoke in the open floor of a meeting that asked no question: the reply is a free exchange, not the end of the talk. Set by the mod. Optional: absent means the closing question. Example: true.
+
+##### <a name="oneOf_i4_oneOf_i4_data_talk"></a>5.5.6.11. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk`
 
 **Title:** Talk
 
@@ -5374,7 +5388,7 @@ Must be one of:
 | ------------------------------------------------ | ----------- |
 | [talk items](#oneOf_i4_oneOf_i4_data_talk_items) | -           |
 
-###### <a name="oneOf_i4_oneOf_i4_data_talk_items"></a>5.5.6.10.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk > talk items
+###### <a name="oneOf_i4_oneOf_i4_data_talk_items"></a>5.5.6.11.1. Machiavillager bridge protocol > oneOf > item 4 > oneOf > MeetingReplyEvent > data > talk > talk items
 
 |              |          |
 | ------------ | -------- |

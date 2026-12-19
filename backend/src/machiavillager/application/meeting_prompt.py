@@ -107,6 +107,7 @@ def build_meeting_prompt(
     epithet: tuple[str, str | None] | None = None,
     gossip_epithet: tuple[str, str | None] | None = None,
     recent_openings: list[str] | None = None,
+    recent_closings: list[str] | None = None,
 ) -> list[PromptMessage]:
     """Meeting rules, the phase's persona, the profanity rule and the facts, then the request.
 
@@ -138,7 +139,7 @@ def build_meeting_prompt(
         "punctuation. No emoji, no stage directions, no written laughter.\n"
         "Never use em dashes or en dashes; use commas or periods.\n"
         "Address the player by the given name where it is natural.\n"
-        f"{_variety_rule(briefing, recent_openings)}"
+        f"{_variety_rule(briefing, recent_openings, recent_closings)}"
         f"{WORLD_RULE}"
         f"{brand}"
         f"{secrecy} This secrecy rule wins over the topic meanings.\n"
@@ -158,17 +159,31 @@ def build_meeting_prompt(
     ]
 
 
-def _variety_rule(briefing: MeetingNeededData, recent_openings: list[str] | None) -> str:
+def _variety_rule(
+    briefing: MeetingNeededData,
+    recent_openings: list[str] | None,
+    recent_closings: list[str] | None,
+) -> str:
     """The tone of this format, and the openings of the last talks he must not copy."""
 
     rule = f"Tone of this talk: {FORMAT_BRIEFS[briefing.format]}\n"
-    if not recent_openings:
-        return rule
-    openings = " | ".join(recent_openings)
-    return (
-        f"{rule}Do not open like his recent talks ({openings}); change the first words and do not "
-        "use the same title for the player again.\n"
-    )
+    # With no question the last topic line hands the floor over: the player can answer in chat.
+    if "question" not in briefing.topics:
+        rule += (
+            "The line right before the closing turns to the player with a challenge, a question "
+            "or a provocation, because the player may answer him.\n"
+        )
+    if recent_openings:
+        rule += (
+            f"Do not open like his recent talks ({' | '.join(recent_openings)}); change the first "
+            "words and do not use the same title for the player again.\n"
+        )
+    if recent_closings:
+        rule += (
+            f"Do not close like his recent talks ({' | '.join(recent_closings)}); never say the "
+            "meeting is over in the same words.\n"
+        )
+    return rule
 
 
 def _topic_meaning(topic: MeetingTopic, briefing: MeetingNeededData, shown: Scheme | None) -> str:

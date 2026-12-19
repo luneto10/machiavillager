@@ -350,6 +350,14 @@ class MeetingReplyData(ClosedModel):
             'INFO. Example: "yes, I am in".'
         )
     )
+    open: bool = Field(
+        default=False,
+        description=(
+            "True when the player spoke in the open floor of a meeting that asked no question: "
+            "the reply is a free exchange, not the end of the talk. Set by the mod. Optional: "
+            "absent means the closing question. Example: true."
+        ),
+    )
     talk: list[MeetingLine] = Field(
         min_length=1,
         max_length=MAX_MEETING_TOPICS,
