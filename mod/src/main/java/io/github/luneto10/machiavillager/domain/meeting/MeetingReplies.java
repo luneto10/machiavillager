@@ -9,8 +9,8 @@ import java.util.Optional;
  */
 public final class MeetingReplies {
 
-    /** A reply the backend chose: how it read the answer and the line he says next. */
-    public record Reply(MeetingAnswer answer, String line) {}
+    /** A reply the backend chose: how it read the answer, the line he says next, and whether he ends the talk. */
+    public record Reply(MeetingAnswer answer, String line, boolean end) {}
 
     private String expectedId;
     // The reply that arrived for the expected meeting, or null while it is still awaited.
@@ -26,14 +26,14 @@ public final class MeetingReplies {
      * Stores the reply when it answers the awaited meeting, the line passes the same checks as a talk line, and no
      * reply is stored yet. Returns whether it was stored.
      */
-    public boolean accept(String meetingId, MeetingAnswer answer, String line) {
+    public boolean accept(String meetingId, MeetingAnswer answer, String line, boolean end) {
         if (expectedId == null || !expectedId.equals(meetingId) || reply != null) {
             return false;
         }
         if (!MeetingScripts.validLine(line)) {
             return false;
         }
-        reply = new Reply(answer, line);
+        reply = new Reply(answer, line, end);
         return true;
     }
 

@@ -74,7 +74,8 @@
     - [3.5.5. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > args`](#oneOf_i2_oneOf_i4_args)
       - [3.5.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > args > meeting_id`](#oneOf_i2_oneOf_i4_args_meeting_id)
       - [3.5.5.2. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > args > answer`](#oneOf_i2_oneOf_i4_args_answer)
-      - [3.5.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > args > line`](#oneOf_i2_oneOf_i4_args_line)
+      - [3.5.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > args > end`](#oneOf_i2_oneOf_i4_args_end)
+      - [3.5.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > args > line`](#oneOf_i2_oneOf_i4_args_line)
     - [3.5.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > timeout_ms`](#oneOf_i2_oneOf_i4_timeout_ms)
   - [3.6. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction`](#oneOf_i2_oneOf_i5)
     - [3.6.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > ComeToAction > v`](#oneOf_i2_oneOf_i5_v)
@@ -1553,6 +1554,7 @@ Specific value: `"deliver_meeting_reply"`
 | --------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------- |
 | + [meeting_id](#oneOf_i2_oneOf_i4_args_meeting_id ) | No      | string           | No         | -          | Meeting Id        |
 | + [answer](#oneOf_i2_oneOf_i4_args_answer )         | No      | enum (of string) | No         | -          | Answer            |
+| - [end](#oneOf_i2_oneOf_i4_args_end )               | No      | boolean          | No         | -          | End               |
 | + [line](#oneOf_i2_oneOf_i4_args_line )             | No      | string           | No         | -          | Line              |
 
 ##### <a name="oneOf_i2_oneOf_i4_args_meeting_id"></a>3.5.5.1. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > args > meeting_id`
@@ -1587,7 +1589,19 @@ Must be one of:
 * "refuse"
 * "unsure"
 
-##### <a name="oneOf_i2_oneOf_i4_args_line"></a>3.5.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > args > line`
+##### <a name="oneOf_i2_oneOf_i4_args_end"></a>3.5.5.3. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > args > end`
+
+**Title:** End
+
+|              |           |
+| ------------ | --------- |
+| **Type**     | `boolean` |
+| **Required** | No        |
+| **Default**  | `false`   |
+
+**Description:** True when he is done with an open talk, so the line is his farewell and the floor closes after it. False keeps the floor open. Set by the backend. Example: false.
+
+##### <a name="oneOf_i2_oneOf_i4_args_line"></a>3.5.5.4. Property `Machiavillager bridge protocol > oneOf > item 2 > oneOf > DeliverMeetingReplyAction > args > line`
 
 **Title:** Line
 

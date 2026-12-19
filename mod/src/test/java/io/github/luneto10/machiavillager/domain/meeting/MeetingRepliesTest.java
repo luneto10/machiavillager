@@ -14,10 +14,10 @@ class MeetingRepliesTest {
     void reply_isKeptOnlyWhileItsMeetingWaits() {
         MeetingReplies replies = new MeetingReplies();
 
-        assertFalse(replies.accept(MEETING, MeetingAnswer.AGREE, LINE));
+        assertFalse(replies.accept(MEETING, MeetingAnswer.AGREE, LINE, false));
 
         replies.expect(MEETING);
-        assertTrue(replies.accept(MEETING, MeetingAnswer.AGREE, LINE));
+        assertTrue(replies.accept(MEETING, MeetingAnswer.AGREE, LINE, false));
         assertEquals(LINE, replies.take(MEETING).orElseThrow().line());
     }
 
@@ -26,16 +26,16 @@ class MeetingRepliesTest {
         MeetingReplies replies = new MeetingReplies();
         replies.expect(MEETING);
 
-        assertFalse(replies.accept("meet_fedcba9876543210", MeetingAnswer.AGREE, LINE));
+        assertFalse(replies.accept("meet_fedcba9876543210", MeetingAnswer.AGREE, LINE, false));
     }
 
     @Test
     void reply_isUsedOnce_secondIsRefused() {
         MeetingReplies replies = new MeetingReplies();
         replies.expect(MEETING);
-        replies.accept(MEETING, MeetingAnswer.REFUSE, LINE);
+        replies.accept(MEETING, MeetingAnswer.REFUSE, LINE, false);
 
-        assertFalse(replies.accept(MEETING, MeetingAnswer.REFUSE, "Again."));
+        assertFalse(replies.accept(MEETING, MeetingAnswer.REFUSE, "Again.", false));
         replies.take(MEETING);
         assertTrue(replies.take(MEETING).isEmpty());
     }
@@ -45,8 +45,8 @@ class MeetingRepliesTest {
         MeetingReplies replies = new MeetingReplies();
         replies.expect(MEETING);
 
-        assertFalse(replies.accept(MEETING, MeetingAnswer.AGREE, "   "));
-        assertFalse(replies.accept(MEETING, MeetingAnswer.AGREE, "has {braces}"));
+        assertFalse(replies.accept(MEETING, MeetingAnswer.AGREE, "   ", false));
+        assertFalse(replies.accept(MEETING, MeetingAnswer.AGREE, "has {braces}", false));
     }
 
     @Test
@@ -55,7 +55,17 @@ class MeetingRepliesTest {
         replies.expect(MEETING);
         replies.cancel(MEETING);
 
-        assertFalse(replies.accept(MEETING, MeetingAnswer.AGREE, LINE));
+        assertFalse(replies.accept(MEETING, MeetingAnswer.AGREE, LINE, false));
         assertTrue(replies.take(MEETING).isEmpty());
+    }
+
+    @Test
+    void reply_carriesWhetherHeEndsTheTalk() {
+        MeetingReplies replies = new MeetingReplies();
+
+        replies.expect(MEETING);
+        replies.accept(MEETING, MeetingAnswer.UNSURE, LINE, true);
+
+        assertTrue(replies.take(MEETING).orElseThrow().end());
     }
 }

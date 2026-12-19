@@ -215,6 +215,7 @@ class HandleMeetingNeeded:
             recent_openings=list(self._openings),
             recent_closings=list(self._closings),
             history=self._thread.recent(data.player_uuid),
+            summary=self._thread.summary(data.player_uuid),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.
@@ -261,6 +262,7 @@ class HandleMeetingNeeded:
         # What he said joins the thread, so the next chat or meeting builds on it.
         self._thread.add(
             data.player_uuid,
+            data.player_name,
             *(ConversationLine(NPC_SPEAKER, text, from_npc=True) for text in lines),
         )
 

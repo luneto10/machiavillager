@@ -26,8 +26,13 @@ class MeetingReplyOutput(BaseModel):
         ),
     )
     line: str = Field(
+        description="His one spoken reply, in character. No braces, no emoji.",
+    )
+    end: bool = Field(
+        default=False,
         description=(
-            "His one spoken reply, in character, which also ends the meeting. No braces, no emoji."
+            "True only in an open talk when he is done with it, so the line is his farewell. "
+            "False keeps the talk going."
         ),
     )
 
@@ -81,4 +86,6 @@ class LlmMeetingReplyWriter(ChainWriter[MeetingReplyOutput]):
             round(answer.elapsed_ms),
             answer.output.answer,
         )
-        return MeetingReplyResult(answer=answer.output.answer, line=answer.output.line)
+        return MeetingReplyResult(
+            answer=answer.output.answer, line=answer.output.line, end=answer.output.end
+        )

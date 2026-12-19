@@ -276,7 +276,7 @@ public final class ActionExecutor {
      */
     public void deliverMeetingReply(DeliverMeetingReplyAction action) {
         String id = action.requestId();
-        if (!replies.accept(action.meetingId(), action.answer(), action.line())) {
+        if (!replies.accept(action.meetingId(), action.answer(), action.line(), action.end())) {
             status.rejected(id, Reason.INVALID_MEETING_REPLY);
             return;
         }

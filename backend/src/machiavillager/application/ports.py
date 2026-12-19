@@ -336,6 +336,8 @@ class MeetingReplyResult:
     # The use case checks it again before it is sent.
     answer: ReplyAnswer
     line: str
+    # Only an open talk reads it: he is done, so the floor does not reopen.
+    end: bool = False
 
 
 class MeetingReplyWriter(Protocol):

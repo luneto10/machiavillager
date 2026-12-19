@@ -34,8 +34,8 @@ logger = logging.getLogger(__name__)
 REPLY_ANSWERS: Final = get_args(ReplyAnswer)
 
 
-def checked_reply(result: MeetingReplyResult | None) -> tuple[ReplyAnswer, str] | None:
-    """The answer and the line when both pass the rules, or None when the reply is refused."""
+def checked_reply(result: MeetingReplyResult | None) -> tuple[ReplyAnswer, str, bool] | None:
+    """The answer, the line and the end flag when they pass the rules; None when refused."""
 
     # Nothing written, or the writer gave up: the mod falls back to its own closing line.
     if result is None:
@@ -60,7 +60,7 @@ def checked_reply(result: MeetingReplyResult | None) -> tuple[ReplyAnswer, str] 
     if any(brace in line for brace in BRACES):
         logger.info("meeting reply refused: line holds a brace")
         return None
-    return result.answer, line
+    return result.answer, line, result.end
 
 
 class HandleMeetingReply:
@@ -116,6 +116,7 @@ class HandleMeetingReply:
             language=self._language(),
             profanity=self._profanity(),
             history=self._thread.recent(data.player_uuid),
+            summary=self._thread.summary(data.player_uuid),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.
@@ -131,10 +132,11 @@ class HandleMeetingReply:
         checked = checked_reply(result)
         if checked is None:
             return
-        answer, line = checked
+        answer, line, end = checked
 
         self._thread.add(
             data.player_uuid,
+            data.player_name,
             ConversationLine(data.player_name, data.text, from_npc=False),
             ConversationLine(NPC_SPEAKER, line, from_npc=True),
         )
@@ -144,7 +146,9 @@ class HandleMeetingReply:
             type="action",
             request_id=self._new_request_id(),
             action="deliver_meeting_reply",
-            args=DeliverMeetingReplyArgs(meeting_id=data.meeting_id, answer=answer, line=line),
+            args=DeliverMeetingReplyArgs(
+                meeting_id=data.meeting_id, answer=answer, line=line, end=end and data.open
+            ),
             timeout_ms=MAX_TIMEOUT_MS,
         )
         status = await send_logged(self._bridge, action, "meeting reply")

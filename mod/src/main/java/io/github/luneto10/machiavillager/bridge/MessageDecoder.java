@@ -253,6 +253,7 @@ final class MessageDecoder {
                 string(args, MEETING_ID),
                 wire(MeetingAnswer.class, string(args, "answer")),
                 string(args, "line"),
+                args.has("end") && args.get("end").getAsBoolean(),
                 timeoutMs(object));
     }
 

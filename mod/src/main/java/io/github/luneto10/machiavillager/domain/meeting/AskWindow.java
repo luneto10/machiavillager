@@ -14,7 +14,7 @@ public final class AskWindow {
     public static final int REPLY_WAIT_TICKS = 160;
 
     /** How many free exchanges the player gets when the floor is open and no question was asked. */
-    public static final int MAX_EXCHANGES = 3;
+    public static final int MAX_EXCHANGES = 10;
 
     private AskWindow() {}
 

@@ -288,7 +288,7 @@ def _build_meeting_needed(
     book: BookStore,
     memories: MemoryStore,
     persona: Callable[[], str],
-    store: ConversationStore,
+    thread: PlayerThread,
 ) -> HandleMeetingNeeded | None:
     """The meeting handler, or None when no main-chain model has a key to write a talk."""
 
@@ -307,7 +307,7 @@ def _build_meeting_needed(
             meetings_per_hour=settings.meetings_per_hour,
             book=book,
             memories=memories,
-            thread=PlayerThread(store, time.monotonic),
+            thread=thread,
         ),
     )
 
@@ -317,7 +317,7 @@ def _build_meeting_reply(
     bridge: GameBridge,
     game_settings: GameSettings,
     persona: Callable[[], str],
-    store: ConversationStore,
+    thread: PlayerThread,
 ) -> HandleMeetingReply | None:
     """The handler for a player's reply to the closing question, or None when no model has a key."""
 
@@ -334,7 +334,7 @@ def _build_meeting_reply(
             language=game_settings.language,
             profanity=game_settings.profanity,
             replies_per_hour=settings.meeting_replies_per_hour,
-            thread=PlayerThread(store, time.monotonic),
+            thread=thread,
         ),
     )
 
@@ -394,6 +394,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     story = _build_story(effective, world_session, game_settings, persona)
     on_activity = _on_activity(black_book, rolling_summary, diary, story)
+    # Both meeting handlers share the chat thread and its summary, so a talk is remembered later.
+    meeting_thread = PlayerThread(
+        chat_store,
+        time.monotonic,
+        world_session,
+        rolling_summary,
+    )
 
     player_chat = _build_player_chat(
         effective,
@@ -429,10 +436,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         handle_player_chat=player_chat,
         handle_lines_needed=_build_lines_needed(effective, game_bridge, game_settings),
         handle_meeting_needed=_build_meeting_needed(
-            effective, game_bridge, game_settings, world_session, world_session, persona, chat_store
+            effective,
+            game_bridge,
+            game_settings,
+            world_session,
+            world_session,
+            persona,
+            meeting_thread,
         ),
         handle_meeting_reply=_build_meeting_reply(
-            effective, game_bridge, game_settings, persona, chat_store
+            effective, game_bridge, game_settings, persona, meeting_thread
         ),
         handle_soldier_recruited=_build_soldier_naming(effective, game_bridge, game_settings),
         handle_game_event=HandleGameEvent(

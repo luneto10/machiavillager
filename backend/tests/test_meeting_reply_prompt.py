@@ -262,3 +262,20 @@ def test_the_thread_with_the_player_reaches_the_reply_as_quoted_data():
     assert "Luciano:" in facts
     # The player's words cannot close a tag: the markup is escaped like in chat.
     assert "</player_answer>" not in facts
+
+
+def test_the_open_rules_let_him_end_the_talk_and_the_summary_reaches_the_facts():
+    rules = _prompt(_briefing(open=True))[0].content
+    facts = _system_text(
+        build_meeting_reply_prompt(
+            PERSONA,
+            _briefing(open=True),
+            language="en",
+            profanity="mild",
+            history=[ConversationLine("Luciano", "hi", from_npc=False)],
+            summary="He hates pigeons.",
+        )
+    )
+
+    assert "Set end to true only when" in rules
+    assert "He hates pigeons." in facts

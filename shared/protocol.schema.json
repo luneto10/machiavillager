@@ -596,6 +596,12 @@
           "title": "Answer",
           "type": "string"
         },
+        "end": {
+          "default": false,
+          "description": "True when he is done with an open talk, so the line is his farewell and the floor closes after it. False keeps the floor open. Set by the backend. Example: false.",
+          "title": "End",
+          "type": "boolean"
+        },
         "line": {
           "description": "What he says in reaction to the answer, and his farewell, as one spoken line of 1 to 200 characters. Set by the backend. Example: \"Good. Then keep up, do not be late.\".",
           "maxLength": 200,

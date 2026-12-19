@@ -455,6 +455,14 @@ class DeliverMeetingReplyArgs(ClosedModel):
             'off topic or ambiguous. Set by the backend. Example: "agree".'
         )
     )
+    # Only an open talk reads it: true ends it after this line, false leaves the floor open.
+    end: bool = Field(
+        default=False,
+        description=(
+            "True when he is done with an open talk, so the line is his farewell and the floor "
+            "closes after it. False keeps the floor open. Set by the backend. Example: false."
+        ),
+    )
     # Replaces the closing line: his reaction and his farewell in one line.
     line: MeetingLine = Field(
         description=(

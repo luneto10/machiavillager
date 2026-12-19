@@ -45,7 +45,9 @@ class FakeReplyWriter:
         return self._result
 
 
-def _event(meeting_id: str = "meet_01HZX8K2M9", scheme: str | None = None) -> MeetingReplyEvent:
+def _event(
+    meeting_id: str = "meet_01HZX8K2M9", scheme: str | None = None, *, open: bool = False
+) -> MeetingReplyEvent:
     # The scheme is optional on the contract: it is added only when the test gives one.
     optional: dict[str, str] = {} if scheme is None else {"scheme": scheme}
     return MeetingReplyEvent(
@@ -64,6 +66,7 @@ def _event(meeting_id: str = "meet_01HZX8K2M9", scheme: str | None = None) -> Me
             stance="ally",
             text="Yes, I am in.",
             talk=["Luciano, sit down, we need to talk.", "Will you join me in the plan?"],
+            open=open,
             **optional,
         ),
     )
@@ -92,8 +95,8 @@ def _run(handler: HandleMeetingReply, event: MeetingReplyEvent) -> None:
     asyncio.run(handler(event))
 
 
-def _result(answer: str = "agree", line: str = GOOD_LINE) -> MeetingReplyResult:
-    return MeetingReplyResult(answer=answer, line=line)
+def _result(answer: str = "agree", line: str = GOOD_LINE, end: bool = False) -> MeetingReplyResult:
+    return MeetingReplyResult(answer=answer, line=line, end=end)
 
 
 def test_happy_path_sends_the_answer_and_the_line_for_the_same_meeting():
@@ -273,3 +276,27 @@ def test_the_line_text_is_not_logged(caplog):
 
     assert "Good. Then keep up" not in caplog.text
     assert "finished: succeeded" in caplog.text
+
+
+def test_he_ends_an_open_talk_when_the_writer_says_so():
+    bridge = FakeBridge()
+
+    _run(_handler(FakeReplyWriter(_result(end=True)), bridge), _event(open=True))
+
+    assert bridge.actions[0].args.end is True
+
+
+def test_the_floor_stays_open_when_the_writer_does_not_end_it():
+    bridge = FakeBridge()
+
+    _run(_handler(FakeReplyWriter(_result()), bridge), _event(open=True))
+
+    assert bridge.actions[0].args.end is False
+
+
+def test_the_end_flag_means_nothing_for_the_closing_question():
+    bridge = FakeBridge()
+
+    _run(_handler(FakeReplyWriter(_result(end=True)), bridge), _event())
+
+    assert bridge.actions[0].args.end is False
