@@ -64,31 +64,30 @@ TOPIC_MEANINGS: Final[dict[MeetingTopic, str]] = {
     "independence": "he says he does things on his own lately and needs nobody.",
     # The closing is said after the question, so it must not repeat it, and it must work whether or
     # not the player answered: the player may stay silent.
-    # The four formats' own parts: each is one short beat, never a request or a question.
+    # The format parts are one or two short sentences: see FORMAT_PART_LIMIT, in the rules.
     "confession": (
-        "he lets out one real piece of his secret story, with its names and places, in two plain "
-        "sentences, as a ruler who rarely says it. With no secret story, he admits one petty "
-        "regret."
+        "he lets out one real piece of his secret story, with its names and places, as a ruler "
+        "who rarely says it. With no secret story, he admits one petty regret."
     ),
     "anecdote": (
-        "he tells a short odd story from his own past in two plain sentences, using one of his "
-        "motifs. It is not about the player."
+        "he tells a short odd story from his own past, using one of his motifs. It is not about "
+        "the player."
     ),
     "gloat": (
-        "he brags about what his empire has done lately and what he will do next, in two plain "
-        "sentences. He never shows weakness."
+        "he brags about what his empire has done lately and what he will do next. He never "
+        "shows weakness."
     ),
     "interrogation": (
-        "he questions the player like a suspicious ruler: where they have been and what they saw, "
-        "in two plain sentences. He asks nothing that needs a choice."
+        "he questions the player like a suspicious ruler: where they have been and what they "
+        "saw. He asks nothing that needs a choice."
     ),
     "decree": (
-        "he announces one new law of the empire in two plain sentences: odd, strict and proud. "
-        "It asks nothing of the player now."
+        "he announces one new law of the empire: odd, strict and proud. It asks nothing of the "
+        "player now."
     ),
     "bargain": (
-        "he offers the player a deal in words, in two plain sentences: his favor for their "
-        "loyalty. He names no item and no amount."
+        "he offers the player a deal in words: his favor for their loyalty. He names no item "
+        "and no amount."
     ),
     "closing": (
         "he dismisses the player and ends the meeting. If a question came before, he does not "
@@ -135,8 +134,10 @@ def build_meeting_prompt(
         "to ask for a favor.\n"
         "Each line continues the previous one. No random jokes, no absurd comparisons, no "
         "unrelated topics: concrete and plain.\n"
-        "Each line is at most 180 characters. Normal sentences with capital letters and "
-        "punctuation. No emoji, no stage directions, no written laughter.\n"
+        "Each line is at most 180 characters; the parts confession, anecdote, gloat, "
+        "interrogation, decree and bargain are one or two short sentences, 170 characters at "
+        "most. Normal sentences with capital letters and punctuation. No emoji, no stage "
+        "directions, no written laughter.\n"
         "Never use em dashes or en dashes; use commas or periods.\n"
         "Address the player by the given name where it is natural.\n"
         f"{_variety_rule(briefing, recent_openings, recent_closings)}"

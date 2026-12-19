@@ -401,6 +401,8 @@ public final class Meeting {
             data.lockPlan();
         }
         MeetingAnswers.open(target, meetingId, this::onAnswer);
+        // Logged by id and kind only, never what is said.
+        Machiavillager.LOGGER.info("meeting floor open id={} open={}", meetingId, floorOpen);
     }
 
     // Server thread, handed over by the chat hook. Only the first answer while he asks is kept.
