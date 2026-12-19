@@ -1432,6 +1432,24 @@
         "ledger": {
           "$ref": "#/$defs/PlayerLedger",
           "description": "What he has counted about this player. Set by the mod when it has a ledger of them. Optional: without it the talk says nothing of the record. Explicit null is rejected. Example: {\"killed_him\": 3, \"gifts\": 2, \"requests_delivered\": 0, \"requests_failed\": 1, \"player_deaths\": 0, \"days_since_first_met\": 12, \"days_since_last_seen\": 1}."
+        },
+        "side": {
+          "description": "The side the player stands on in the empire, from what they did: \"loyal\", \"neutral\" or \"resistance\". Set by the mod. Optional: without it the talk assumes nothing about it. Explicit null is rejected. Example: \"resistance\".",
+          "enum": [
+            "neutral",
+            "loyal",
+            "resistance"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "ruler": {
+          "description": "The in-game name of the player who holds the Scepter and rules in his place. Set by the mod. Omitted when he rules himself. Explicit null is rejected. Example: \"Luciano\".",
+          "maxLength": 16,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_]+$",
+          "title": "Ruler",
+          "type": "string"
         }
       },
       "required": [

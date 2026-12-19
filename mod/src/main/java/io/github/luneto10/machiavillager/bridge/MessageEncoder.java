@@ -382,6 +382,11 @@ final class MessageEncoder {
         if (event.ledger() != null) {
             data.add("ledger", ledgerJson(event.ledger()));
         }
+        // The side and the ruler are written only when known, never as null.
+        if (event.side() != null) {
+            data.addProperty("side", event.side().id());
+        }
+        addIfPresent(data, "ruler", event.ruler());
         return eventEnvelope("meeting_needed", event.eventId(), event.occurredAt(), data);
     }
 

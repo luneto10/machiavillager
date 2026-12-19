@@ -141,6 +141,9 @@ ReplyAnswer = Literal["agree", "refuse", "unsure"]
 # How the Emerald Empire is built in this world. The mod rolls it once per world and sends it; the
 # backend reads it as a fact and never changes it. The brand is always the Emerald Empire.
 Scheme = Literal["legion", "emerald_bank", "the_order"]
+
+# The side a player stands on in the empire. Set by the mod from what the player did.
+Side = Literal["neutral", "loyal", "resistance"]
 # An item he may ask a player for: a namespaced Minecraft item id such as minecraft:bread. The mod
 # checks the game's registry, its blacklist, the phase's tier and the amount budget. The backend
 # checks only the shape.

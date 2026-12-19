@@ -266,7 +266,7 @@ def test_a_request_the_game_refuses_is_dropped_and_the_talk_is_not_sent():
     assert [action.action for action in bridge.actions] == ["track_debt"]
 
 
-def test_no_open_request_store_means_the_talk_is_not_sent():
+def test_no_open_request_store_still_sends_the_talk_as_a_reminder():
     bridge = FakeBridge()
 
     _run(
@@ -274,10 +274,10 @@ def test_no_open_request_store_means_the_talk_is_not_sent():
         _event(request={"item": "minecraft:bread", "amount": 10}),
     )
 
-    assert bridge.actions == []
+    assert [action.action for action in bridge.actions] == ["deliver_meeting"]
 
 
-def test_a_player_who_already_owes_a_request_gets_no_second_one():
+def test_a_player_who_already_owes_a_request_gets_no_second_one_but_still_a_talk():
     goals, bridge = FakeGoals(open_for="Luciano"), FakeBridge()
 
     _run(
@@ -286,7 +286,7 @@ def test_a_player_who_already_owes_a_request_gets_no_second_one():
     )
 
     assert goals.goals == []
-    assert bridge.actions == []
+    assert [action.action for action in bridge.actions] == ["deliver_meeting"]
 
 
 def test_a_talk_without_a_request_writes_no_goal():

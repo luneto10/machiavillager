@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.meeting;
 
+import net.minecraft.server.MinecraftServer;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.MeetingNeededEvent;
@@ -154,7 +155,18 @@ final class MeetingRequests {
                 debt,
                 request,
                 lastRequest,
-                PlayerLedgers.factsOf(player.level().getServer(), target).orElse(null));
+                PlayerLedgers.factsOf(player.level().getServer(), target).orElse(null),
+                data.standingOf(target),
+                rulerName(player.level().getServer(), data));
+    }
+
+    // The name of the player who holds the Scepter, when one does and is here; null when he rules himself.
+    private static String rulerName(MinecraftServer server, StoryData data) {
+        if (!data.throne().heldByPlayer()) {
+            return null;
+        }
+        ServerPlayer ruler = server.getPlayerList().getPlayer(data.throne().holder());
+        return ruler == null ? null : ruler.getPlainTextName();
     }
 
     /** The request for the line that answers what the player said; {@code spoken} is what he already said. */

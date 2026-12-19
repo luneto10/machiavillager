@@ -62,6 +62,36 @@ def briefing_secrecy(briefing: MeetingNeededData | MeetingReplyData) -> str:
     return rule
 
 
+# What each side means to him, so the talk never mixes loyalty and contempt for the same player.
+SIDE_FACTS: Final = {
+    "loyal": (
+        "Their side: LOYAL. They serve the empire and he treats them as a trusted follower. "
+        "He never calls them a rebel or an enemy."
+    ),
+    "resistance": (
+        "Their side: RESISTANCE. They stand against the empire and he treats them as an enemy "
+        "he watches. He never calls them his ally, friend or loyal one, whatever the facts say."
+    ),
+    "neutral": "Their side: NEUTRAL. They have not taken a side, and he is still weighing them.",
+}
+
+
+def side_facts(briefing: MeetingNeededData | MeetingReplyData) -> list[str]:
+    """The side the player stands on and who holds the Scepter, in words; empty when unknown."""
+
+    lines: list[str] = []
+    side = getattr(briefing, "side", None)
+    if side is not None:
+        lines.append(SIDE_FACTS[side])
+    ruler = getattr(briefing, "ruler", None)
+    if ruler is not None:
+        lines.append(
+            f"The Scepter is held by {ruler}, who rules the empire in his place. He is a rebel "
+            "now and plots to take it back."
+        )
+    return lines
+
+
 def briefing_facts(
     briefing: MeetingNeededData | MeetingReplyData, shown: Scheme | None
 ) -> list[str]:
@@ -79,4 +109,5 @@ def briefing_facts(
     if shown is not None:
         lines.append(plan_facts(shown))
     lines.append(f"His independence: {independence_words(briefing.independence)}.")
+    lines.extend(side_facts(briefing))
     return lines

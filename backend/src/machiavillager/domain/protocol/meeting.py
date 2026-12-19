@@ -30,6 +30,7 @@ from machiavillager.domain.protocol.common import (
     RelationshipScore,
     ReplyAnswer,
     Scheme,
+    Side,
     Stance,
     TimeoutMs,
     occurred_at_field,
@@ -208,6 +209,25 @@ class MeetingNeededData(ClosedModel):
             "Optional: without it the talk says nothing of the record. Explicit null is rejected. "
             'Example: {"killed_him": 3, "gifts": 2, "requests_delivered": 0, "requests_failed": 1, '
             '"player_deaths": 0, "days_since_first_met": 12, "days_since_last_seen": 1}.'
+        ),
+    )  # type: ignore[assignment]
+
+    # Optional: the side the player stands on, and the player who holds the Scepter, if any.
+    # Explicit null is rejected.
+    side: Side = Field(
+        default=None,
+        description=(
+            'The side the player stands on in the empire, from what they did: "loyal", '
+            '"neutral" or "resistance". Set by the mod. Optional: without it the talk assumes '
+            'nothing about it. Explicit null is rejected. Example: "resistance".'
+        ),
+    )  # type: ignore[assignment]
+    ruler: PlayerName = Field(
+        default=None,
+        description=(
+            "The in-game name of the player who holds the Scepter and rules in his place. Set by "
+            "the mod. Omitted when he rules himself. Explicit null is rejected. "
+            'Example: "Luciano".'
         ),
     )  # type: ignore[assignment]
 
