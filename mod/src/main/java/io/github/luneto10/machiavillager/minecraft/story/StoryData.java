@@ -597,11 +597,18 @@ public final class StoryData extends SavedData {
         return FactionRules.standing(factionOf(player), stanceOf(player));
     }
 
-    /** Puts this player on a side. Replaces the map. */
+    /**
+     * Puts this player on a side, and their stance follows it: a player cannot be Resistance and back his plan at
+     * once. Replaces the map.
+     */
     public void setFaction(UUID player, Faction faction) {
         Map<UUID, Faction> updated = new HashMap<>(factions);
         updated.put(player, faction);
         factions = Map.copyOf(updated);
+        FactionRules.stanceFor(faction).ifPresent(stance -> {
+            Commitment now = relationships.commitmentOf(player);
+            setCommitment(player, new Commitment(stance, 0, now.answeredTick()));
+        });
         setDirty();
     }
 

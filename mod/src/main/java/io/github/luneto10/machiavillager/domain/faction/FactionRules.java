@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.domain.faction;
 
 import io.github.luneto10.machiavillager.domain.army.Rank;
 import io.github.luneto10.machiavillager.domain.behavior.Stance;
+import java.util.Optional;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 
 /**
@@ -61,6 +62,18 @@ public final class FactionRules {
             case ALLY -> Faction.LOYAL;
             case DISSIDENT -> Faction.RESISTANCE;
             case UNDECIDED -> Faction.NEUTRAL;
+        };
+    }
+
+    /**
+     * The stance a side implies, so a player is never Resistance and an ally at once: Loyal backs his plan, Resistance
+     * opposes it, and Neutral implies nothing (their own answers stand).
+     */
+    public static Optional<Stance> stanceFor(Faction side) {
+        return switch (side) {
+            case LOYAL -> Optional.of(Stance.ALLY);
+            case RESISTANCE -> Optional.of(Stance.DISSIDENT);
+            case NEUTRAL -> Optional.empty();
         };
     }
 

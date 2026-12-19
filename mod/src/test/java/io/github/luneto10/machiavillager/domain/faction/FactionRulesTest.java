@@ -57,6 +57,13 @@ class FactionRulesTest {
     }
 
     @Test
+    void aSideImpliesAStanceExceptNeutral() {
+        assertEquals(java.util.Optional.of(Stance.ALLY), FactionRules.stanceFor(Faction.LOYAL));
+        assertEquals(java.util.Optional.of(Stance.DISSIDENT), FactionRules.stanceFor(Faction.RESISTANCE));
+        assertEquals(java.util.Optional.empty(), FactionRules.stanceFor(Faction.NEUTRAL));
+    }
+
+    @Test
     void aFactionIsFoundBySavedName() {
         assertEquals(Optional.of(Faction.LOYAL), Faction.fromId("loyal"));
         assertEquals(Optional.empty(), Faction.fromId("rebel"));

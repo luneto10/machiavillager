@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.story;
 
+import io.github.luneto10.machiavillager.domain.behavior.Stance;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -84,6 +85,19 @@ class StoryDataTest {
 
         assertEquals(Faction.RESISTANCE, loaded.factionOf(rebel));
         assertEquals(Faction.NEUTRAL, loaded.factionOf(stranger));
+    }
+
+    @Test
+    void takingASideMovesTheStanceAndNeutralLeavesItAlone() {
+        UUID player = UUID.fromString("2c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f");
+        StoryData data = new StoryData();
+
+        data.setFaction(player, Faction.RESISTANCE);
+        assertEquals(Stance.DISSIDENT, data.stanceOf(player));
+        data.setFaction(player, Faction.LOYAL);
+        assertEquals(Stance.ALLY, data.stanceOf(player));
+        data.setFaction(player, Faction.NEUTRAL);
+        assertEquals(Stance.ALLY, data.stanceOf(player));
     }
 
     @Test
