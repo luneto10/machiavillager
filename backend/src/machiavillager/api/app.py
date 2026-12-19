@@ -20,6 +20,7 @@ from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.handle_player_chat import HandlePlayerChat
+from machiavillager.application.player_thread import PlayerThread
 from machiavillager.application.ports import (
     BookStore,
     DiaryStore,
@@ -306,7 +307,7 @@ def _build_meeting_needed(
             meetings_per_hour=settings.meetings_per_hour,
             book=book,
             memories=memories,
-            store=store,
+            thread=PlayerThread(store, time.monotonic),
         ),
     )
 
@@ -333,7 +334,7 @@ def _build_meeting_reply(
             language=game_settings.language,
             profanity=game_settings.profanity,
             replies_per_hour=settings.meeting_replies_per_hour,
-            store=store,
+            thread=PlayerThread(store, time.monotonic),
         ),
     )
 

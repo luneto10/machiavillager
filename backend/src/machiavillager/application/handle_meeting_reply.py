@@ -6,10 +6,11 @@ from collections.abc import Callable
 from typing import Final, get_args
 
 from machiavillager.application.attempt_guard import HourlyCap, InFlightGuard
-from machiavillager.application.conversation_store import NPC_SPEAKER, ConversationStore, player_key
+from machiavillager.application.conversation_store import NPC_SPEAKER
 from machiavillager.application.delivery import send_logged
 from machiavillager.application.handle_meeting_needed import BRACES
 from machiavillager.application.meeting_reply_prompt import build_meeting_reply_prompt
+from machiavillager.application.player_thread import PlayerThread
 from machiavillager.application.ports import (
     GameBridge,
     MeetingReplyRequest,
@@ -76,15 +77,14 @@ class HandleMeetingReply:
         language: Callable[[], str],
         profanity: Callable[[], ProfanityLevel],
         replies_per_hour: int,
-        store: ConversationStore | None = None,
+        thread: PlayerThread | None = None,
     ) -> None:
         self._writer = writer
         self._bridge = bridge
         self._new_request_id = new_request_id
         self._read_persona = read_persona
         # The thread he shares with each player: the reply reads it and what was said joins it.
-        self._store = store
-        self._clock = clock
+        self._thread = thread or PlayerThread(None, clock)
         self._language = language
         self._profanity = profanity
         self._cap = HourlyCap(replies_per_hour, clock)
@@ -107,23 +107,6 @@ class HandleMeetingReply:
         with self._in_flight.hold(meeting_id):
             await self._deliver(event.data)
 
-    def _history(self, data: MeetingReplyData) -> list[ConversationLine]:
-        """The thread he shares with this player; empty when it cannot be named."""
-
-        if self._store is None or data.player_uuid is None:
-            return []
-        return self._store.recent(player_key(data.player_uuid), self._clock())
-
-    def _keep(self, data: MeetingReplyData, line: str) -> None:
-        """Adds what the player said and his answer to the thread, so he remembers the talk."""
-
-        if self._store is None or data.player_uuid is None:
-            return
-        key = player_key(data.player_uuid)
-        now = self._clock()
-        self._store.add(key, ConversationLine(data.player_name, data.text, from_npc=False), now)
-        self._store.add(key, ConversationLine(NPC_SPEAKER, line, from_npc=True), now)
-
     async def _deliver(self, data: MeetingReplyData) -> None:
         """Classify the answer and send his line, only when it passes the checks."""
 
@@ -132,7 +115,7 @@ class HandleMeetingReply:
             data,
             language=self._language(),
             profanity=self._profanity(),
-            history=self._history(data),
+            history=self._thread.recent(data.player_uuid),
         )
 
         # The writer does not raise for provider problems; this guards against anything else.
@@ -150,7 +133,11 @@ class HandleMeetingReply:
             return
         answer, line = checked
 
-        self._keep(data, line)
+        self._thread.add(
+            data.player_uuid,
+            ConversationLine(data.player_name, data.text, from_npc=False),
+            ConversationLine(NPC_SPEAKER, line, from_npc=True),
+        )
 
         action = DeliverMeetingReplyAction(
             v=PROTOCOL_VERSION,
