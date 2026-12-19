@@ -594,6 +594,10 @@ public final class StoryData extends SavedData {
      * act first, otherwise their stance on his plan.
      */
     public Faction standingOf(UUID player) {
+        // The ruler is always Loyal: the soldiers follow him, so they must never warn or chase him.
+        if (player.equals(throne.holder())) {
+            return Faction.LOYAL;
+        }
         return FactionRules.standing(factionOf(player), stanceOf(player));
     }
 
