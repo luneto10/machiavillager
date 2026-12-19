@@ -132,8 +132,8 @@ def _topic_meaning(topic: MeetingTopic, briefing: MeetingNeededData, shown: Sche
     # The mod asked for a new request, but none can be opened: the topic becomes a plain remark.
     if topic == "request" and briefing.request is None:
         return (
-            "he says one plain sentence about the state of his empire right now, fitting his "
-            "phase. He asks nothing of the player and names no item, amount or days."
+            "he says one plain sentence about the empire, fitting his phase and never showing "
+            "weakness. He asks nothing of the player and names no item, amount or days."
         )
 
     if topic == "status" and shown is not None:

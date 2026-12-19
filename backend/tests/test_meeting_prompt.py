@@ -291,4 +291,10 @@ def test_a_request_topic_without_a_request_is_a_plain_remark():
 
     text = _text(_prompt(briefing))
 
-    assert "state of his empire" in text and "asks nothing of the player" in text
+    assert "never showing weakness" in text and "asks nothing of the player" in text
+
+
+def test_a_resistance_player_never_sees_weakness():
+    text = _text(_prompt(_briefing(side="resistance")))
+
+    assert "never shows them weakness" in text

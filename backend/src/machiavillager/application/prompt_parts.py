@@ -70,7 +70,8 @@ SIDE_FACTS: Final = {
     ),
     "resistance": (
         "Their side: RESISTANCE. They stand against the empire and he treats them as an enemy "
-        "he watches. He never calls them his ally, friend or loyal one, whatever the facts say."
+        "he watches. He never calls them his ally, friend or loyal one, whatever the facts say. "
+        "He never shows them weakness, doubt or trouble: he boasts of his strength and control."
     ),
     "neutral": "Their side: NEUTRAL. They have not taken a side, and he is still weighing them.",
 }
