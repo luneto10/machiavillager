@@ -16,7 +16,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import io.github.luneto10.machiavillager.minecraft.ModItems;
+import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -29,6 +33,8 @@ import net.minecraft.world.level.Level;
 
 /** The Machiavillager NPC. Act 1 body: follows the nearest player, wanders, talks when clicked. */
 public class MachiavillagerEntity extends NpcBody {
+    private static final int TICKS_PER_SECOND = 20;
+
     // He is far stronger than any soldier: a boss, not a villager. Armor and knockback resistance keep him standing.
     private static final double MAX_HEALTH = 200.0;
     private static final double ATTACK_DAMAGE = 12.0;
@@ -168,6 +174,22 @@ public class MachiavillagerEntity extends NpcBody {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         brain.tick(this, level);
+        // Once a second is enough: the Scepter only changes hands on a coup.
+        if (tickCount % TICKS_PER_SECOND == 0) {
+            showScepterWhileHeRules(level);
+        }
+    }
+
+    // He holds the Scepter in hand while he rules, and the hand is empty once a player has taken it.
+    private void showScepterWhileHeRules(ServerLevel level) {
+        boolean rules = !StoryData.get(level.getServer()).throne().heldByPlayer();
+        ItemStack wanted = rules ? new ItemStack(ModItems.SCEPTER) : ItemStack.EMPTY;
+        if (ItemStack.matches(getMainHandItem(), wanted)) {
+            return;
+        }
+        setItemSlot(EquipmentSlot.MAINHAND, wanted);
+        // It only shows who rules: it must never drop, or the token of power would be copied.
+        setDropChance(EquipmentSlot.MAINHAND, 0f);
     }
 
     // Dead or unloaded: his boss bars must go with him, so they never linger on screen.
