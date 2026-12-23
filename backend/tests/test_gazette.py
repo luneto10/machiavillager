@@ -6,6 +6,7 @@ from fakes import FakeBridge, FakeClock
 from machiavillager.application.gazette import RETRY_SECONDS, GazetteKeeper
 from machiavillager.application.ports import BridgeUnavailable, GazetteDraft
 from machiavillager.application.prompt_builder import PromptMessage
+from machiavillager.application.world_session import WorldSession
 from machiavillager.infrastructure.world_memory import WorldDatabase
 
 PERSONA = "Intro.\n## Phase: regime\nRuler text.\n"
@@ -121,3 +122,20 @@ def test_editions_are_numbered_and_a_wipe_starts_over(tmp_path: Path):
     db.wipe()
 
     assert db.save_gazette(0) == 1
+
+
+def test_a_world_that_closes_while_writing_sends_nothing(tmp_path: Path):
+    session, bridge = WorldSession(), FakeBridge()
+    session.attach(_db(tmp_path, 4))
+
+    class ClosingWriter(FakeGazetteWriter):
+        async def write_edition(self, messages: list[PromptMessage]) -> GazetteDraft | None:
+            session.attach(None)
+            return DRAFT
+
+    keeper = _keeper(session, ClosingWriter(), bridge)
+
+    _check(keeper)
+
+    assert bridge.actions == []
+    assert keeper._unsent is None

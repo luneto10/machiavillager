@@ -125,6 +125,9 @@ class GazetteKeeper:
             self._retry_at = self._clock() + RETRY_SECONDS
             return
         edition = self._store.save_gazette(day)
+        # The world closed while the model was writing: there is no edition to number or send.
+        if edition < 1:
+            return
         self._unsent = (day, edition, sections)
 
     async def _send(self, day: int, edition: int, sections: list[GazetteSection]) -> None:
