@@ -105,8 +105,14 @@ public class InformantClientGameTest implements FabricClientGameTest {
                 Suspicion.hear(server, id, MeetingAnswer.REFUSE);
                 check(StoryData.get(server).standingOf(id) == Faction.RESISTANCE, "not exposed by two reports");
             });
-            context.waitTicks(30);
-            context.takeScreenshot("informant-exposed");
+            // He calls the traitor in, says it to their face and takes half of their emeralds.
+            world.getServer().runCommand("give @p minecraft:emerald 7");
+            context.waitTicks(InformantRules.RUN_TICKS + 420);
+            context.takeScreenshot("informant-verdict");
+            world.getServer().runOnServer(server -> {
+                var inventory = world.getConnection().getServerPlayer().getInventory();
+                check(inventory.countItem(net.minecraft.world.item.Items.EMERALD) == 3, "fine not taken");
+            });
 
             // With the Machiavillager in view he does not come.
             world.getServer().runOnServer(server -> {

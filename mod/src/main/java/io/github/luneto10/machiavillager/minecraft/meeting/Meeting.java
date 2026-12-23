@@ -30,6 +30,7 @@ import io.github.luneto10.machiavillager.domain.speech.SpeechQueue;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
+import io.github.luneto10.machiavillager.minecraft.informant.Suspicion;
 import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticePayload;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticeStyle;
@@ -108,6 +109,9 @@ public final class Meeting {
     // A mood change from the reply, read by the brain once; null when the reply changes nothing.
     private Mood pendingMood;
 
+    // True when he calls a traitor in: his lines are the sentence, and nothing is asked of the player or the backend.
+    private boolean verdict;
+
     private Meeting(UUID target, Mood mood) {
         this.target = target;
         this.mood = mood;
@@ -116,6 +120,13 @@ public final class Meeting {
     /** A new meeting with this player, in this mood. Nothing happens until the first tick. */
     public static Meeting start(UUID target, Mood mood) {
         return new Meeting(Objects.requireNonNull(target, "target"), Objects.requireNonNull(mood, "mood"));
+    }
+
+    /** A meeting to tell a traitor what was heard and what it costs. */
+    public static Meeting verdict(UUID target, Mood mood) {
+        Meeting meeting = start(target, mood);
+        meeting.verdict = true;
+        return meeting;
     }
 
     /** The player this meeting is about. */
@@ -223,7 +234,9 @@ public final class Meeting {
             Notices.show(player, new NoticePayload(
                     NoticeStyle.SUMMON, SUMMON_TITLE, SUMMON_BODY, MeetingRules.WARNING_TICKS));
             // Asked once, now: the talk has the whole warning to arrive, and the pull may wait a little more for it.
-            requestTalk(context, player);
+            if (!verdict) {
+                requestTalk(context, player);
+            }
         }
 
         // Once a second: a fight or a flight that starts during the warning cancels the summons.
@@ -302,6 +315,11 @@ public final class Meeting {
     }
 
     private void startAgenda(MeetingContext context, ServerPlayer player) {
+        if (verdict) {
+            lines = Suspicion.sentence(player);
+            queue = new SpeechQueue(lines);
+            return;
+        }
         // Read once, so the whole agenda talks about the same facts.
         StoryData data = context.data();
         Phase phase = data.progress().phase();
@@ -378,7 +396,14 @@ public final class Meeting {
         }
 
         // Each line gets as long as it takes to read, so nothing scrolls past unread.
-        queue.tick().ifPresent(line -> NpcSpeech.tellPrivately(context.npc(), player, line));
+        // A verdict is said out loud, so whoever stands near hears it too; every other talk is between the two.
+        queue.tick().ifPresent(line -> {
+            if (verdict) {
+                NpcSpeech.say(context.npc(), line);
+                return;
+            }
+            NpcSpeech.tellPrivately(context.npc(), player, line);
+        });
         return true;
     }
 

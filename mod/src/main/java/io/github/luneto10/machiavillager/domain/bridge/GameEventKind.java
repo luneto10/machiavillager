@@ -26,7 +26,9 @@ public enum GameEventKind {
     /** A player seized the Scepter and rules in his place. */
     TOOK_SCEPTER("took_scepter"),
     /** A player lost the Scepter again. */
-    LOST_SCEPTER("lost_scepter");
+    LOST_SCEPTER("lost_scepter"),
+    /** A loyal player was found out and told so. */
+    TRAITOR_EXPOSED("traitor_exposed");
 
     private final String wire;
     private final boolean witnessed;

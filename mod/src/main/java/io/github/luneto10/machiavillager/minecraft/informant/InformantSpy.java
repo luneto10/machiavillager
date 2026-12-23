@@ -46,6 +46,7 @@ public final class InformantSpy {
         // Another world starts fresh: no visits out and no one waiting.
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             OUT.clear();
+            Suspicion.forget();
             cooldown = new PerPlayerCooldown(InformantRules.COOLDOWN_TICKS);
         });
     }

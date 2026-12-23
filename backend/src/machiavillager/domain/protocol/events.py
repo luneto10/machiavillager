@@ -356,6 +356,7 @@ class GameEventData(ClosedModel):
         "blocks_broken",
         "took_scepter",
         "lost_scepter",
+        "traitor_exposed",
     ] = Field(
         description=(
             'What happened. "hit": the player hit him. "player_died": the player died. '
@@ -366,6 +367,7 @@ class GameEventData(ClosedModel):
             '"blocks_broken": the player broke blocks close to him, counted in one window. '
             '"took_scepter": the player seized the Scepter and rules the empire in his place. '
             '"lost_scepter": the player lost it again. '
+            '"traitor_exposed": a loyal player was found out and told so. '
             'The backend writes the sentence from this; the mod sends no text. Example: "hit".'
         )
     )
