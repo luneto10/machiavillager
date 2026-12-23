@@ -17,6 +17,7 @@ import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.minecraft.story.PlayerLedgers;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.Inventories;
+import io.github.luneto10.machiavillager.minecraft.comeback.ComebackData;
 import io.github.luneto10.machiavillager.minecraft.meeting.Tellings;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.ArrayList;
@@ -80,6 +81,7 @@ public final class DebtDeadlines {
             // Every third missed delivery costs a loyal player their place at his side.
             if (data.standingOf(debt.debtor()) == Faction.LOYAL && DebtRules.deserts(failedBefore + 1)) {
                 relationships = relationships.withCommitment(debt.debtor(), new Commitment(Stance.DISSIDENT, 0, now));
+                ComebackData.get(server).markDeserter(debt.debtor());
                 desert(server, debt);
             }
         }

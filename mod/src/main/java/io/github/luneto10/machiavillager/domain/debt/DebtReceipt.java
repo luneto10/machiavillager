@@ -43,7 +43,13 @@ public final class DebtReceipt {
             Map.entry("minecraft:blaze_rod", "varas de blaze"),
             Map.entry("minecraft:netherite_ingot", "barras de netherite"),
             Map.entry("minecraft:quartz", "quartzo"),
-            Map.entry("minecraft:ghast_tear", "lágrimas de ghast"));
+            Map.entry("minecraft:ghast_tear", "lágrimas de ghast"),
+            Map.entry("minecraft:diamond_block", "blocos de diamante"),
+            Map.entry("minecraft:wither_skeleton_skull", "cabeça de esqueleto Wither"),
+            Map.entry("minecraft:nether_star", "estrela do Nether"),
+            Map.entry("minecraft:elytra", "élitro"),
+            Map.entry("minecraft:heart_of_the_sea", "coração do mar"),
+            Map.entry("minecraft:nautilus_shell", "conchas de náutilo"));
 
     // The item as he says it: the English name is the id's path, with spaces for the underscores.
     /** The item as he says it in the world's language. */

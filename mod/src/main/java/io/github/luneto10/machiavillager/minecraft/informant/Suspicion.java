@@ -11,6 +11,7 @@ import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.informant.VerdictRules;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.Inventories;
+import io.github.luneto10.machiavillager.minecraft.comeback.ComebackData;
 import io.github.luneto10.machiavillager.minecraft.meeting.Tellings;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
@@ -67,6 +68,7 @@ public final class Suspicion {
     // He calls them in for it: what was heard, the verdict and the price, which is taken as he says it.
     private static void expose(MinecraftServer server, UUID id) {
         String heard = HEARD.getOrDefault(id, "...");
+        ComebackData.get(server).markDeserter(id);
         Tellings.add(
                 server,
                 id,
