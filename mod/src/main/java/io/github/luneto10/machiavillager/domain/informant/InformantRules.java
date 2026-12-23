@@ -41,8 +41,8 @@ public final class InformantRules {
     /** The hum's recording is stronger than the page's, so it is played this much fainter. */
     private static final double HUM_SHARE = 0.6;
 
-    /** Each time the player gets this much closer, he makes a noise, so the rise in volume can be heard. */
-    public static final double APPROACH_STEP = 3.0;
+    /** The shortest time between two hums: most of his noises are the page, so the hum stays rare. */
+    public static final int HUM_COOLDOWN_TICKS = 40 * 20;
 
     // Half of the widest view a player is assumed to have, in degrees: wider than the default, so he errs on unseen.
     private static final double VIEW_HALF_ANGLE = 75.0;

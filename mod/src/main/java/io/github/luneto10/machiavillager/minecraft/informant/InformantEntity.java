@@ -18,6 +18,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.core.Holder;
 import java.util.Random;
+import io.github.luneto10.machiavillager.domain.time.Cooldown;
 import io.github.luneto10.machiavillager.domain.time.Countdown;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -61,7 +62,7 @@ public class InformantEntity extends NpcBody implements Dressed {
     private UUID target;
     private String targetName = "";
     private boolean leaving;
-    private double noiseDistance;
+    private final Cooldown humCooldown = new Cooldown(InformantRules.HUM_COOLDOWN_TICKS);
     private int runTicksLeft = -1;
     private final Countdown noise = Countdown.randomBetween(
             InformantRules.MIN_NOISE_TICKS, InformantRules.MAX_NOISE_TICKS, new Random());
@@ -85,7 +86,6 @@ public class InformantEntity extends NpcBody implements Dressed {
         // He makes no footsteps; his only sounds are the two sent to the player he spies on.
         setSilent(true);
         // A turned page is how he arrives; the next noise comes after a random wait.
-        noiseDistance = distanceTo(player);
         rustle(player);
         noise.restart();
     }
@@ -133,10 +133,7 @@ public class InformantEntity extends NpcBody implements Dressed {
         if (!leaving) {
             if (!gone) {
                 getLookControl().setLookAt(player);
-                boolean closer = distanceTo(player) <= noiseDistance - InformantRules.APPROACH_STEP;
-                if (noise.tick() || closer) {
-                    noiseDistance = distanceTo(player);
-                    noise.restart();
+                if (noise.tick()) {
                     makeNoise(player);
                 }
             }
@@ -214,10 +211,10 @@ public class InformantEntity extends NpcBody implements Dressed {
     }
 
     private void makeNoise(ServerPlayer player) {
-        if (getRandom().nextBoolean()) {
-            rustle(player);
-        } else {
+        if (getRandom().nextBoolean() && humCooldown.tryUse(tickCount)) {
             hum(player);
+        } else {
+            rustle(player);
         }
     }
 
