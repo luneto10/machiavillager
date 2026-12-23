@@ -43,6 +43,7 @@ import io.github.luneto10.machiavillager.domain.bridge.ProtocolRules;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverOverheardVerdictAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
 import io.github.luneto10.machiavillager.domain.perception.QueryItem;
@@ -90,6 +91,7 @@ final class MessageEncoder {
             case Welcome welcome -> welcomeJson(welcome);
             case SpeakAction speak -> speakJson(speak);
             case SuggestRelationshipAction suggest -> suggestRelationshipJson(suggest);
+            case DeliverOverheardVerdictAction verdict -> overheardVerdictJson(verdict);
             case DeliverLinesAction deliver -> deliverLinesJson(deliver);
             case DeliverBlackBookAction deliver -> deliverBlackBookJson(deliver);
             case DeliverDiaryAction deliver -> deliverDiaryJson(deliver);
@@ -305,6 +307,13 @@ final class MessageEncoder {
         args.addProperty("answer", Wire.name(deliver.answer()));
         args.addProperty("line", deliver.line());
         return actionEnvelope("deliver_meeting_reply", deliver.requestId(), args, deliver.timeoutMs());
+    }
+
+    private static JsonObject overheardVerdictJson(DeliverOverheardVerdictAction verdict) {
+        JsonObject args = new JsonObject();
+        args.addProperty("player", verdict.player().toString());
+        args.addProperty("verdict", Wire.name(verdict.verdict()));
+        return actionEnvelope("deliver_overheard_verdict", verdict.requestId(), args, verdict.timeoutMs());
     }
 
     // The dev_model event: data.model only for a set, never an explicit null.

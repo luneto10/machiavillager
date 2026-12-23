@@ -42,6 +42,7 @@ import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
 import io.github.luneto10.machiavillager.domain.bridge.SettingsChangedEvent;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverOverheardVerdictAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.language.Profanity;
@@ -333,6 +334,7 @@ public final class BridgeLifecycle {
         switch (message) {
             case SpeakAction speak -> actions.speak(speak);
             case SuggestRelationshipAction suggest -> actions.suggestRelationship(suggest);
+            case DeliverOverheardVerdictAction verdict -> actions.deliverOverheardVerdict(verdict);
             case DeliverLinesAction deliver -> actions.deliverLines(deliver);
             case DeliverBlackBookAction book -> actions.deliverBlackBook(book);
             case DeliverDiaryAction diary -> actions.deliverDiary(diary);

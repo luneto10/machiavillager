@@ -51,6 +51,7 @@ import io.github.luneto10.machiavillager.domain.bridge.PlayerChatEvent;
 import io.github.luneto10.machiavillager.domain.bridge.QueryAction;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverOverheardVerdictAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
 import io.github.luneto10.machiavillager.domain.bridge.Welcome;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
@@ -121,6 +122,7 @@ final class MessageDecoder {
         return switch (string(object, "action")) {
             case "speak" -> speakAction(object);
             case "suggest_relationship" -> suggestRelationship(object);
+            case "deliver_overheard_verdict" -> overheardVerdict(object);
             case "deliver_lines" -> deliverLines(object);
             case "deliver_black_book" -> deliverBlackBook(object);
             case "deliver_diary" -> deliverDiary(object);
@@ -272,6 +274,15 @@ final class MessageDecoder {
                 wire(MeetingAnswer.class, string(args, "answer")),
                 string(args, "line"),
                 args.has("end") && args.get("end").getAsBoolean(),
+                timeoutMs(object));
+    }
+
+    private static DeliverOverheardVerdictAction overheardVerdict(JsonObject object) {
+        JsonObject args = args(object);
+        return new DeliverOverheardVerdictAction(
+                requestId(object),
+                uuid(args, "player"),
+                wire(MeetingAnswer.class, string(args, "verdict")),
                 timeoutMs(object));
     }
 

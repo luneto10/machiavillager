@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.domain.informant;
 
+import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 
 /** When the informant spies, from how far, and what makes him leave. Pure Java: no Minecraft imports. */
@@ -27,6 +28,9 @@ public final class InformantRules {
     /** How often the dice are rolled for each player, and how many sides they have: one side sends him. */
     public static final int ROLL_EVERY_TICKS = 30 * 20;
     public static final int ROLL_SIDES = 6;
+    /** A player in the Resistance is watched twice as often; one who stands with him, a third as often. */
+    public static final int RESISTANCE_ROLL_SIDES = 3;
+    public static final int LOYAL_ROLL_SIDES = 18;
 
     /**
      * His sounds are played this far from the player, toward him, so their loudness is ours to set: a sound played
@@ -51,6 +55,15 @@ public final class InformantRules {
     private static final double VIEW_DISTANCE = 64.0;
 
     private InformantRules() {}
+
+    /** The sides of the die for a player who stands on this side: one side sends him. */
+    public static int rollSides(Faction standing) {
+        return switch (standing) {
+            case RESISTANCE -> RESISTANCE_ROLL_SIDES;
+            case NEUTRAL -> ROLL_SIDES;
+            case LOYAL -> LOYAL_ROLL_SIDES;
+        };
+    }
 
     /** The volume of the turning page for a player this far from him: very soft, rising as they come closer. */
     public static float pageVolume(double distance) {

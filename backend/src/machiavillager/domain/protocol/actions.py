@@ -40,6 +40,7 @@ from machiavillager.domain.protocol.common import (
     PlayerUuid,
     QueryArg,
     QueryKind,
+    ReplyAnswer,
     SoundName,
     SpeakLine,
     TimeoutMs,
@@ -183,6 +184,38 @@ class SuggestRelationshipAction(ActionEnvelope):
             "Explicit null is rejected. Example: evt_01HZX8K2M9."
         ),
     )  # type: ignore[assignment]
+
+
+class DeliverOverheardVerdictArgs(ClosedModel):
+    """Arguments for deliver_overheard_verdict: one player and how their overheard words leaned."""
+
+    player: PlayerUuid = Field(
+        description=(
+            "The player the informant overheard, in canonical 8-4-4-4-12 form. Set by the backend "
+            'from the informant_report event. Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".'
+        )
+    )
+    verdict: ReplyAnswer = Field(
+        description=(
+            'How the overheard words stand on his rule: "agree" for him, "refuse" against him, '
+            '"unsure" for anything else. Example: "refuse".'
+        )
+    )
+
+
+class DeliverOverheardVerdictAction(ActionEnvelope):
+    """Backend says how overheard words stand on his rule. The mod decides what follows."""
+
+    action: Literal["deliver_overheard_verdict"] = Field(
+        description=(
+            'Name of the allowlisted action. "deliver_overheard_verdict" counts overheard words '
+            "for or against him; the mod only counts them against a player who stands as loyal."
+        )
+    )
+    args: DeliverOverheardVerdictArgs = Field(
+        description="Arguments for deliver_overheard_verdict. See DeliverOverheardVerdictArgs."
+    )
+    timeout_ms: TimeoutMs = timeout_ms_field()
 
 
 class DeliverLinesArgs(ClosedModel):
@@ -623,6 +656,7 @@ BackendAction = Annotated[
     | DeliverLinesAction
     | DeliverMeetingAction
     | DeliverMeetingReplyAction
+    | DeliverOverheardVerdictAction
     | ComeToAction
     | StopFollowingAction
     | PlaySoundAction

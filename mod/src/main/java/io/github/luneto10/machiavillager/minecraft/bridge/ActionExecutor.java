@@ -29,7 +29,9 @@ import io.github.luneto10.machiavillager.domain.meeting.MeetingReplies;
 import io.github.luneto10.machiavillager.domain.bridge.Reason;
 import io.github.luneto10.machiavillager.domain.bridge.SpeakAction;
 import io.github.luneto10.machiavillager.domain.bridge.StopFollowingAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverOverheardVerdictAction;
 import io.github.luneto10.machiavillager.domain.bridge.SuggestRelationshipAction;
+import io.github.luneto10.machiavillager.minecraft.informant.Suspicion;
 import io.github.luneto10.machiavillager.domain.lines.AffinityBand;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingScripts;
 import io.github.luneto10.machiavillager.domain.lines.LineKind;
@@ -300,6 +302,12 @@ public final class ActionExecutor {
         // Logged by meeting id and answer only, never the line text.
         Machiavillager.LOGGER.info("deliver_meeting_reply id={} answer={}",
                 action.meetingId(), Wire.name(action.answer()));
+    }
+
+    /** Words the informant overheard, judged by the backend; what they change is decided here. Server thread only. */
+    public void deliverOverheardVerdict(DeliverOverheardVerdictAction action) {
+        Suspicion.hear(server, action.player(), action.verdict());
+        status.succeededAtOnce(action.requestId());
     }
 
     /**

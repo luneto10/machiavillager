@@ -227,6 +227,12 @@ class MemoryTools:
     day: int | None = None
 
 
+class OverheardJudge(Protocol):
+    async def judge(self, lines: list[str]) -> ReplyAnswer | None:
+        """Whether the words are for him, against him or neither. None when no model answered."""
+        ...
+
+
 class GameBridge(Protocol):
     """Sends one action to the game and waits for its final status."""
 
