@@ -398,6 +398,11 @@ public final class StoryData extends SavedData {
                 .toList();
     }
 
+    /** Whether a debt of this player ran out in war and is still unpaid: the soldiers take them for an enemy. */
+    public boolean isDefaulter(UUID player) {
+        return debts.stream().anyMatch(debt -> debt.debtor().equals(player) && debt.defaulted());
+    }
+
     /** The first debt this player still owes him, empty when they owe nothing. */
     public Optional<Debt> openDebtOf(UUID player) {
         return debts.stream().filter(debt -> debt.debtor().equals(player) && debt.open()).findFirst();

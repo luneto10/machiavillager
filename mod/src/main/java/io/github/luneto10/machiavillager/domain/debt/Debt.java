@@ -32,6 +32,11 @@ public record Debt(int goalId, UUID debtor, String debtorName, String item, int 
         return owed - paid;
     }
 
+    /** Whether this debt already ran out in war and still marks the debtor. */
+    public boolean defaulted() {
+        return open() && dueTick == DebtRules.DEFAULTED;
+    }
+
     /** Whether anything is still owed. */
     public boolean open() {
         return remaining() > 0;
