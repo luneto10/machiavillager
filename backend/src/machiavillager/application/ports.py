@@ -373,6 +373,20 @@ class DiaryStore(Protocol):
         """Save the entry of this day, replacing the one it had."""
 
 
+class GazetteStore(Protocol):
+    """Keeps which days have a Gazette edition, in the world's own file."""
+
+    def gazette_due(self, before_day: int) -> tuple[int, str] | None:
+        """Return (day, chronicle text) of the newest day before before_day, when it is newer
+        than the last edition. None on a quiet stretch."""
+
+    def save_gazette(self, day: int) -> int:
+        """Record the edition of this day and return its number, counted from 1."""
+
+    def active_goals(self) -> list[Goal]:
+        """Return the open goals, debts among them."""
+
+
 class StoryStore(Protocol):
     """Keeps the secret story of the world: written once, in the world's own file."""
 
@@ -398,7 +412,9 @@ class SummaryStore(Protocol):
         """Return (id, line) of the lines after after_id outside the newest window, oldest first."""
 
 
-class WorldStore(MemoryStore, BookStore, DiaryStore, StoryStore, SummaryStore, Protocol):
+class WorldStore(
+    MemoryStore, BookStore, DiaryStore, GazetteStore, StoryStore, SummaryStore, Protocol
+):
     """What one world keeps: his notes, his Black Book, his diary and the rolling summaries."""
 
     def wipe(self) -> None:
@@ -413,6 +429,25 @@ class BookWriter(Protocol):
 
     async def write_entry(self, messages: list[PromptMessage]) -> str | None:
         """Return the raw entry text, or None on any failure. Never raises for provider problems."""
+
+
+@dataclass(frozen=True)
+class GazetteDraft:
+    """The text of one edition as the model wrote it, before the limits."""
+
+    front: str
+    palace: str
+    wanted: str
+
+
+class GazetteWriter(Protocol):
+    """Writes one edition of the Gazette from a built prompt."""
+
+    @property
+    def has_models(self) -> bool: ...
+
+    async def write_edition(self, messages: list[PromptMessage]) -> GazetteDraft | None:
+        """Return the draft, or None on any failure. Never raises for provider problems."""
 
 
 class SoldierNamer(Protocol):

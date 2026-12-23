@@ -121,4 +121,11 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         text TEXT NOT NULL
     );
     """,
+    # The days that have a Gazette edition; the text lives in the mod's save.
+    """
+    CREATE TABLE gazette (
+        day INTEGER PRIMARY KEY,
+        edition INTEGER NOT NULL
+    );
+    """,
 )

@@ -53,6 +53,15 @@ loom {
 	}
 }
 
+fabricApi {
+	// Game tests live in src/gametest. The server ones run as part of build; the client one takes screenshots
+	// with ./gradlew runClientGameTest.
+	configureTests {
+		createSourceSet = true
+		modId = "machiavillager-test"
+	}
+}
+
 repositories {
 	// Mod Menu and YACL are published on Modrinth; Modrinth's maven hosts them under the group maven.modrinth.
 	maven {

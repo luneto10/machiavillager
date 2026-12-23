@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager;
 
+import io.github.luneto10.machiavillager.minecraft.gazette.Newsstand;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.DevCommands;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
@@ -40,6 +41,7 @@ public class Machiavillager implements ModInitializer {
         ServerSettings.register(); // the settings sync and the operators' update: both ends before any player joins
         MemoryWipe.register();
         Scepter.register(); // who holds the Scepter, and the title when it changes hands
+        Newsstand.register(); // a Gazette that arrived while the village was unloaded waits for it
         Reinforcements.register(); // in the regime and in war he conscripts villagers now and then
         PlayerLedgers.register(); // join and leave keep each player's ledger, bridge or not
         Witnessing.register(); // kills and broken blocks in his sight, bridge or not

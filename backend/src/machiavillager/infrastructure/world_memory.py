@@ -92,6 +92,7 @@ WIPED_TABLES: Final[tuple[str, ...]] = (
     "moments",
     "chronicle",
     "diary",
+    "gazette",
     "story_seed",
 )
 
@@ -171,6 +172,24 @@ class WorldDatabase:
             (day, text),
         )
         self._connection.commit()
+
+    def gazette_due(self, before_day: int) -> tuple[int, str] | None:
+        row = self._connection.execute(
+            "SELECT day, text FROM chronicle WHERE day < ? AND day >"
+            " COALESCE((SELECT MAX(day) FROM gazette), -1) ORDER BY day DESC LIMIT 1",
+            (before_day,),
+        ).fetchone()
+        return None if row is None else (row[0], row[1])
+
+    def save_gazette(self, day: int) -> int:
+        with self._connection:
+            row = self._connection.execute(
+                "INSERT INTO gazette (day, edition)"
+                " VALUES (?, (SELECT COALESCE(MAX(edition), 0) + 1 FROM gazette))"
+                " RETURNING edition",
+                (day,),
+            ).fetchone()
+        return row[0]
 
     def story_seed(self) -> str | None:
         row = self._connection.execute("SELECT text FROM story_seed WHERE id = 1").fetchone()
