@@ -50,6 +50,7 @@ public class SkinClientGameTest implements FabricClientGameTest {
                     server,
                     new Throne(world.getConnection().getServerPlayer().getUUID(), server.overworld().getGameTime())));
             context.waitTicks(30);
+            context.takeScreenshot("coup-title");
             // The coup puts a title across the screen, over the characters.
             world.getServer().runCommand("title @p clear");
             context.waitTicks(60);

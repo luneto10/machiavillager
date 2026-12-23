@@ -107,9 +107,9 @@ public final class Scepter {
         return server.overworld().getGameTime();
     }
 
-    private static final Phrase FALLEN_TITLE = new Phrase("THE DICTATOR HAS FALLEN", "O DITADOR CAIU");
+    private static final Phrase FALLEN_TITLE = new Phrase("HE HAS FALLEN", "ELE CAIU");
     private static final Phrase FALLEN_SUBTITLE = new Phrase("%s holds the Scepter", "%s empunha o Cetro");
-    private static final Phrase RETURNS_TITLE = new Phrase("THE DICTATOR RETURNS", "O DITADOR RETORNA");
+    private static final Phrase RETURNS_TITLE = new Phrase("HE IS BACK", "ELE VOLTOU");
     private static final Phrase RETURNS_SUBTITLE =
             new Phrase("The Machiavillager takes the Scepter back", "O Machiavillager retoma o Cetro");
 
