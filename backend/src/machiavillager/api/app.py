@@ -16,6 +16,7 @@ from machiavillager.application.conversation_store import ConversationStore, pla
 from machiavillager.application.diary import DiaryKeeper
 from machiavillager.application.game_settings import GameSettings
 from machiavillager.application.handle_game_event import HandleGameEvent
+from machiavillager.application.handle_informant_report import HandleInformantReport
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
 from machiavillager.application.handle_meeting_reply import HandleMeetingReply
@@ -448,6 +449,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             effective, game_bridge, game_settings, persona, meeting_thread
         ),
         handle_soldier_recruited=_build_soldier_naming(effective, game_bridge, game_settings),
+        # Storing needs no model, so the report is kept even with no key set.
+        handle_informant_report=HandleInformantReport(world_session, on_activity=on_activity),
         handle_game_event=HandleGameEvent(
             chat_store,
             time.monotonic,

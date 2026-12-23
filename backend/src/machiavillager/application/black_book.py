@@ -131,6 +131,7 @@ class BlackBookKeeper:
             self._requests(name),
             language=self._language(),
             profanity=self._profanity(),
+            heard=[(item.source, item.text) for item in self._memories.hearsay(name)],
         )
 
         text = await self._writer.write_entry(messages)
