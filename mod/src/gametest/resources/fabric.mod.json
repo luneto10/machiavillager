@@ -9,6 +9,7 @@
 		"fabric-gametest": ["io.github.luneto10.machiavillager.gametest.GazetteGameTest"],
 		"fabric-client-gametest": [
 			"io.github.luneto10.machiavillager.gametest.GazetteClientGameTest",
+			"io.github.luneto10.machiavillager.gametest.InformantClientGameTest",
 			"io.github.luneto10.machiavillager.gametest.SkinClientGameTest"
 		]
 	},
