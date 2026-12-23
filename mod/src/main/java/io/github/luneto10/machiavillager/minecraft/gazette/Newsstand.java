@@ -1,5 +1,8 @@
 package io.github.luneto10.machiavillager.minecraft.gazette;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import io.github.luneto10.machiavillager.domain.book.GazettePages;
 import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.story.Phase;
@@ -10,7 +13,6 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
@@ -21,6 +23,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -115,9 +119,20 @@ public final class Newsstand {
                 Blocks.OAK_SIGN.defaultBlockState().setValue(BlockStateProperties.ROTATION_16, rotation),
                 Block.UPDATE_ALL);
         if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
-            sign.updateText(text -> text.setMessage(1, Component.literal(GazettePages.name(language))), true);
+            sign.updateText(blank -> titled(GazettePages.name(language)), SignTextSlot.FRONT);
         }
         return at;
+    }
+
+    // Read through the codec: the title on the second line of an otherwise blank sign.
+    private static SignText titled(String title) {
+        JsonArray lines = new JsonArray();
+        for (String line : new String[] {"", title, "", ""}) {
+            lines.add(line);
+        }
+        JsonObject text = new JsonObject();
+        text.add("messages", lines);
+        return SignText.CODEC.parse(JsonOps.INSTANCE, text).getOrThrow();
     }
 
     // Our lectern, empty or holding his paper, or ground that became free again.
