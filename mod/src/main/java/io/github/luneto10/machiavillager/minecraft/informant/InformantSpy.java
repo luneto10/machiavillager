@@ -57,7 +57,8 @@ public final class InformantSpy {
         long now = server.overworld().getGameTime();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (cooldown.isReady(player.getUUID(), now)
-                    && ThreadLocalRandom.current().nextInt(InformantRules.ROLL_SIDES) == 0) {
+                    && ThreadLocalRandom.current().nextInt(InformantRules.rollSides(StoryData.get(server).standingOf(player.getUUID())))
+                            == 0) {
                 send(server, player);
             }
         }

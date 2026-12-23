@@ -310,7 +310,8 @@ once.
 
 `informant_report` (mod to backend) carries one player (uuid and name) and 1 to 8 public chat lines the informant
 heard them say, each at most 256 characters like any chat line. The mod sends it the moment the informant
-vanishes, whether he was caught or not. It never carries private `@m` messages. No reply is expected.
+vanishes, whether he was caught or not. The backend answers with `deliver_overheard_verdict` when a model
+finds the words for or against him; the mod alone decides what that changes. It never carries private `@m` messages. No reply is expected.
 
 ## Consequences
 

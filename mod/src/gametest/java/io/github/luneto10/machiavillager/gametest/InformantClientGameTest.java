@@ -1,10 +1,13 @@
 package io.github.luneto10.machiavillager.gametest;
 
+import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.informant.InformantRules;
+import io.github.luneto10.machiavillager.domain.meeting.MeetingAnswer;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.minecraft.informant.InformantEntity;
 import io.github.luneto10.machiavillager.minecraft.informant.InformantSpot;
 import io.github.luneto10.machiavillager.minecraft.informant.InformantSpy;
+import io.github.luneto10.machiavillager.minecraft.informant.Suspicion;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -85,9 +88,24 @@ public class InformantClientGameTest implements FabricClientGameTest {
             world.getServer().runOnServer(server -> check(out[0].isRemoved(), "he did not vanish"));
             context.takeScreenshot("informant-vanished");
 
-            // With the Machiavillager in view he does not come.
+            // A loyal player overheard against him twice is exposed, not once.
             world.getServer().runCommand("execute as @p at @s rotated ~ 0 run summon machiavillager:machiavillager ^ ^ ^5");
             context.waitTicks(10);
+            world.getServer().runOnServer(server -> {
+                var id = world.getConnection().getServerPlayer().getUUID();
+                StoryData data = StoryData.get(server);
+                data.setFaction(id, Faction.LOYAL);
+                Suspicion.hear(server, id, MeetingAnswer.REFUSE);
+                check(data.standingOf(id) == Faction.LOYAL, "exposed by one report");
+                Suspicion.hear(server, id, MeetingAnswer.REFUSE);
+                check(data.standingOf(id) == Faction.RESISTANCE, "not exposed by two reports");
+                var machi = MachiavillagerLookup.find(server).orElseThrow(() -> new AssertionError("no Machi"));
+                world.getConnection().getServerPlayer().lookAt(EntityAnchorArgument.Anchor.EYES, machi.getEyePosition());
+            });
+            context.waitTicks(20);
+            context.takeScreenshot("informant-exposed");
+
+            // With the Machiavillager in view he does not come.
             world.getServer().runOnServer(server -> {
                 var player = world.getConnection().getServerPlayer();
                 var machi = MachiavillagerLookup.find(server).orElseThrow(() -> new AssertionError("no Machi"));

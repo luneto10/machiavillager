@@ -44,6 +44,7 @@ from machiavillager.infrastructure.llm_diary_writer import LlmDiaryWriter
 from machiavillager.infrastructure.llm_gazette_writer import LlmGazetteWriter
 from machiavillager.infrastructure.llm_meeting_reply_writer import LlmMeetingReplyWriter
 from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
+from machiavillager.infrastructure.llm_overheard_judge import LlmOverheardJudge
 from machiavillager.infrastructure.llm_soldier_namer import LlmSoldierNamer
 from machiavillager.infrastructure.llm_story_writer import LlmStoryWriter
 from machiavillager.infrastructure.llm_summary_writer import LlmSummaryWriter
@@ -495,7 +496,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ),
         handle_soldier_recruited=_build_soldier_naming(effective, game_bridge, game_settings),
         # Storing needs no model, so the report is kept even with no key set.
-        handle_informant_report=HandleInformantReport(world_session, on_activity=on_activity),
+        handle_informant_report=HandleInformantReport(
+            world_session,
+            on_activity=on_activity,
+            judge=LlmOverheardJudge.from_settings(effective),
+            bridge=game_bridge,
+            new_request_id=new_request_id,
+        ),
         handle_game_event=HandleGameEvent(
             chat_store,
             time.monotonic,
