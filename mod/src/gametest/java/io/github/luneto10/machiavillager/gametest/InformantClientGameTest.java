@@ -86,7 +86,7 @@ public class InformantClientGameTest implements FabricClientGameTest {
             context.takeScreenshot("informant-vanished");
 
             // With the Machiavillager in view he does not come.
-            world.getServer().runCommand("execute as @p at @s run summon machiavillager:machiavillager ^ ^ ^5");
+            world.getServer().runCommand("execute as @p at @s rotated ~ 0 run summon machiavillager:machiavillager ^ ^ ^5");
             context.waitTicks(10);
             world.getServer().runOnServer(server -> {
                 var player = world.getConnection().getServerPlayer();

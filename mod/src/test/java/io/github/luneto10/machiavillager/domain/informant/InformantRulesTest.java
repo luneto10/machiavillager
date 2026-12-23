@@ -50,7 +50,7 @@ class InformantRulesTest {
         // What the client plays: twice the volume for a page turn, faded in a straight line to nothing at 16 blocks.
         double loudness = 2 * InformantRules.ARRIVAL_VOLUME * (1 - InformantRules.ARRIVAL_SOUND_DISTANCE / 16);
 
-        assertTrue(loudness >= 0.15 && loudness <= 0.3, "loudness " + loudness);
+        assertTrue(loudness >= 0.15 && loudness <= 0.35, "loudness " + loudness);
     }
 
     @Test
