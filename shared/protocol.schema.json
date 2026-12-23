@@ -1194,7 +1194,7 @@
     },
     "InformantReportEvent": {
       "additionalProperties": false,
-      "description": "Mod reports that the informant got away with what he heard. No reply is expected.",
+      "description": "Mod reports what the informant heard, as soon as he vanishes. No reply is expected.",
       "properties": {
         "v": {
           "const": 1,
@@ -1221,7 +1221,7 @@
           "type": "string"
         },
         "occurred_at": {
-          "description": "When the mod saw the informant leave, from the mod's clock, in UTC with the Z suffix. Example: 2026-10-18T12:00:00Z.",
+          "description": "When the mod saw the informant vanish, from the mod's clock, in UTC with the Z suffix. Example: 2026-10-18T12:00:00Z.",
           "format": "date-time",
           "title": "Occurred At",
           "type": "string"

@@ -17,8 +17,6 @@ import net.minecraft.network.chat.ChatType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 
 /**
@@ -67,11 +65,14 @@ public final class InformantSpy {
 
     /**
      * Sends him after this player now, without the dice or the cooldown. Empty when he does not spy in this phase,
-     * one is already out for the player, or there is no good spot.
+     * one is already out for the player, the player can see the Machiavillager, or there is no good spot.
      */
     public static Optional<InformantEntity> send(MinecraftServer server, ServerPlayer player) {
         InformantEntity out = OUT.get(player.getUUID());
-        if (!spies(server) || player.isSpectator() || (out != null && !out.isRemoved())) {
+        if (!spies(server)
+                || player.isSpectator()
+                || (out != null && !out.isRemoved())
+                || InformantSpot.seesMachi(player)) {
             return Optional.empty();
         }
         ServerLevel level = player.level();
@@ -84,8 +85,6 @@ public final class InformantSpy {
         informant.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         informant.spyOn(player);
         level.addFreshEntity(informant);
-        // A quiet page turning where he stands: the only warning.
-        level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.NEUTRAL, 1.0f, 1.0f);
         OUT.put(player.getUUID(), informant);
         cooldown.markUsed(player.getUUID(), server.overworld().getGameTime());
         return Optional.of(informant);

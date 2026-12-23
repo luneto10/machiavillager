@@ -547,12 +547,12 @@ class InformantReportData(ClosedModel):
 
 
 class InformantReportEvent(EventEnvelope):
-    """Mod reports that the informant got away with what he heard. No reply is expected."""
+    """Mod reports what the informant heard, as soon as he vanishes. No reply is expected."""
 
     event: Literal["informant_report"] = Field(
         description='Name of the event. "informant_report" carries what the informant heard.'
     )
-    occurred_at: AwareDatetime = occurred_at_field("saw the informant leave")
+    occurred_at: AwareDatetime = occurred_at_field("saw the informant vanish")
     data: InformantReportData = Field(
         description="Who was heard and what. See InformantReportData."
     )

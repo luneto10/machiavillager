@@ -1,6 +1,7 @@
 package io.github.luneto10.machiavillager.minecraft.informant;
 
 import io.github.luneto10.machiavillager.domain.informant.InformantRules;
+import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.npc.SafeTeleport;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -64,6 +65,16 @@ public final class InformantSpot {
         return level.players().stream()
                 .anyMatch(player -> !player.isSpectator()
                         && (sees(level, player, feet.add(0, HEAD, 0)) || sees(level, player, feet.add(0, LEGS, 0))));
+    }
+
+    /** Whether this player could be looking at the Machiavillager: he never needs a spy while he is right there. */
+    static boolean seesMachi(ServerPlayer player) {
+        ServerLevel level = player.level();
+        return MachiavillagerLookup.find(level.getServer())
+                .filter(machi -> machi.level() == level)
+                .filter(machi -> sees(level, player, machi.position().add(0, HEAD, 0))
+                        || sees(level, player, machi.position().add(0, LEGS, 0)))
+                .isPresent();
     }
 
     private static boolean sees(ServerLevel level, ServerPlayer player, Vec3 point) {

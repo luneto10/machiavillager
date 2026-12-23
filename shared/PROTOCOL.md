@@ -6428,7 +6428,7 @@ Must be one of:
 | **Additional properties** | Not allowed                  |
 | **Defined in**            | #/$defs/InformantReportEvent |
 
-**Description:** Mod reports that the informant got away with what he heard. No reply is expected.
+**Description:** Mod reports what the informant heard, as soon as he vanishes. No reply is expected.
 
 | Property                                         | Pattern | Type   | Deprecated | Definition                     | Title/Description   |
 | ------------------------------------------------ | ------- | ------ | ---------- | ------------------------------ | ------------------- |
@@ -6503,7 +6503,7 @@ Specific value: `"informant_report"`
 | **Required** | Yes         |
 | **Format**   | `date-time` |
 
-**Description:** When the mod saw the informant leave, from the mod's clock, in UTC with the Z suffix. Example: 2026-10-18T12:00:00Z.
+**Description:** When the mod saw the informant vanish, from the mod's clock, in UTC with the Z suffix. Example: 2026-10-18T12:00:00Z.
 
 #### <a name="oneOf_i4_oneOf_i9_data"></a>5.10.6. Property `Machiavillager bridge protocol > oneOf > item 4 > oneOf > InformantReportEvent > data`
 

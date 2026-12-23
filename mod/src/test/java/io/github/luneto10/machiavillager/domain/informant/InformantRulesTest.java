@@ -33,8 +33,24 @@ class InformantRulesTest {
     }
 
     @Test
-    void fleeDistance_isUnderTheNearestSpot() {
-        assertTrue(InformantRules.FLEE_DISTANCE < InformantRules.MIN_DISTANCE);
+    void catchDistance_isUnderTheNearestSpot() {
+        assertTrue(InformantRules.CATCH_DISTANCE < InformantRules.MIN_DISTANCE);
+    }
+
+    @Test
+    void sounds_growAsThePlayerComesCloser() {
+        float previous = 0;
+        for (int distance = InformantRules.MAX_DISTANCE; distance >= InformantRules.CATCH_DISTANCE; distance--) {
+            float page = InformantRules.pageVolume(distance);
+            assertTrue(page > previous && InformantRules.humVolume(distance) < page, "at " + distance);
+            previous = page;
+        }
+    }
+
+    @Test
+    void sounds_stayVerySoftAtAnyDistance() {
+        assertTrue(InformantRules.pageVolume(0) <= 0.25f, "near " + InformantRules.pageVolume(0));
+        assertTrue(InformantRules.pageVolume(InformantRules.MAX_DISTANCE) < InformantRules.pageVolume(0) / 3);
     }
 
     @Test
@@ -50,15 +66,5 @@ class InformantRulesTest {
         assertEquals(HeardLines.MAX_LINES, lines.size());
         assertFalse(lines.contains("first"));
         assertEquals(HeardLines.MAX_LENGTH, lines.getLast().length());
-    }
-
-    @Test
-    void heardLines_clearForgetsEverything() {
-        HeardLines heard = new HeardLines();
-        heard.add("bread");
-
-        heard.clear();
-
-        assertTrue(heard.lines().isEmpty());
     }
 }

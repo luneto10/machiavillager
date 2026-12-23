@@ -5,10 +5,12 @@ import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.minecraft.informant.InformantEntity;
 import io.github.luneto10.machiavillager.minecraft.informant.InformantSpot;
 import io.github.luneto10.machiavillager.minecraft.informant.InformantSpy;
+import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 
@@ -62,34 +64,36 @@ public class InformantClientGameTest implements FabricClientGameTest {
                 var player = world.getConnection().getServerPlayer();
                 check(out[0].isAlive(), "he vanished while watched");
                 var toHim = out[0].position().subtract(player.position()).multiply(1, 0, 1).normalize();
-                var near = out[0].position().subtract(toHim.scale(5));
+                var near = out[0].position().subtract(toHim.scale(6));
                 player.teleportTo(near.x, player.getY(), near.z);
-            });
-            context.waitTicks(3);
-            context.getInput().lookAt(out[0].blockPosition().above());
-            context.waitTicks(2);
-            context.takeScreenshot("informant-approached");
-
-            world.getServer().runOnServer(server -> {
-                var player = world.getConnection().getServerPlayer();
-                check(out[0].isLeaving(), "he did not flee");
-                out[0].hurtServer(server.overworld(), server.overworld().damageSources().playerAttack(player), 1);
-                check(out[0].heard().isEmpty(), "caught, he still remembers");
             });
             context.waitTicks(3);
             context.getInput().lookAt(out[0].blockPosition().above());
             context.waitTicks(2);
             context.takeScreenshot("informant-caught");
 
-            // Looking the other way, he is gone.
-            BlockPos[] behind = new BlockPos[1];
+            // No click needed: coming close caught him, he keeps what he heard and runs.
+            world.getServer().runOnServer(server -> {
+                check(out[0].isCaught(), "coming close did not catch him");
+                check(out[0].heard().size() == 1, "caught, he forgot what he heard");
+            });
+            context.waitTicks(InformantRules.RUN_TICKS - 5);
+            context.getInput().lookAt(out[0].blockPosition().above());
+            context.waitTicks(8);
+            context.takeScreenshot("informant-puff");
+            context.waitTicks(10);
+            world.getServer().runOnServer(server -> check(out[0].isRemoved(), "he did not vanish"));
+            context.takeScreenshot("informant-vanished");
+
+            // With the Machiavillager in view he does not come.
+            world.getServer().runCommand("execute as @p at @s rotated ~ 0 run summon machiavillager:machiavillager ^ ^ ^5");
+            context.waitTicks(10);
             world.getServer().runOnServer(server -> {
                 var player = world.getConnection().getServerPlayer();
-                behind[0] = BlockPos.containing(player.position().scale(2).subtract(out[0].position()));
+                var machi = MachiavillagerLookup.find(server).orElseThrow(() -> new AssertionError("no Machi"));
+                player.lookAt(EntityAnchorArgument.Anchor.EYES, machi.getEyePosition());
+                check(InformantSpy.send(server, player).isEmpty(), "he came with the Machiavillager in view");
             });
-            context.getInput().lookAt(behind[0].above());
-            context.waitTicks(20);
-            world.getServer().runOnServer(server -> check(out[0].isRemoved(), "he stayed although nobody looked"));
         }
     }
 
