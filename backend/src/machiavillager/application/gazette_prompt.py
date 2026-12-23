@@ -92,7 +92,7 @@ TRAITOR_PATTERN: Final = re.compile(r"(\w{1,16}) was declared a traitor to the E
 
 
 def traitor_notice(events: str, language: str) -> str:
-    """The line naming the day's traitors, written here so no model can leave a name out. Empty with none."""
+    """The line naming the day's traitors, written by code so no model can drop a name."""
 
     names = list(dict.fromkeys(TRAITOR_PATTERN.findall(events)))
     if not names:
