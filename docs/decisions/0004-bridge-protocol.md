@@ -299,6 +299,13 @@ Unknown fields are rejected, never silently ignored.
 - **Why:** the plan is a real thing in the world, so the model must not invent it. The mod owns the state,
   and the scheme it rolled is the one the game reads.
 
+## The Gazette of the Empire
+
+`deliver_gazette` (backend to mod) carries one whole edition: the game day, the edition number and 1 to 4
+sections of at most 450 characters, each of kind `front`, `palace`, `source` or `wanted`. The mod writes the
+headings and splits sections into book pages. Each edition replaces the last. The mod answers `succeeded` at
+once. The informant's `informant_report` event is not part of this change.
+
 ## Consequences
 
 - The bridge has its own thread and queue and hands work to the server thread with `server.execute`.

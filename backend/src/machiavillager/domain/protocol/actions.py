@@ -1,5 +1,6 @@
 """Actions the backend asks the mod to run: speak, suggest_relationship, deliver_lines,
-come_to, stop_following, play_sound, query, deliver_black_book, deliver_diary and track_debt. The
+come_to, stop_following, play_sound, query, deliver_black_book, deliver_diary, deliver_gazette and
+track_debt. The
 meeting actions
 are in meeting.py.
 
@@ -478,6 +479,59 @@ class DeliverDiaryAction(ActionEnvelope):
     timeout_ms: TimeoutMs = timeout_ms_field(5000)
 
 
+# One edition of the Gazette of the Empire. The mod splits each section into book pages.
+MAX_GAZETTE_SECTIONS: Final = 4
+MAX_GAZETTE_SECTION_LENGTH: Final = 450
+
+GazetteSectionKind = Literal["front", "palace", "source", "wanted"]
+
+
+class GazetteSection(ClosedModel):
+    """One section of a Gazette edition: what he wants the village to read."""
+
+    kind: GazetteSectionKind = Field(
+        description=(
+            '"front" is the front page, "palace" what he saw, "source" an anonymous source and '
+            '"wanted" the wanted and debts. The mod writes the headings.'
+        )
+    )
+    text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_GAZETTE_SECTION_LENGTH)] = (
+        Field(
+            description=(
+                "The section text in his voice, 1 to 450 characters. Never logged at INFO. "
+                'Example: "Bread output is up. So is loyalty."'
+            )
+        )
+    )
+
+
+class DeliverGazetteArgs(ClosedModel):
+    """Arguments for deliver_gazette: the current edition, which replaces the one on the lectern."""
+
+    day: int = Field(
+        ge=0, description="The Minecraft day the edition is about, counted from 0. Example: 12."
+    )
+    edition: int = Field(ge=1, description="The edition number, counted from 1. Example: 3.")
+    sections: Annotated[
+        list[GazetteSection], Field(min_length=1, max_length=MAX_GAZETTE_SECTIONS)
+    ] = Field(description="The sections of the edition, 1 to 4, in reading order.")
+
+
+class DeliverGazetteAction(ActionEnvelope):
+    """Backend sends a Gazette edition; the mod keeps the latest and puts it on the lectern."""
+
+    action: Literal["deliver_gazette"] = Field(
+        description=(
+            'Name of the allowlisted action. "deliver_gazette" replaces the edition the village '
+            "reads. The mod answers succeeded at once."
+        )
+    )
+    args: DeliverGazetteArgs = Field(
+        description="Arguments for deliver_gazette. See DeliverGazetteArgs."
+    )
+    timeout_ms: TimeoutMs = timeout_ms_field(5000)
+
+
 class TrackDebtArgs(ClosedModel):
     """Arguments for track_debt: the debt goal, the player who owes, and how much."""
 
@@ -575,6 +629,7 @@ BackendAction = Annotated[
     | QueryAction
     | DeliverBlackBookAction
     | DeliverDiaryAction
+    | DeliverGazetteAction
     | TrackDebtAction
     | NameSoldierAction,
     Field(discriminator="action"),

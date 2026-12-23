@@ -15,7 +15,9 @@ import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.BookEntry;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverGazetteAction;
 import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
+import io.github.luneto10.machiavillager.domain.bridge.GazetteSection;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NameSoldierAction;
 import io.github.luneto10.machiavillager.domain.bridge.SoldierRecruitedEvent;
@@ -90,6 +92,7 @@ final class MessageEncoder {
             case DeliverLinesAction deliver -> deliverLinesJson(deliver);
             case DeliverBlackBookAction deliver -> deliverBlackBookJson(deliver);
             case DeliverDiaryAction deliver -> deliverDiaryJson(deliver);
+            case DeliverGazetteAction deliver -> deliverGazetteJson(deliver);
             case NameSoldierAction name -> nameSoldierJson(name);
             case ComeToAction come -> comeToJson(come);
             case StopFollowingAction stop -> stopFollowingJson(stop);
@@ -217,6 +220,21 @@ final class MessageEncoder {
         JsonObject args = new JsonObject();
         args.add("entries", entries);
         return actionEnvelope("deliver_diary", deliver.requestId(), args, deliver.timeoutMs());
+    }
+
+    private static JsonObject deliverGazetteJson(DeliverGazetteAction deliver) {
+        JsonArray sections = new JsonArray();
+        for (GazetteSection section : deliver.sections()) {
+            JsonObject json = new JsonObject();
+            json.addProperty("kind", Wire.name(section.kind()));
+            json.addProperty("text", section.text());
+            sections.add(json);
+        }
+        JsonObject args = new JsonObject();
+        args.addProperty("day", deliver.day());
+        args.addProperty("edition", deliver.edition());
+        args.add("sections", sections);
+        return actionEnvelope("deliver_gazette", deliver.requestId(), args, deliver.timeoutMs());
     }
 
     private static JsonObject comeToJson(ComeToAction come) {
