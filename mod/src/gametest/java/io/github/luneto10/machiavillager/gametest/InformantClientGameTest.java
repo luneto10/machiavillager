@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.gametest;
 
 import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.informant.InformantRules;
+import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingAnswer;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.minecraft.informant.InformantEntity;
@@ -88,7 +89,9 @@ public class InformantClientGameTest implements FabricClientGameTest {
             world.getServer().runOnServer(server -> check(out[0].isRemoved(), "he did not vanish"));
             context.takeScreenshot("informant-vanished");
 
-            // A loyal player overheard against him is warned the first time and exposed the second.
+            // A loyal player overheard against him is warned the first time and exposed the second, in Portuguese.
+            world.getServer().runOnServer(server ->
+                    StoryData.get(server).setSettings(NpcLanguage.PORTUGUESE_BR, io.github.luneto10.machiavillager.domain.language.Profanity.MILD));
             world.getServer().runCommand("execute as @p at @s rotated ~ 0 run summon machiavillager:machiavillager ^ ^ ^5");
             context.waitTicks(10);
             world.getServer().runOnServer(server -> {

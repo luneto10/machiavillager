@@ -16,22 +16,17 @@ public final class VerdictRules {
     /** His lines at the meeting, in order: who, what was heard, the verdict, the price and the way back. */
     public static List<Phrase> speech(String name, String heard, int taken) {
         List<Phrase> lines = new ArrayList<>();
-        lines.add(new Phrase("%s. Stand still. We are going to talk about what you said.",
-                "%s. Fique aí. Vamos conversar sobre o que você disse.").with(name));
-        lines.add(new Phrase("My informant heard you: \"%s\". That is twice now that you speak against me.",
-                "O meu Delator ouviu: \"%s\". É a segunda vez que você fala contra mim.").with(heard));
-        lines.add(new Phrase("I called you one of mine. Today I call you a traitor.",
-                "Eu te chamei de aliado. Hoje eu te chamo de traidor."));
+        lines.add(new Phrase("%s. Stand still.", "%s. Fique aí.").with(name));
+        lines.add(new Phrase("My informant heard you, twice: \"%s\".", "O meu Delator ouviu você duas vezes: \"%s\".")
+                .with(heard));
+        lines.add(new Phrase("You are a traitor.", "Você é um traidor."));
         lines.add(taken > 0
-                ? new Phrase("Your punishment: the army keeps %s of your emeralds.",
-                        "Sua punição: o exército fica com %s das suas esmeraldas.").with(Integer.toString(taken))
-                : new Phrase("You carry no emeralds for me to take. Count yourself lucky.",
-                        "Você não carrega esmeraldas para eu tomar. Dê-se por sortudo."));
+                ? new Phrase("The army keeps %s of your emeralds.", "O exército fica com %s das suas esmeraldas.")
+                        .with(Integer.toString(taken))
+                : new Phrase("No emeralds to take. Lucky you.", "Sem esmeraldas para tomar. Sorte sua."));
         lines.add(new Phrase(
-                "My soldiers will watch you, and tomorrow the Gazette tells everyone. Agree with me at our next two "
-                        + "meetings, and I may forget it.",
-                "Meus soldados vão vigiar você, e amanhã o jornal conta para todos. Concorde comigo nas nossas "
-                        + "próximas duas reuniões, e talvez eu esqueça."));
+                "Soldiers will shun you and the informant will watch you. Agree at your next two meetings to be forgiven.",
+                "Os soldados vão te evitar e o Delator vai te vigiar. Concorde nas próximas duas reuniões para ser perdoado."));
         return lines;
     }
 }

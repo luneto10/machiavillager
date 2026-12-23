@@ -29,8 +29,8 @@ import net.minecraft.world.item.Items;
 public final class Suspicion {
     // The first warning is his own voice; the rest is the game telling the player plainly what happened.
     private static final Phrase NOTED = new Phrase(
-            "My informant heard you say: \"%s\". There is still time to stop.",
-            "O meu Delator ouviu você dizer: \"%s\". Ainda dá tempo de parar.");
+            "My informant heard: \"%s\". You can still stop.",
+            "O Delator ouviu: \"%s\". Ainda dá tempo de parar.");
     // The last thing the informant heard from each player, to quote back to them. Server thread only.
     private static final Map<UUID, String> HEARD = new HashMap<>();
     // Traitors he still has to call in, with what was heard from each. Not saved: a restart drops the meeting.

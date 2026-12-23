@@ -16,6 +16,14 @@ class VerdictRulesTest {
     }
 
     @Test
+    void everyLine_isShortEnoughForTheChat() {
+        VerdictRules.speech("Ana", "no", 4).forEach(line -> {
+            assertTrue(line.english().length() <= 110, line.english());
+            assertTrue(line.portuguese().length() <= 110, line.portuguese());
+        });
+    }
+
+    @Test
     void theSpeech_saysWhatWasHeardAndWhatWasTaken() {
         var lines = VerdictRules.speech("Ana", "down with him", 4).stream()
                 .map(line -> line.in(NpcLanguage.PORTUGUESE_BR))
