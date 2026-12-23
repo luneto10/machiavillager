@@ -53,6 +53,8 @@ public final class PlayerChatReporter {
             return Optional.empty();
         }
 
+        // Before the snapshot: talking to him ends his boredom, so a bored mood never answers this very line.
+        npc.noticed();
         NpcSnapshot snapshot = snapshot(server, level, npc, sender, cameRecently);
         Commitment commitment = StoryData.get(server).relationships().commitmentOf(sender.getUUID());
         Optional<Stance> stance = StoryData.get(server).relationships().storedStance(sender.getUUID());
