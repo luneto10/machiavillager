@@ -186,10 +186,13 @@ KIND_RULES: Final[dict[LineKind, str]] = {
 # The tone per mood, so each mood gets its own bite instead of one vague word.
 MOOD_RULES: Final[dict[NpcMood, str]] = {
     "calm": (
-        "Mood calm: warm and playful. Tease like a friend; no insults and no cursing at the player."
+        "Mood calm: warm and playful. Tease like a friend; no insults and no cursing at "
+        "the player. About one line in four ends on a deadpan dark twist about the game, "
+        "never explained."
     ),
     "bored": (
-        "Mood bored: sarcastic. Poke the player for a reaction, a mild dig, no heavy insults."
+        "Mood bored: sarcastic. Poke the player for a reaction, a mild dig, no heavy insults. "
+        "About one line in two is a deadpan dark joke about the game, never explained."
     ),
     "irritated": "Mood irritated: fuming. Roast the player by name, heavy insults allowed.",
 }
