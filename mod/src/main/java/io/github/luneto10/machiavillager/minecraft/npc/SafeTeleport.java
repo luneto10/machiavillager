@@ -93,7 +93,8 @@ public final class SafeTeleport {
         return true;
     }
 
-    private static boolean isSafe(PathfinderMob mob, BlockPos pos) {
+    /** Whether the mob could stand here: walkable ground, not on leaves, and room for its body. */
+    public static boolean isSafe(PathfinderMob mob, BlockPos pos) {
         if (WalkNodeEvaluator.getPathTypeStatic(mob, pos) != PathType.WALKABLE) {
             return false;
         }

@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.minecraft;
 
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.minecraft.army.SoldierEntity;
+import io.github.luneto10.machiavillager.minecraft.informant.InformantEntity;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -33,10 +34,23 @@ public class ModEntities {
                     .sized(0.6f, 1.95f)
                     .build(SOLDIER_KEY));
 
+    private static final ResourceKey<EntityType<?>> INFORMANT_KEY = ResourceKey.create(
+            Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(Machiavillager.MOD_ID, "informant"));
+
+    // Never saved: a visit ends with the server.
+    public static final EntityType<InformantEntity> INFORMANT = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE,
+            INFORMANT_KEY,
+            EntityType.Builder.of(InformantEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f)
+                    .noSave()
+                    .build(INFORMANT_KEY));
+
     private ModEntities() {}
 
     public static void register() {
         FabricDefaultAttributeRegistry.register(MACHIAVILLAGER, MachiavillagerEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(INFORMANT, InformantEntity.createAttributes());
     }
 }

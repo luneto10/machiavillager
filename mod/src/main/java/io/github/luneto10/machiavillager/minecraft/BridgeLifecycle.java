@@ -13,6 +13,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingReplyAction;
 import io.github.luneto10.machiavillager.domain.bridge.EventIds;
 import io.github.luneto10.machiavillager.domain.bridge.GameEvent;
+import io.github.luneto10.machiavillager.domain.bridge.InformantReportEvent;
 import io.github.luneto10.machiavillager.domain.bridge.GameEventKind;
 import io.github.luneto10.machiavillager.domain.army.Rank;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
@@ -54,6 +55,7 @@ import io.github.luneto10.machiavillager.minecraft.bridge.RelationshipNudger;
 import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
 import io.github.luneto10.machiavillager.minecraft.npc.NpcSpeech;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -185,6 +187,19 @@ public final class BridgeLifecycle {
         }
         session.client().trySend(new GameEvent(
                 EventIds.newEventId(), Instant.now(), player.getUUID(), player.getPlainTextName(), kind));
+    }
+
+    /**
+     * Sends what the informant got away with. Dropped silently when the bridge is off or the link is down, like the
+     * game events.
+     */
+    public static void reportInformant(UUID player, String name, List<String> lines) {
+        Session session = activeSession;
+        if (session == null || session.client() == null) {
+            return;
+        }
+        session.client().trySend(new InformantReportEvent(
+                EventIds.newEventId(), Instant.now(), player, name, lines));
     }
 
     /**

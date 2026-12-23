@@ -7,6 +7,7 @@ import io.github.luneto10.machiavillager.minecraft.ModEntities;
 import io.github.luneto10.machiavillager.minecraft.ModItems;
 import io.github.luneto10.machiavillager.minecraft.config.MachiavillagerConfig;
 import io.github.luneto10.machiavillager.minecraft.army.Reinforcements;
+import io.github.luneto10.machiavillager.minecraft.informant.InformantSpy;
 import io.github.luneto10.machiavillager.minecraft.scepter.Scepter;
 import io.github.luneto10.machiavillager.minecraft.debt.DebtDeadlines;
 import io.github.luneto10.machiavillager.minecraft.ServerLifecycleLog;
@@ -43,6 +44,7 @@ public class Machiavillager implements ModInitializer {
         Scepter.register(); // who holds the Scepter, and the title when it changes hands
         Newsstand.register(); // a Gazette that arrived while the village was unloaded waits for it
         Reinforcements.register(); // in the regime and in war he conscripts villagers now and then
+        InformantSpy.register(); // in the regime and in war the informant listens from a distance
         PlayerLedgers.register(); // join and leave keep each player's ledger, bridge or not
         Witnessing.register(); // kills and broken blocks in his sight, bridge or not
 		DevCommands.register();

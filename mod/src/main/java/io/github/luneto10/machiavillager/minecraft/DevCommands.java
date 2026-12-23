@@ -40,6 +40,7 @@ import io.github.luneto10.machiavillager.minecraft.npc.NpcRespawn;
 import io.github.luneto10.machiavillager.minecraft.settings.SettingsCommands;
 import io.github.luneto10.machiavillager.minecraft.army.ArmyCommands;
 import io.github.luneto10.machiavillager.minecraft.army.FactionCommands;
+import io.github.luneto10.machiavillager.minecraft.informant.InformantSpy;
 import io.github.luneto10.machiavillager.minecraft.scepter.ScepterCommands;
 import io.github.luneto10.machiavillager.minecraft.debt.DebtCommands;
 import io.github.luneto10.machiavillager.minecraft.story.GoalCommands;
@@ -80,6 +81,7 @@ import net.minecraft.server.MinecraftServer;
  *   <li>{@code brain set mood <calm|bored|irritated>}: change his mood (dev).</li>
  *   <li>{@code brain set stance <ally|dissident|undecided>}: set your stance on his plan (dev).</li>
  *   <li>{@code brain set scheme <legion|emerald_bank|the_order>}: set the scheme of his plan, even when locked (dev).</li>
+ *   <li>{@code brain informant}: send the informant after you now (dev).</li>
  *   <li>{@code brain plan}: print his plan: scheme, target and lock (dev).</li>
  *   <li>{@code brain plan target here}: aim his plan at the block you stand on, even when it has a target (dev).</li>
  *   <li>{@code ai models}: list the models the backend offered in its welcome (dev, operators).</li>
@@ -269,6 +271,7 @@ public final class DevCommands {
         brain.then(lines());
         brain.then(respawn());
         brain.then(plan());
+        brain.then(Commands.literal("informant").executes(DevCommands::runInformant));
 
         var does = Commands.literal("do");
         DEV_ACTIONS.forEach((name, build) ->
@@ -277,6 +280,17 @@ public final class DevCommands {
 
         brain.then(set());
         return brain;
+    }
+
+    // "brain informant": sends him after whoever typed it, without waiting for the dice.
+    private static int runInformant(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        if (InformantSpy.send(source.getServer(), source.getPlayerOrException()).isEmpty()) {
+            fail(source, "No informant: he needs the regime, no other visit out, and a good spot.");
+            return 0;
+        }
+        reply(source, "The informant is out.");
+        return Command.SINGLE_SUCCESS;
     }
 
     // "brain nudge <delta>": runs the same path as an AI suggestion, for the player who typed it.
