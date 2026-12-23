@@ -309,8 +309,8 @@ once.
 ## The informant's report
 
 `informant_report` (mod to backend) carries one player (uuid and name) and 1 to 8 public chat lines the informant
-heard them say, each at most 256 characters like any chat line. The mod sends it only when the informant gets
-away; a caught informant sends nothing. It never carries private `@m` messages. No reply is expected.
+heard them say, each at most 256 characters like any chat line. The mod sends it the moment the informant
+vanishes, whether he was caught or not. It never carries private `@m` messages. No reply is expected.
 
 ## Consequences
 

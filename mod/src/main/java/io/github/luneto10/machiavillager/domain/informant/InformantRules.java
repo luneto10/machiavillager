@@ -8,8 +8,15 @@ public final class InformantRules {
     public static final int MIN_DISTANCE = 12;
     public static final int MAX_DISTANCE = 20;
 
-    /** A player this close makes him leave. Under the minimum distance, so he never flees on arrival. */
-    public static final double FLEE_DISTANCE = 9.0;
+    /** A player this close has caught him. Under the minimum distance, so he is never caught on arrival. */
+    public static final double CATCH_DISTANCE = 9.0;
+
+    /** How long he runs once caught, before he simply vanishes. */
+    public static final int RUN_TICKS = 3 * 20;
+
+    /** The shortest and longest wait between two of his small noises while he listens. */
+    public static final int MIN_NOISE_TICKS = 8 * 20;
+    public static final int MAX_NOISE_TICKS = 20 * 20;
 
     /** How long he listens when nobody bothers him. */
     public static final int STAY_TICKS = 90 * 20;
@@ -26,8 +33,12 @@ public final class InformantRules {
      * where he stands could only reach him by being loud, because Minecraft fades it out at 16 blocks. The game
      * plays this particular sound at twice the volume asked for.
      */
-    public static final float ARRIVAL_VOLUME = 0.15f;
+    public static final float ARRIVAL_VOLUME = 0.2f;
     public static final double ARRIVAL_SOUND_DISTANCE = 4.0;
+
+    /** His hum, fainter than the page and placed farther off, so it seems to come from a distance. */
+    public static final float HUM_VOLUME = 0.22f;
+    public static final double HUM_SOUND_DISTANCE = 8.0;
 
     // Half of the widest view a player is assumed to have, in degrees: wider than the default, so he errs on unseen.
     private static final double VIEW_HALF_ANGLE = 75.0;

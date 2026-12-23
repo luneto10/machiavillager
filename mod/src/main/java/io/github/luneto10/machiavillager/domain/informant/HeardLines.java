@@ -23,11 +23,6 @@ public final class HeardLines {
         lines.addLast(line.length() > MAX_LENGTH ? line.substring(0, MAX_LENGTH) : line);
     }
 
-    /** Forgets everything: he was caught. */
-    public void clear() {
-        lines.clear();
-    }
-
     /** The lines, oldest first. */
     public List<String> lines() {
         return List.copyOf(lines);

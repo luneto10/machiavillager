@@ -33,8 +33,16 @@ class InformantRulesTest {
     }
 
     @Test
-    void fleeDistance_isUnderTheNearestSpot() {
-        assertTrue(InformantRules.FLEE_DISTANCE < InformantRules.MIN_DISTANCE);
+    void catchDistance_isUnderTheNearestSpot() {
+        assertTrue(InformantRules.CATCH_DISTANCE < InformantRules.MIN_DISTANCE);
+    }
+
+    @Test
+    void hum_isFainterThanThePageTurn() {
+        double hum = InformantRules.HUM_VOLUME * (1 - InformantRules.HUM_SOUND_DISTANCE / 16);
+        double page = 2 * InformantRules.ARRIVAL_VOLUME * (1 - InformantRules.ARRIVAL_SOUND_DISTANCE / 16);
+
+        assertTrue(hum > 0.1 && hum < page, "hum " + hum);
     }
 
     @Test
@@ -58,15 +66,5 @@ class InformantRulesTest {
         assertEquals(HeardLines.MAX_LINES, lines.size());
         assertFalse(lines.contains("first"));
         assertEquals(HeardLines.MAX_LENGTH, lines.getLast().length());
-    }
-
-    @Test
-    void heardLines_clearForgetsEverything() {
-        HeardLines heard = new HeardLines();
-        heard.add("bread");
-
-        heard.clear();
-
-        assertTrue(heard.lines().isEmpty());
     }
 }
