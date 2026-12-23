@@ -18,7 +18,9 @@ import io.github.luneto10.machiavillager.domain.bridge.BridgeMessage;
 import io.github.luneto10.machiavillager.domain.bridge.ComeToAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverGazetteAction;
 import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
+import io.github.luneto10.machiavillager.domain.bridge.GazetteSection;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NameSoldierAction;
 import io.github.luneto10.machiavillager.domain.bridge.SoldierRecruitedEvent;
@@ -121,6 +123,7 @@ final class MessageDecoder {
             case "deliver_lines" -> deliverLines(object);
             case "deliver_black_book" -> deliverBlackBook(object);
             case "deliver_diary" -> deliverDiary(object);
+            case "deliver_gazette" -> deliverGazette(object);
             case "name_soldier" -> nameSoldier(object);
             case "track_debt" -> trackDebt(object);
             case "deliver_meeting" -> deliverMeeting(object);
@@ -220,6 +223,20 @@ final class MessageDecoder {
 
     private static DiaryEntry diaryEntry(JsonObject entry) {
         return new DiaryEntry(entry.get("day").getAsInt(), string(entry, "text"));
+    }
+
+    // One whole edition. The schema bounds the sections and limits the kinds to the known ones.
+    private static DeliverGazetteAction deliverGazette(JsonObject object) {
+        JsonObject args = args(object);
+        List<GazetteSection> sections = new ArrayList<>();
+        args.getAsJsonArray("sections").forEach(element -> {
+            JsonObject section = element.getAsJsonObject();
+            GazetteSection.Kind kind = Wire.parse(GazetteSection.Kind.class, string(section, "kind"))
+                    .orElseThrow(() -> new DecodeException("unknown gazette section"));
+            sections.add(new GazetteSection(kind, string(section, "text")));
+        });
+        return new DeliverGazetteAction(
+                requestId(object), args.get("day").getAsInt(), args.get("edition").getAsInt(), sections, timeoutMs(object));
     }
 
     // The schema holds the id, the item list and the ranges, so the numbers are read as they are sent.
