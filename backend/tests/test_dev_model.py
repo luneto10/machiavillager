@@ -7,6 +7,7 @@ test runs the real app with a fake key, which only builds the models and never c
 import asyncio
 import json
 import logging
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -144,6 +145,8 @@ def _client(*, dev_endpoints: bool) -> TestClient:
     )
     app = create_app(settings)
     app.dependency_overrides[get_settings] = lambda: settings
+    # Opening a world would ask the real model for its story, so the world is left closed.
+    app.state.services = replace(app.state.services, on_world=lambda world: None)
     return TestClient(app)
 
 

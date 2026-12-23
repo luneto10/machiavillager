@@ -210,7 +210,10 @@ def test_event_sent_over_the_socket_reaches_its_handler(case: Case):
     app = create_app(settings)
     # The bridge route reads its token through get_settings, so the test settings go there too.
     app.dependency_overrides[get_settings] = lambda: settings
-    app.state.services = replace(app.state.services, **{case.attr: handler})
+    # Opening a world would ask the real model for its story, so the world is left closed.
+    app.state.services = replace(
+        app.state.services, on_world=lambda world: None, **{case.attr: handler}
+    )
     client = TestClient(app)
 
     with client.websocket_connect("/bridge", headers={"Authorization": f"Bearer {TOKEN}"}) as mod:
