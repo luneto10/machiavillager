@@ -38,19 +38,19 @@ class InformantRulesTest {
     }
 
     @Test
-    void hum_isFainterThanThePageTurn() {
-        double hum = InformantRules.HUM_VOLUME * (1 - InformantRules.HUM_SOUND_DISTANCE / 16);
-        double page = 2 * InformantRules.ARRIVAL_VOLUME * (1 - InformantRules.ARRIVAL_SOUND_DISTANCE / 16);
-
-        assertTrue(hum > 0.1 && hum < page, "hum " + hum);
+    void sounds_growAsThePlayerComesCloser() {
+        float previous = 0;
+        for (int distance = InformantRules.MAX_DISTANCE; distance >= InformantRules.CATCH_DISTANCE; distance--) {
+            float page = InformantRules.pageVolume(distance);
+            assertTrue(page > previous && InformantRules.humVolume(distance) < page, "at " + distance);
+            previous = page;
+        }
     }
 
     @Test
-    void arrivalSound_isSoftButAudible() {
-        // What the client plays: twice the volume for a page turn, faded in a straight line to nothing at 16 blocks.
-        double loudness = 2 * InformantRules.ARRIVAL_VOLUME * (1 - InformantRules.ARRIVAL_SOUND_DISTANCE / 16);
-
-        assertTrue(loudness >= 0.15 && loudness <= 0.35, "loudness " + loudness);
+    void sounds_stayVerySoftAtAnyDistance() {
+        assertTrue(InformantRules.pageVolume(0) <= 0.25f, "near " + InformantRules.pageVolume(0));
+        assertTrue(InformantRules.pageVolume(InformantRules.MAX_DISTANCE) < InformantRules.pageVolume(0) / 3);
     }
 
     @Test

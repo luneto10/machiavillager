@@ -1,0 +1,12 @@
+{
+  "informant.page": {
+    "sounds": [
+      "minecraft:item/book/open_flip3"
+    ]
+  },
+  "informant.hum": {
+    "sounds": [
+      "minecraft:mob/villager/idle2"
+    ]
+  }
+}

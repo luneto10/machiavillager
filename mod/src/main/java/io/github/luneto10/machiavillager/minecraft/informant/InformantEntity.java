@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.informant;
 
+import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.Barks;
 import io.github.luneto10.machiavillager.domain.behavior.Hearing;
 import io.github.luneto10.machiavillager.domain.informant.HeardLines;
@@ -14,7 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.Holder;
 import java.util.Random;
 import io.github.luneto10.machiavillager.domain.time.Countdown;
@@ -22,7 +23,6 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -52,10 +52,16 @@ public class InformantEntity extends NpcBody implements Dressed {
     private static final Barks CAUGHT_LINES = new Barks("I was just passing by!", "Nothing to see here!");
     private static final Barks CAUGHT_LINES_PT = new Barks("Eu só estava passando!", "Não tem nada pra ver aqui!");
 
+    // Our own names for one recording each (assets/machiavillager/sounds.json): the game picks among several takes of
+    // a page or a villager at random, and they differ far more in loudness than the approach does.
+    private static final Holder<SoundEvent> PAGE_SOUND = ownSound("informant.page");
+    private static final Holder<SoundEvent> HUM_SOUND = ownSound("informant.hum");
+
     private final HeardLines heard = new HeardLines();
     private UUID target;
     private String targetName = "";
     private boolean leaving;
+    private double noiseDistance;
     private int runTicksLeft = -1;
     private final Countdown noise = Countdown.randomBetween(
             InformantRules.MIN_NOISE_TICKS, InformantRules.MAX_NOISE_TICKS, new Random());
@@ -76,7 +82,10 @@ public class InformantEntity extends NpcBody implements Dressed {
     void spyOn(ServerPlayer player) {
         target = player.getUUID();
         targetName = player.getPlainTextName();
+        // He makes no footsteps; his only sounds are the two sent to the player he spies on.
+        setSilent(true);
         // A turned page is how he arrives; the next noise comes after a random wait.
+        noiseDistance = distanceTo(player);
         rustle(player);
         noise.restart();
     }
@@ -96,6 +105,11 @@ public class InformantEntity extends NpcBody implements Dressed {
 
     public boolean isLeaving() {
         return leaving;
+    }
+
+    private static Holder<SoundEvent> ownSound(String name) {
+        return Holder.direct(SoundEvent.createVariableRangeEvent(
+                Identifier.fromNamespaceAndPath(Machiavillager.MOD_ID, name)));
     }
 
     public boolean isCaught() {
@@ -119,7 +133,10 @@ public class InformantEntity extends NpcBody implements Dressed {
         if (!leaving) {
             if (!gone) {
                 getLookControl().setLookAt(player);
-                if (noise.tick()) {
+                boolean closer = distanceTo(player) <= noiseDistance - InformantRules.APPROACH_STEP;
+                if (noise.tick() || closer) {
+                    noiseDistance = distanceTo(player);
+                    noise.restart();
                     makeNoise(player);
                 }
             }
@@ -205,25 +222,17 @@ public class InformantEntity extends NpcBody implements Dressed {
     }
 
     private void rustle(ServerPlayer player) {
-        playFor(
-                player,
-                BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BOOK_PAGE_TURN),
-                InformantRules.ARRIVAL_VOLUME,
-                InformantRules.ARRIVAL_SOUND_DISTANCE);
+        playFor(player, PAGE_SOUND, InformantRules.pageVolume(distanceTo(player)));
     }
 
     private void hum(ServerPlayer player) {
-        playFor(
-                player,
-                BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.VILLAGER_AMBIENT),
-                InformantRules.HUM_VOLUME,
-                InformantRules.HUM_SOUND_DISTANCE);
+        playFor(player, HUM_SOUND, InformantRules.humVolume(distanceTo(player)));
     }
 
     // Sent to the player he spies on and nobody else, a few blocks from them in his direction.
-    private void playFor(ServerPlayer player, Holder<SoundEvent> sound, float volume, double distance) {
+    private void playFor(ServerPlayer player, Holder<SoundEvent> sound, float volume) {
         Vec3 toward = position().subtract(player.position()).normalize();
-        Vec3 at = player.position().add(toward.scale(distance));
+        Vec3 at = player.position().add(toward.scale(InformantRules.SOUND_DISTANCE));
         player.connection.send(new ClientboundSoundPacket(
                 sound, SoundSource.NEUTRAL, at.x, at.y, at.z, volume, 1.0f, player.getRandom().nextLong()));
     }

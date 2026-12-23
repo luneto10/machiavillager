@@ -29,16 +29,20 @@ public final class InformantRules {
     public static final int ROLL_SIDES = 6;
 
     /**
-     * The page that turns when he arrives: soft, and played this far from the player, toward him. A sound played
-     * where he stands could only reach him by being loud, because Minecraft fades it out at 16 blocks. The game
-     * plays this particular sound at twice the volume asked for.
+     * His sounds are played this far from the player, toward him, so their loudness is ours to set: a sound played
+     * where he stands would fade out at 16 blocks and could only reach a far player by being loud.
      */
-    public static final float ARRIVAL_VOLUME = 0.2f;
-    public static final double ARRIVAL_SOUND_DISTANCE = 4.0;
+    public static final double SOUND_DISTANCE = 4.0;
 
-    /** His hum, fainter than the page and placed farther off, so it seems to come from a distance. */
-    public static final float HUM_VOLUME = 0.22f;
-    public static final double HUM_SOUND_DISTANCE = 8.0;
+    /** How much of the recording the player hears with him as close as he gets, and as far as he stands. */
+    public static final double NEAR_LOUDNESS = 0.16;
+    public static final double FAR_LOUDNESS = 0.035;
+
+    /** The hum's recording is stronger than the page's, so it is played this much fainter. */
+    private static final double HUM_SHARE = 0.6;
+
+    /** Each time the player gets this much closer, he makes a noise, so the rise in volume can be heard. */
+    public static final double APPROACH_STEP = 3.0;
 
     // Half of the widest view a player is assumed to have, in degrees: wider than the default, so he errs on unseen.
     private static final double VIEW_HALF_ANGLE = 75.0;
@@ -47,6 +51,20 @@ public final class InformantRules {
     private static final double VIEW_DISTANCE = 64.0;
 
     private InformantRules() {}
+
+    /** The volume of the turning page for a player this far from him: very soft, rising as they come closer. */
+    public static float pageVolume(double distance) {
+        double away = Math.clamp((distance - CATCH_DISTANCE) / (MAX_DISTANCE - CATCH_DISTANCE), 0.0, 1.0);
+        // Equal steps in distance are equal steps to the ear, so the ratio is interpolated, not the difference.
+        double loudness = NEAR_LOUDNESS * Math.pow(FAR_LOUDNESS / NEAR_LOUDNESS, away);
+        // The game fades a sound in a straight line to nothing at 16 blocks; ask for that much more.
+        return (float) (loudness / (1 - SOUND_DISTANCE / 16));
+    }
+
+    /** The volume of his hum for a player this far from him. */
+    public static float humVolume(double distance) {
+        return (float) (pageVolume(distance) * HUM_SHARE);
+    }
 
     /** He spies only for a ruler: in the regime or the war, and not while a player holds the Scepter. */
     public static boolean spies(Phase phase, boolean throneTakenByPlayer) {
