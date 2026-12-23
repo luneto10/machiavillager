@@ -43,6 +43,9 @@ jobs:
 
   screenshots:
     runs-on: ubuntu-latest
+    # Only this job may write, to publish the pictures to the ci-screenshots branch.
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: mod
@@ -61,6 +64,20 @@ jobs:
         with:
           name: game-screenshots
           path: mod/build/run/clientGameTest/screenshots
+      # A branch of pictures only, replaced on each run, so they can be fetched with plain git.
+      - name: Publish screenshots to a branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out=$(mktemp -d)
+          cp build/run/clientGameTest/screenshots/*.png "$out"
+          cd "$out"
+          git init -q -b ci-screenshots
+          git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -qm "ci: screenshots of ${{ github.event.pull_request.head.sha }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ci-screenshots
 
   agent-config:
     runs-on: ubuntu-latest

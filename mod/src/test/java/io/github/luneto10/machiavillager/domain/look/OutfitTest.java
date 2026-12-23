@@ -21,6 +21,7 @@ class OutfitTest {
     void aRebelWearsTheOldGuardWhateverTheRank() {
         assertEquals(Outfit.OLD_GUARD, Outfit.ofSoldier(Rank.OFFICER, true));
         assertEquals(Outfit.GENERAL, Outfit.ofSoldier(Rank.OFFICER, false));
+        assertEquals(Outfit.INFORMANT, Outfit.ofSoldier(Rank.SECRET_POLICE, false));
     }
 
     @Test

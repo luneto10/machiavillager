@@ -80,3 +80,4 @@ For a dev server, set `online-mode=false` in `mod/run/server.properties` so the 
 `./gradlew build` also runs the server game tests in `mod/src/gametest`. `./gradlew runClientGameTest`
 opens a real client and saves screenshots to `mod/build/run/clientGameTest/screenshots`; CI uploads them as
 the `game-screenshots` artifact.
+On a pull request from this repository, CI also replaces the `ci-screenshots` branch with those pictures.

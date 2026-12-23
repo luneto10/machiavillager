@@ -10,7 +10,7 @@ public enum Outfit {
     MACHIAVILLAGER_DEPOSED,
     WORKER,
     SOLDIER,
-    SECRET_POLICE,
+    INFORMANT,
     GENERAL,
     OLD_GUARD;
 
@@ -30,7 +30,8 @@ public enum Outfit {
         return switch (rank) {
             case WORKER -> WORKER;
             case SOLDIER -> SOLDIER;
-            case SECRET_POLICE -> SECRET_POLICE;
+            // The design replaced the secret police look with the informant's: a plain villager.
+            case SECRET_POLICE -> INFORMANT;
             case OFFICER -> GENERAL;
         };
     }
