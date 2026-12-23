@@ -1,20 +1,21 @@
 package io.github.luneto10.machiavillager.client;
 
+import io.github.luneto10.machiavillager.Machiavillager;
+import io.github.luneto10.machiavillager.domain.Wire;
+import io.github.luneto10.machiavillager.minecraft.npc.Dressed;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.PathfinderMob;
 
 /**
- * Draws a character of the empire with the player model. Armor is never drawn, on purpose: the characters get their
- * own skins, so what they wear only counts for protection. A subclass overrides {@link #skin()} to give its own.
+ * Draws a character of the empire with the player model and the skin of its outfit. Armor is never drawn, on
+ * purpose: the skin shows the rank, so what they wear only counts for protection.
  */
-public abstract class NpcRenderer<T extends PathfinderMob>
-        extends HumanoidMobRenderer<T, HumanoidRenderState, HumanoidModel<HumanoidRenderState>> {
+public abstract class NpcRenderer<T extends PathfinderMob & Dressed>
+        extends HumanoidMobRenderer<T, NpcRenderState, HumanoidModel<NpcRenderState>> {
 
     private static final float SHADOW_RADIUS = 0.5f;
 
@@ -22,18 +23,20 @@ public abstract class NpcRenderer<T extends PathfinderMob>
         super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), SHADOW_RADIUS);
     }
 
-    /** The texture of this character; the default Steve skin until it has its own. */
-    protected Identifier skin() {
-        return DefaultPlayerSkin.getDefaultTexture();
+    @Override
+    public NpcRenderState createRenderState() {
+        return new NpcRenderState();
     }
 
     @Override
-    public HumanoidRenderState createRenderState() {
-        return new HumanoidRenderState();
+    public void extractRenderState(T entity, NpcRenderState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.outfit = entity.outfit();
     }
 
     @Override
-    public Identifier getTextureLocation(HumanoidRenderState state) {
-        return skin();
+    public Identifier getTextureLocation(NpcRenderState state) {
+        return Identifier.fromNamespaceAndPath(
+                Machiavillager.MOD_ID, "textures/entity/" + Wire.name(state.outfit) + ".png");
     }
 }

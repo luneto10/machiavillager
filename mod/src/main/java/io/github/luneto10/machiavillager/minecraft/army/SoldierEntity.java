@@ -1,5 +1,10 @@
 package io.github.luneto10.machiavillager.minecraft.army;
 
+import io.github.luneto10.machiavillager.minecraft.npc.Dressed;
+import io.github.luneto10.machiavillager.domain.look.Outfit;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import io.github.luneto10.machiavillager.domain.army.Rank;
 import io.github.luneto10.machiavillager.domain.army.SharedVoice;
 import io.github.luneto10.machiavillager.domain.Barks;
@@ -34,7 +39,7 @@ import net.minecraft.world.level.Level;
  * A recruited villager. It follows the Machiavillager, strolls near him as a patrol, attacks monsters (workers
  * excepted) and slowly heals. The Machiavillager does not fight monsters. The rank is kept as an entity tag, which the game already saves.
  */
-public class SoldierEntity extends NpcBody {
+public class SoldierEntity extends NpcBody implements Dressed {
     private static final String RANK_TAG_PREFIX = "machiavillager_rank:";
     // A rebel was conscripted while a player ruled; it follows the Machiavillager and never the player.
     private static final String REBEL_TAG = "machiavillager_rebel";
@@ -71,6 +76,30 @@ public class SoldierEntity extends NpcBody {
 
     // The tags are read from the save after the constructor, so the guard goals are added on the first server tick.
     private boolean armed;
+
+    private static final EntityDataAccessor<Integer> OUTFIT =
+            SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
+    private static final int OUTFIT_CHECK_TICKS = 20;
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(OUTFIT, Outfit.SOLDIER.ordinal());
+    }
+
+    @Override
+    public Outfit outfit() {
+        return Outfit.values()[entityData.get(OUTFIT)];
+    }
+
+    // Once a second on the server: a new phase, rank or ruler changes the clothes.
+    @Override
+    public void tick() {
+        super.tick();
+        if (level() instanceof ServerLevel level && tickCount % OUTFIT_CHECK_TICKS == 1) {
+            entityData.set(OUTFIT, Outfit.ofSoldier(rank(), isRebel()).ordinal());
+        }
+    }
 
     public SoldierEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
