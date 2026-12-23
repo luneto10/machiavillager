@@ -15,6 +15,7 @@ from machiavillager.application.black_book import BlackBookKeeper
 from machiavillager.application.conversation_store import ConversationStore, player_key
 from machiavillager.application.diary import DiaryKeeper
 from machiavillager.application.game_settings import GameSettings
+from machiavillager.application.gazette import GazetteKeeper
 from machiavillager.application.handle_game_event import HandleGameEvent
 from machiavillager.application.handle_lines_needed import HandleLinesNeeded
 from machiavillager.application.handle_meeting_needed import HandleMeetingNeeded
@@ -25,6 +26,7 @@ from machiavillager.application.ports import (
     BookStore,
     DiaryStore,
     GameBridge,
+    GazetteStore,
     MemoryStore,
     StoryStore,
     SummaryStore,
@@ -38,6 +40,7 @@ from machiavillager.domain.debt_rules import item_words
 from machiavillager.infrastructure.llm_batch_writer import LlmBatchWriter
 from machiavillager.infrastructure.llm_book_writer import LlmBookWriter
 from machiavillager.infrastructure.llm_diary_writer import LlmDiaryWriter
+from machiavillager.infrastructure.llm_gazette_writer import LlmGazetteWriter
 from machiavillager.infrastructure.llm_meeting_reply_writer import LlmMeetingReplyWriter
 from machiavillager.infrastructure.llm_meeting_writer import LlmMeetingWriter
 from machiavillager.infrastructure.llm_soldier_namer import LlmSoldierNamer
@@ -157,6 +160,34 @@ def _build_diary(
     )
 
 
+def _build_gazette(
+    settings: Settings,
+    bridge: GameBridge,
+    store: GazetteStore,
+    game_settings: GameSettings,
+    current_day: Callable[[], int | None],
+    persona: Callable[[], str],
+) -> GazetteKeeper | None:
+    """The keeper that writes the Gazette of the Empire, or None when no batch model has a key."""
+
+    writer = LlmGazetteWriter.from_settings(settings)
+    return _if_keyed(
+        writer,
+        "no gazette editions are written",
+        lambda: GazetteKeeper(
+            writer,
+            bridge,
+            store,
+            persona,
+            current_day,
+            time.monotonic,
+            new_request_id,
+            language=game_settings.language,
+            profanity=game_settings.profanity,
+        ),
+    )
+
+
 def _build_soldier_naming(
     settings: Settings, bridge: GameBridge, game_settings: GameSettings
 ) -> HandleSoldierRecruited | None:
@@ -206,11 +237,18 @@ def _on_activity(
     rolling: RollingSummary | None,
     diary: DiaryKeeper | None,
     story: StoryKeeper | None,
+    gazette: GazetteKeeper | None,
 ) -> Callable[[str, str, str | None], None] | None:
     """One hook for every kept line: the Black Book counts it, the summary updates when due, and
-    the diary writes a finished day when one is waiting."""
+    the diary writes a finished day when one is waiting, and so does the Gazette while he rules."""
 
-    if black_book is None and rolling is None and diary is None and story is None:
+    if (
+        black_book is None
+        and rolling is None
+        and diary is None
+        and story is None
+        and gazette is None
+    ):
         return None
 
     def on_activity(player_uuid: str, name: str, phase: str | None) -> None:
@@ -222,6 +260,8 @@ def _on_activity(
             diary.check()
         if story is not None:
             story.check()
+        if gazette is not None:
+            gazette.check(phase)
 
     return on_activity
 
@@ -393,7 +433,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         effective, game_bridge, world_session, game_settings, world_session.last_day, persona
     )
     story = _build_story(effective, world_session, game_settings, persona)
-    on_activity = _on_activity(black_book, rolling_summary, diary, story)
+    gazette = _build_gazette(
+        effective, game_bridge, world_session, game_settings, world_session.last_day, persona
+    )
+    on_activity = _on_activity(black_book, rolling_summary, diary, story, gazette)
     # Both meeting handlers share the chat thread and its summary, so a talk is remembered later.
     meeting_thread = PlayerThread(
         chat_store,
@@ -426,6 +469,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             diary.forget()
         if story is not None:
             story.forget()
+        if gazette is not None:
+            gazette.forget()
 
     # Everything handle_event, the welcome and the dev routes read, built once and never changed.
     app.state.services = Services(

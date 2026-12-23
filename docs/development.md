@@ -74,3 +74,9 @@ For a dev server, set `online-mode=false` in `mod/run/server.properties` so the 
 - Skills live in `.agents/skills/` (Codex) and `.claude/skills/` (Claude Code). They must stay
   identical: edit `.agents/skills/`, then run `python scripts/sync_skills.py`. CI checks it.
 - Review agents: `.claude/agents/*.md` and `.codex/agents/*.toml`.
+
+## Game tests
+
+`./gradlew build` also runs the server game tests in `mod/src/gametest`. `./gradlew runClientGameTest`
+opens a real client and saves screenshots to `mod/build/run/clientGameTest/screenshots`; CI uploads them as
+the `game-screenshots` artifact.

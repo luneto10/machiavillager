@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "machiavillager-test",
+	"version": "1.0.0",
+	"name": "Machiavillager game tests",
+	"environment": "*",
+	"license": "MIT",
+	"entrypoints": {
+		"fabric-gametest": ["io.github.luneto10.machiavillager.gametest.GazetteGameTest"],
+		"fabric-client-gametest": ["io.github.luneto10.machiavillager.gametest.GazetteClientGameTest"]
+	},
+	"depends": {
+		"machiavillager": "*"
+	}
+}

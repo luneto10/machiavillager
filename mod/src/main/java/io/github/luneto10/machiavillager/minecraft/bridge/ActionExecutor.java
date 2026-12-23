@@ -10,6 +10,9 @@ import io.github.luneto10.machiavillager.domain.behavior.StopAnswer;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverBlackBookAction;
 import io.github.luneto10.machiavillager.domain.army.SoldierNames;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
+import io.github.luneto10.machiavillager.domain.bridge.DeliverGazetteAction;
+import io.github.luneto10.machiavillager.minecraft.gazette.GazetteData;
+import io.github.luneto10.machiavillager.minecraft.gazette.Newsstand;
 import io.github.luneto10.machiavillager.domain.bridge.NameSoldierAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverLinesAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverMeetingAction;
@@ -174,6 +177,18 @@ public final class ActionExecutor {
         status.succeededAtOnce(id);
         // Logged by id and count only, never the entry text.
         Machiavillager.LOGGER.info("deliver_diary id={} n={}", id, action.entries().size());
+    }
+
+    /** A new edition of the Gazette: saved with the world, then put on the lectern if the village is loaded. */
+    public void deliverGazette(DeliverGazetteAction action) {
+        String id = action.requestId();
+        GazetteData.get(server)
+                .publish(new GazetteData.Edition(action.day(), action.edition(), action.sections()));
+        Newsstand.deliver(server);
+
+        status.succeededAtOnce(id);
+        // Logged by id and number only, never the text.
+        Machiavillager.LOGGER.info("deliver_gazette id={} edition={}", id, action.edition());
     }
 
     /**

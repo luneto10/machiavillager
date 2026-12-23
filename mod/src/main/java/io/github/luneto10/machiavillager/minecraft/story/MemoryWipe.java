@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager.minecraft.story;
 
+import io.github.luneto10.machiavillager.minecraft.gazette.GazetteData;
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.settings.ServerSettings;
@@ -26,6 +27,7 @@ public final class MemoryWipe {
         StoryData data = StoryData.get(server);
         data.setBlackBook(List.of());
         data.setDiary(List.of());
+        GazetteData.get(server).forget();
         data.setPending(List.of());
         data.clearGossip();
         data.clearRequestState();
