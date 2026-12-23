@@ -1,6 +1,13 @@
 package io.github.luneto10.machiavillager.minecraft.npc;
 
+import io.github.luneto10.machiavillager.domain.behavior.Relationships;
+import io.github.luneto10.machiavillager.domain.look.Face;
 import io.github.luneto10.machiavillager.domain.look.Outfit;
+import io.github.luneto10.machiavillager.minecraft.look.FacePayload;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -68,6 +75,28 @@ public class MachiavillagerEntity extends NpcBody implements Dressed {
             SynchedEntityData.defineId(MachiavillagerEntity.class, EntityDataSerializers.INT);
     private static final int OUTFIT_CHECK_TICKS = 20;
 
+    private static final int FACE_SEND_TICKS = 10;
+    private static final int OFFENCE_SHOWS_TICKS = 10 * TICKS_PER_SECOND;
+    // Game time until which he still glares at each player. Not saved: an expression does not outlive the session.
+    private final Map<UUID, Long> glaringUntil = new HashMap<>();
+
+    /** He shows this player an angry face for a few seconds. Server thread only. */
+    public void offendedBy(UUID player) {
+        glaringUntil.put(player, level().getGameTime() + OFFENCE_SHOWS_TICKS);
+    }
+
+    // Each player who sees him gets their own face. Resent on a timer, so late joiners need no special case.
+    private void sendFaces(ServerLevel level) {
+        Relationships relationships = StoryData.get(level.getServer()).relationships();
+        for (ServerPlayer player : PlayerLookup.tracking(this)) {
+            if (ServerPlayNetworking.canSend(player, FacePayload.TYPE)) {
+                boolean offended = glaringUntil.getOrDefault(player.getUUID(), 0L) > level.getGameTime();
+                Face face = Face.of(relationships.affinityOf(player.getUUID()), mood(), offended);
+                ServerPlayNetworking.send(player, new FacePayload(getId(), face.ordinal()));
+            }
+        }
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -83,6 +112,9 @@ public class MachiavillagerEntity extends NpcBody implements Dressed {
     @Override
     public void tick() {
         super.tick();
+        if (level() instanceof ServerLevel serverLevel && tickCount % FACE_SEND_TICKS == 0) {
+            sendFaces(serverLevel);
+        }
         if (level() instanceof ServerLevel level && tickCount % OUTFIT_CHECK_TICKS == 1) {
             entityData.set(OUTFIT, Outfit.ofMachiavillager(
                 StoryData.get(level.getServer()).progress().phase(),
@@ -238,6 +270,7 @@ public class MachiavillagerEntity extends NpcBody implements Dressed {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         boolean hurt = super.hurtServer(level, source, amount);
         if (hurt && source.getEntity() instanceof Player player) {
+            offendedBy(player.getUUID());
             brain.onHurtBy(this, level, player);
         }
         return hurt;

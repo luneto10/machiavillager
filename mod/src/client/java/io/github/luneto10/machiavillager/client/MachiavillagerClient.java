@@ -5,6 +5,7 @@ import io.github.luneto10.machiavillager.client.notice.NoticeHud;
 import io.github.luneto10.machiavillager.client.settings.ServerSettingsState;
 import io.github.luneto10.machiavillager.minecraft.settings.SettingsSyncPayload;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
+import io.github.luneto10.machiavillager.minecraft.look.FacePayload;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticePayload;
 import io.github.luneto10.machiavillager.minecraft.speech.NpcChatPayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -31,6 +32,10 @@ public class MachiavillagerClient implements ClientModInitializer {
 		// Chat is touched only on the client's main thread, so the work is queued there.
 		ClientPlayNetworking.registerGlobalReceiver(NpcChatPayload.TYPE, (payload, context) -> Minecraft.getInstance()
 				.execute(() -> Minecraft.getInstance().gui.hud.getChat().addPlayerMessage(payload.line(), null, null)));
+		// His face is this player's own; it is kept until the connection ends.
+		ClientPlayNetworking.registerGlobalReceiver(FacePayload.TYPE, (payload, context) -> Minecraft.getInstance()
+				.execute(() -> FaceState.accept(payload.entityId(), payload.value())));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FaceState.clear());
 		// The server's settings arrive on join and after each change; they are dropped when the connection ends.
 		ClientPlayNetworking.registerGlobalReceiver(SettingsSyncPayload.TYPE, (payload, context) -> ServerSettingsState.accept(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ServerSettingsState.clear());

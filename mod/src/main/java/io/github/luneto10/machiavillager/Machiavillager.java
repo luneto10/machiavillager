@@ -18,6 +18,8 @@ import io.github.luneto10.machiavillager.minecraft.story.MemoryWipe;
 import io.github.luneto10.machiavillager.minecraft.story.PlayerLedgers;
 import io.github.luneto10.machiavillager.minecraft.witness.Witnessing;
 import io.github.luneto10.machiavillager.minecraft.speech.NpcChatPayload;
+import io.github.luneto10.machiavillager.minecraft.look.FacePayload;
+import io.github.luneto10.machiavillager.minecraft.look.FacePayload;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,6 +41,7 @@ public class Machiavillager implements ModInitializer {
         DebtDeadlines.register(); // an unpaid debt past its deadline is checked every second, bridge or not
         Notices.register(); // payload types must exist on both ends before any player joins
         NpcChatPayload.register(); // NPC chat lines: same rule, both ends before any player joins
+        FacePayload.register(); // his face per player: same rule, both ends before any player joins
         ServerSettings.register(); // the settings sync and the operators' update: both ends before any player joins
         MemoryWipe.register();
         Scepter.register(); // who holds the Scepter, and the title when it changes hands
