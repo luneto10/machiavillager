@@ -20,11 +20,10 @@ public final class Freeing {
     private static final Phrase FREED =
             new Phrase("[Resistance] %s freed %s from the army.", "[Resistência] %s libertou %s do exército.");
     private static final Phrase YOUR_SIDE = new Phrase(
-            "[Empire] You are in the Resistance now: soldiers will warn you off, and in war chase you.",
-            "[Império] Agora você é da resistência: os soldados vão mandar você se afastar e, na guerra, perseguir.");
-    private static final Phrase OWN_ARMY = new Phrase(
-            "[Empire] This is your own army while you hold the Scepter.",
-            "[Império] Este é o seu próprio exército enquanto você segura o Cetro.");
+            "[Empire] You joined the Resistance. Soldiers will shun you.",
+            "[Império] Você entrou na resistência. Os soldados vão te evitar.");
+    private static final Phrase OWN_ARMY =
+            new Phrase("[Empire] This is your own army.", "[Império] Este é o seu próprio exército.");
     private static final Phrase A_SOLDIER = new Phrase("a soldier", "um soldado");
 
     private Freeing() {}
