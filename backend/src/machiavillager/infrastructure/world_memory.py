@@ -47,6 +47,8 @@ MAX_ACTIVE_PROMISES: Final = 5
 PROMISE_KINDS: Final = ("promise", "threat")
 # Caught lies are our own notes under this prefix, so a note the model writes may not use it.
 LIE_PREFIX: Final = "lie_"
+# The Gazette gets the newest lines overheard on its day, no more than one report carries.
+OVERHEARD_KEPT: Final = 8
 # The Black Book keeps only the newest entries; the mod holds the same cap in its protocol.
 BOOK_ENTRIES_KEPT: Final = 16
 
@@ -94,6 +96,7 @@ WIPED_TABLES: Final[tuple[str, ...]] = (
     "diary",
     "gazette",
     "story_seed",
+    "overheard",
 )
 
 
@@ -174,12 +177,30 @@ class WorldDatabase:
         self._connection.commit()
 
     def gazette_due(self, before_day: int) -> tuple[int, str] | None:
+        # A day on which something was only overheard has news too.
         row = self._connection.execute(
-            "SELECT day, text FROM chronicle WHERE day < ? AND day >"
-            " COALESCE((SELECT MAX(day) FROM gazette), -1) ORDER BY day DESC LIMIT 1",
+            "SELECT days.day, COALESCE(chronicle.text, '') FROM"
+            " (SELECT day FROM chronicle UNION SELECT day FROM overheard) AS days"
+            " LEFT JOIN chronicle ON chronicle.day = days.day"
+            " WHERE days.day < ? AND days.day > COALESCE((SELECT MAX(day) FROM gazette), -1)"
+            " ORDER BY days.day DESC LIMIT 1",
             (before_day,),
         ).fetchone()
         return None if row is None else (row[0], row[1])
+
+    def overhear(self, day: int, name: str, line: str) -> None:
+        with self._connection:
+            self._connection.execute(
+                "INSERT INTO overheard (day, name, line) VALUES (?, ?, ?)", (day, name, line)
+            )
+
+    def overheard(self, day: int) -> list[tuple[str, str]]:
+        rows = self._connection.execute(
+            "SELECT name, line FROM overheard WHERE day = ? ORDER BY id DESC LIMIT ?",
+            (day, OVERHEARD_KEPT),
+        ).fetchall()
+        # Read newest first so LIMIT keeps the newest lines; reversed gives the oldest-first order.
+        return [(name, line) for name, line in reversed(rows)]
 
     def save_gazette(self, day: int) -> int:
         with self._connection:

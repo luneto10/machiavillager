@@ -109,6 +109,9 @@ class GoalSet:
 class MemoryStore(Protocol):
     """Keeps the notes he makes about each player and his goals, in the world's own file."""
 
+    def overhear(self, day: int, name: str, line: str) -> None:
+        """Keep a line the informant heard the player say on that day."""
+
     # Above list(): once that method exists, the name list in an annotation means the method.
     def moments(self, player: str) -> list[Moment]:
         """Return the moments kept about the player, oldest first."""
@@ -378,7 +381,11 @@ class GazetteStore(Protocol):
 
     def gazette_due(self, before_day: int) -> tuple[int, str] | None:
         """Return (day, chronicle text) of the newest day before before_day, when it is newer
-        than the last edition. None on a quiet stretch."""
+        than the last edition. The text is empty when that day only has overheard lines. None on
+        a quiet stretch."""
+
+    def overheard(self, day: int) -> list[tuple[str, str]]:
+        """Return (player name, line) of what the informant heard that day, oldest first."""
 
     def save_gazette(self, day: int) -> int:
         """Record the edition of this day and return its number, counted from 1."""
@@ -438,6 +445,8 @@ class GazetteDraft:
     front: str
     palace: str
     wanted: str
+    # The anonymous source; empty when nothing was overheard.
+    source: str = ""
 
 
 class GazetteWriter(Protocol):

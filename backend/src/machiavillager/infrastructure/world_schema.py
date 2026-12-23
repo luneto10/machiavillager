@@ -128,4 +128,13 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         edition INTEGER NOT NULL
     );
     """,
+    # What the informant overheard, by game day, for the Gazette's anonymous source.
+    """
+    CREATE TABLE overheard (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        line TEXT NOT NULL
+    );
+    """,
 )

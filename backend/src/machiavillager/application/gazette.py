@@ -5,7 +5,7 @@ import logging
 from collections.abc import Callable
 from typing import Final
 
-from machiavillager.application.gazette_prompt import gazette_prompt, gazette_sections
+from machiavillager.application.gazette_prompt import gazette_prompt, gazette_sections, gives_away
 from machiavillager.application.ports import (
     BridgeUnavailable,
     GameBridge,
@@ -105,6 +105,7 @@ class GazetteKeeper:
             for goal in self._store.active_goals()
             if goal.item is not None and goal.player is not None
         ]
+        heard = self._store.overheard(day)
         draft = await self._writer.write_edition(
             gazette_prompt(
                 self._persona_reader(),
@@ -113,13 +114,19 @@ class GazetteKeeper:
                 debts,
                 language=self._language(),
                 profanity=self._profanity(),
+                overheard=[line for _, line in heard],
             )
         )
-        sections = (
-            []
-            if draft is None
-            else gazette_sections(draft.front, draft.palace, draft.wanted, has_debts=bool(debts))
-        )
+        sections = []
+        if draft is not None:
+            # With nothing overheard there is no source, whatever the model wrote.
+            source = draft.source if heard else ""
+            if gives_away(source, heard):
+                logger.info("gazette source left out: it would give the player away")
+                source = ""
+            sections = gazette_sections(
+                draft.front, draft.palace, draft.wanted, has_debts=bool(debts), source=source
+            )
         if not sections:
             logger.info("gazette edition not written")
             self._retry_at = self._clock() + RETRY_SECONDS

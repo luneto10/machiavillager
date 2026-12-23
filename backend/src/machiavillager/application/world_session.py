@@ -63,6 +63,13 @@ class WorldSession:
     def gazette_due(self, before_day: int) -> tuple[int, str] | None:
         return None if self._store is None else self._store.gazette_due(before_day)
 
+    def overhear(self, day: int, name: str, line: str) -> None:
+        if self._store is not None:
+            self._store.overhear(day, name, line)
+
+    def overheard(self, day: int) -> list[tuple[str, str]]:
+        return [] if self._store is None else self._store.overheard(day)
+
     def save_gazette(self, day: int) -> int:
         return 0 if self._store is None else self._store.save_gazette(day)
 
