@@ -20,6 +20,7 @@ from machiavillager.domain.protocol import (
     DevModelData,
     DevModelEvent,
     GameEventEvent,
+    InformantReportEvent,
     LinesNeededEvent,
     MeetingNeededEvent,
     MeetingReplyEvent,
@@ -94,6 +95,11 @@ _ROUTES: Final[dict[type, _Route]] = {
         lambda event: f"soldier_recruited event_id={event.event_id} rank={event.data.rank}",
         lambda services: services.handle_soldier_recruited,
         "soldier name",
+    ),
+    InformantReportEvent: _Route(
+        lambda event: f"informant_report event_id={event.event_id} lines={len(event.data.lines)}",
+        lambda services: services.handle_informant_report,
+        "informant report",
     ),
 }
 

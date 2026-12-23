@@ -522,6 +522,42 @@ class SoldierRecruitedEvent(EventEnvelope):
     data: SoldierRecruitedData = Field(description="Who was recruited. See SoldierRecruitedData.")
 
 
+# What one report can carry. Each line is bounded like any chat line.
+MAX_HEARD_LINES: Final = 8
+
+
+class InformantReportData(ClosedModel):
+    """Payload for informant_report: what the informant heard one player say."""
+
+    player_uuid: PlayerUuid = Field(
+        description=(
+            "Minecraft UUID of the player who was overheard, in canonical 8-4-4-4-12 form. "
+            'Set by the mod. Example: "7f3c2a10-5b1e-4c8d-9a2f-1e2d3c4b5a69".'
+        )
+    )
+    player_name: PlayerName = Field(
+        description='The player\'s in-game name, 1 to 16 characters. Example: "Luciano".'
+    )
+    lines: Annotated[list[ChatText], Field(min_length=1, max_length=MAX_HEARD_LINES)] = Field(
+        description=(
+            "Public chat lines the informant heard the player say, oldest first, 1 to 8. Never "
+            'private messages. Never logged at INFO. Example: ["I hate his taxes."].'
+        )
+    )
+
+
+class InformantReportEvent(EventEnvelope):
+    """Mod reports that the informant got away with what he heard. No reply is expected."""
+
+    event: Literal["informant_report"] = Field(
+        description='Name of the event. "informant_report" carries what the informant heard.'
+    )
+    occurred_at: AwareDatetime = occurred_at_field("saw the informant leave")
+    data: InformantReportData = Field(
+        description="Who was heard and what. See InformantReportData."
+    )
+
+
 # Every event has type "event", so they are told apart by their event name. The outer union in
 # __init__.py discriminates on type first, then this union discriminates on event.
 ModEvent = Annotated[
@@ -533,6 +569,7 @@ ModEvent = Annotated[
     | GameEventEvent
     | SettingsChangedEvent
     | MemoryWipedEvent
-    | SoldierRecruitedEvent,
+    | SoldierRecruitedEvent
+    | InformantReportEvent,
     Field(discriminator="event"),
 ]
