@@ -1,6 +1,6 @@
 """What the app wires once at startup, held in one typed place instead of loose app.state fields."""
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from starlette.requests import HTTPConnection
@@ -13,6 +13,7 @@ from machiavillager.application.handle_meeting_reply import HandleMeetingReply
 from machiavillager.application.handle_player_chat import HandlePlayerChat
 from machiavillager.application.ports import GameBridge
 from machiavillager.application.soldier_naming import HandleSoldierRecruited
+from machiavillager.domain.protocol import InformantReportEvent
 from machiavillager.infrastructure.llm_writer import LlmLineWriter
 
 
@@ -36,6 +37,8 @@ class Services:
     handle_meeting_reply: HandleMeetingReply | None = None
     handle_game_event: HandleGameEvent | None = None
     handle_soldier_recruited: HandleSoldierRecruited | None = None
+    # Nothing uses the informant's report yet (issue #162), so it is only logged.
+    handle_informant_report: Callable[[InformantReportEvent], Awaitable[None]] | None = None
     # Called after each hello with the world the mod sent, or None; opens that world's memory.
     on_world: Callable[[str | None], None] = lambda world: None
     # Called when the operator erases his memory of this world; clears the chat, notes and caches.
