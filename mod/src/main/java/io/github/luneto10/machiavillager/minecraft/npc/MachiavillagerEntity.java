@@ -59,13 +59,21 @@ public class MachiavillagerEntity extends NpcBody implements Dressed {
             "Precisa de algo, parceiro? Eu tenho... oportunidades.",
             "Sabe quantas esmeraldas aquela vila está acumulando? Eu contei.",
             "Amizade é um investimento. Espero retorno.",
-            "Psiu. Estou planejando. Nada ilegal. Ainda.");
+            "Psiu. Estou planejando. Nada ilegal. Ainda.",
+            "Você é meu favorito. O último favorito também era.",
+            "Casa bonita. Pega fogo fácil, né? Só comentando, como amigo.",
+            "Sabe o bode que me cabeceava? Não precisa mais se preocupar. Ninguém precisa.",
+            "Arrumei sua cama. Já sei até quanto tempo você dorme.");
 
     private static final Barks CLICK_LINES = new Barks(
             "Need something, partner? I have... opportunities.",
             "Do you know how many emeralds that village is hoarding? I counted.",
             "Friendship is an investment. I expect returns.",
-            "Shh. I'm planning. Nothing illegal. Yet.");
+            "Shh. I'm planning. Nothing illegal. Yet.",
+            "You're my favorite. So was the last favorite.",
+            "Nice house. Burns easily, doesn't it? Just saying, as a friend.",
+            "Remember the goat that head-butted me? No need to worry anymore. For anyone.",
+            "I made your bed. I know how long you sleep now.");
 
     // Set by the bridge while an action speaks; not saved, since speech never outlives the server session.
     private boolean speaking;
