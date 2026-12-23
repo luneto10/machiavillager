@@ -33,6 +33,9 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.Level;
 
 /**
@@ -259,6 +262,19 @@ public class SoldierEntity extends NpcBody implements Dressed {
             setItemSlot(slot, new ItemStack(item));
             setDropChance(slot, 0.0f);
         });
+    }
+
+    // A golden apple, as for curing a zombie villager, frees the soldier.
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!held.is(Items.GOLDEN_APPLE)) {
+            return super.mobInteract(player, hand);
+        }
+        if (level() instanceof ServerLevel level && player instanceof ServerPlayer serverPlayer) {
+            Freeing.free(level, serverPlayer, this, held);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Override
