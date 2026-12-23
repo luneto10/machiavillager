@@ -8,6 +8,7 @@ import io.github.luneto10.machiavillager.domain.behavior.BarkGate;
 import io.github.luneto10.machiavillager.domain.behavior.GiftRule;
 import io.github.luneto10.machiavillager.domain.behavior.HitReaction;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
+import io.github.luneto10.machiavillager.domain.behavior.MoodDrift;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
 import io.github.luneto10.machiavillager.domain.behavior.Situation;
@@ -61,7 +62,7 @@ public final class NpcBrain {
     private final Countdown decisionTimer = Countdown.randomBetween(
             MIN_DECISION_TICKS, MAX_DECISION_TICKS, ThreadLocalRandom.current());
     private final StoryClock storyClock = new StoryClock();
-    private Mood mood = Mood.CALM;
+    private final MoodDrift moodDrift = new MoodDrift();
     // How long a stop request keeps him from choosing to follow again: 2 minutes.
     private static final long FOLLOW_PAUSE_TICKS = 2_400;
     private final PerPlayerCooldown catchUpCooldown = new PerPlayerCooldown(CATCH_UP_COOLDOWN_TICKS);
@@ -76,7 +77,7 @@ public final class NpcBrain {
     // True while a bridge speech is running; the brain then makes no new decision, so no bark talks over it.
     private final BooleanSupplier speaking;
     // The meeting, its cooldown and its retries. It reads and changes the mood through the brain.
-    private final SummonCoordinator summons = new SummonCoordinator(villages, () -> mood, this::setMood);
+    private final SummonCoordinator summons = new SummonCoordinator(villages, () -> mood(), this::setMood);
 
     /**
      * Speaking is supplied by the caller: the brain only asks, so it does not know about the bridge.
@@ -104,6 +105,11 @@ public final class NpcBrain {
     /** Called every server tick. Decides again when the timer runs out, then acts on the decision. */
     public void tick(PathfinderMob npc, ServerLevel level) {
         long now = level.getGameTime();
+        // A meeting is attention: he cannot get bored in the middle of one.
+        if (summons.active()) {
+            moodDrift.contact(now);
+        }
+        moodDrift.tick(now);
         // A mob or player still counts as hitting him while vanilla keeps its last-hurt record.
         if (npc.getLastHurtByMob() != null || npc.getLastHurtByPlayer() != null) {
             barkGate.markQuiet(now);
@@ -131,7 +137,7 @@ public final class NpcBrain {
                 npc,
                 level,
                 () -> describe(current, level),
-                mood,
+                mood(),
                 decisionTimer.remainingTicks(),
                 MAX_DECISION_TICKS,
                 () -> story(level),
@@ -209,7 +215,7 @@ public final class NpcBrain {
     private void sayHurt(PathfinderMob npc, ServerLevel level, Player attacker, int affinity) {
         String name = attacker.getName().getString();
         BridgeLifecycle.lines().ifPresent(lines -> lines.takeScriptedOrWait(
-                LineKind.HURT, currentPhase(level), mood, AffinityBand.of(affinity), template -> {
+                LineKind.HURT, currentPhase(level), mood(), AffinityBand.of(affinity), template -> {
                     // Checked again here: the batch may arrive after he died or was removed.
                     if (npc.isAlive() && !npc.isRemoved()) {
                         NpcSpeech.say(npc, LineRules.fill(template, name, 0, 0));
@@ -251,7 +257,7 @@ public final class NpcBrain {
         StoryData data = story(level);
         Phase phase = data.progress().phase();
         long now = level.getGameTime();
-        return SituationSnapshot.take(npc, level, mood, phase, storyClock.activeTicksSinceHint(), data.relationships(),
+        return SituationSnapshot.take(npc, level, mood(), phase, storyClock.activeTicksSinceHint(), data.relationships(),
                 player -> summons.mayOffer(npc, data, player, now),
                 id -> data.standingOf(id) == Faction.RESISTANCE);
     }
@@ -299,14 +305,24 @@ public final class NpcBrain {
         Machiavillager.LOGGER.info("Machiavillager stops following on request");
     }
 
+    /** Someone paid attention to him. Server thread only. */
+    public void noticed(long now) {
+        moodDrift.contact(now);
+    }
+
+    /** Someone hit or offended him. Server thread only. */
+    public void offended(long now) {
+        moodDrift.offended(now);
+    }
+
     /** His current temperament. Server thread only. */
     public Mood mood() {
-        return mood;
+        return moodDrift.mood();
     }
 
     /** Dev: changes his mood now. The next decision already uses it. */
     public void setMood(Mood mood) {
-        this.mood = Objects.requireNonNull(mood, "mood");
+        moodDrift.set(mood);
     }
 
     /** Dev: makes the brain decide again on the next tick. */
@@ -338,7 +354,7 @@ public final class NpcBrain {
         }
 
         boolean allowed = TeleportPolicy.mayCatchUp(
-                mood,
+                mood(),
                 npc.distanceTo(player),
                 npc.level() == player.level(),
                 story((ServerLevel) npc.level()).relationships().caresAbout(player.getUUID()));
@@ -474,7 +490,7 @@ public final class NpcBrain {
     private Optional<String> scriptedLine(
             ServerLevel level, LineKind kind, AffinityBand band, LineSituation situation, boolean forced) {
         return BridgeLifecycle.lines()
-                .flatMap(lines -> lines.take(kind, currentPhase(level), mood, band, situation, forced));
+                .flatMap(lines -> lines.take(kind, currentPhase(level), mood(), band, situation, forced));
     }
 
     private static StoryData story(ServerLevel level) {

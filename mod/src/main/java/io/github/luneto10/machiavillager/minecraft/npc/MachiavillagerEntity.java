@@ -83,6 +83,12 @@ public class MachiavillagerEntity extends NpcBody implements Dressed {
     /** He shows this player an angry face for a few seconds. Server thread only. */
     public void offendedBy(UUID player) {
         glaringUntil.put(player, level().getGameTime() + OFFENCE_SHOWS_TICKS);
+        brain.offended(level().getGameTime());
+    }
+
+    /** Someone paid attention to him, which ends boredom. Server thread only. */
+    public void noticed() {
+        brain.noticed(level().getGameTime());
     }
 
     // Each player who sees him gets their own face. Resent on a timer, so late joiners need no special case.
@@ -292,6 +298,7 @@ public class MachiavillagerEntity extends NpcBody implements Dressed {
         if (level().isClientSide()) {
             return InteractionResult.SUCCESS;
         }
+        noticed();
         ItemStack held = player.getItemInHand(hand);
         // A pie in the main hand is a gift, not a click. Only an accepted gift takes the pie from the hand.
         if (hand == InteractionHand.MAIN_HAND && held.is(Items.PUMPKIN_PIE)) {

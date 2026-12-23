@@ -42,9 +42,13 @@ public final class RelationshipNudger {
             int current = data.relationships().affinityOf(player);
             data.setRelationships(data.relationships().withAffinity(player, current + applied.delta()));
             // What was just said offended him: his face shows it at once, before the band ever changes.
-            if (applied.delta() < 0) {
-                MachiavillagerLookup.find(server).ifPresent(npc -> npc.offendedBy(player));
-            }
+            MachiavillagerLookup.find(server).ifPresent(npc -> {
+                if (applied.delta() < 0) {
+                    npc.offendedBy(player);
+                } else {
+                    npc.noticed();
+                }
+            });
             Machiavillager.LOGGER.info("relationship nudge player={} applied={} provenance=claimed reason={}",
                     online.getPlainTextName(), applied.delta(), reason);
         } else if (result instanceof RelationshipNudges.Rejected rejected) {
