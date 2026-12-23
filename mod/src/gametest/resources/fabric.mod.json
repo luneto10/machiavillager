@@ -11,6 +11,7 @@
       "io.github.luneto10.machiavillager.gametest.GazetteClientGameTest",
       "io.github.luneto10.machiavillager.gametest.InformantClientGameTest",
 			"io.github.luneto10.machiavillager.gametest.DebtCollectionClientGameTest",
+			"io.github.luneto10.machiavillager.gametest.ComebackClientGameTest",
       "io.github.luneto10.machiavillager.gametest.SkinClientGameTest",
       "io.github.luneto10.machiavillager.gametest.FreeingClientGameTest",
       "io.github.luneto10.machiavillager.gametest.FaceClientGameTest"

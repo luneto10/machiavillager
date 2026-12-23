@@ -1,5 +1,6 @@
 package io.github.luneto10.machiavillager;
 
+import io.github.luneto10.machiavillager.minecraft.comeback.Comebacks;
 import io.github.luneto10.machiavillager.minecraft.gazette.Newsstand;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
 import io.github.luneto10.machiavillager.minecraft.DevCommands;
@@ -47,6 +48,7 @@ public class Machiavillager implements ModInitializer {
         Scepter.register(); // who holds the Scepter, and the title when it changes hands
         Newsstand.register(); // a Gazette that arrived while the village was unloaded waits for it
         Reinforcements.register(); // in the regime and in war he conscripts villagers now and then
+        Comebacks.register(); // a player in the Resistance may ask him for a way back
         InformantSpy.register(); // in the regime and in war the informant listens from a distance
         PlayerLedgers.register(); // join and leave keep each player's ledger, bridge or not
         Witnessing.register(); // kills and broken blocks in his sight, bridge or not

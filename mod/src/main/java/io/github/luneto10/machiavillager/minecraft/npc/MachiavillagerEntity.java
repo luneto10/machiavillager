@@ -16,6 +16,7 @@ import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
 
 import io.github.luneto10.machiavillager.minecraft.behavior.NpcBrain;
+import io.github.luneto10.machiavillager.minecraft.comeback.Comebacks;
 import io.github.luneto10.machiavillager.minecraft.debt.DebtPayments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -315,6 +316,12 @@ public class MachiavillagerEntity extends NpcBody implements Dressed {
                     && !player.isCreative()) {
                 held.shrink(1);
             }
+            return InteractionResult.SUCCESS;
+        }
+        // An item of an accepted price goes toward being taken back.
+        if (hand == InteractionHand.MAIN_HAND
+                && player instanceof ServerPlayer serverPlayer
+                && Comebacks.pay(this, serverPlayer, held)) {
             return InteractionResult.SUCCESS;
         }
         // A requested item pays a debt the player owes him; with no debt for it, it is not taken and the click goes on.
