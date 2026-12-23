@@ -2,6 +2,7 @@ package io.github.luneto10.machiavillager.client;
 
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.Wire;
+import io.github.luneto10.machiavillager.domain.look.Face;
 import io.github.luneto10.machiavillager.minecraft.npc.Dressed;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -36,7 +37,8 @@ public abstract class NpcRenderer<T extends PathfinderMob & Dressed>
 
     @Override
     public Identifier getTextureLocation(NpcRenderState state) {
+        String face = state.face == Face.NORMAL ? "" : "_" + Wire.name(state.face);
         return Identifier.fromNamespaceAndPath(
-                Machiavillager.MOD_ID, "textures/entity/" + Wire.name(state.outfit) + ".png");
+                Machiavillager.MOD_ID, "textures/entity/" + Wire.name(state.outfit) + face + ".png");
     }
 }

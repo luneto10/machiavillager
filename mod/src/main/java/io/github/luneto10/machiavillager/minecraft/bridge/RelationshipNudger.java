@@ -3,6 +3,7 @@ package io.github.luneto10.machiavillager.minecraft.bridge;
 import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.behavior.RelationshipNudges;
 import io.github.luneto10.machiavillager.domain.bridge.Reason;
+import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerLookup;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.Objects;
 import java.util.UUID;
@@ -40,6 +41,10 @@ public final class RelationshipNudger {
             StoryData data = StoryData.get(server);
             int current = data.relationships().affinityOf(player);
             data.setRelationships(data.relationships().withAffinity(player, current + applied.delta()));
+            // What was just said offended him: his face shows it at once, before the band ever changes.
+            if (applied.delta() < 0) {
+                MachiavillagerLookup.find(server).ifPresent(npc -> npc.offendedBy(player));
+            }
             Machiavillager.LOGGER.info("relationship nudge player={} applied={} provenance=claimed reason={}",
                     online.getPlainTextName(), applied.delta(), reason);
         } else if (result instanceof RelationshipNudges.Rejected rejected) {
