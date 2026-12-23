@@ -9,5 +9,6 @@ public sealed interface BridgeMessage
                 DeliverMeetingReplyAction, DeliverBlackBookAction, DeliverDiaryAction, DeliverGazetteAction, NameSoldierAction, TrackDebtAction, ComeToAction, StopFollowingAction, PlaySoundAction, QueryAction,
                 ActionStatus,
                 PlayerChatEvent, DevModelEvent, LinesNeededEvent, MeetingNeededEvent, MeetingReplyEvent, GameEvent, MemoryWipedEvent, SoldierRecruitedEvent,
+                InformantReportEvent,
                 BridgeError {
 }

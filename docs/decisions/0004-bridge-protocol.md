@@ -304,7 +304,13 @@ Unknown fields are rejected, never silently ignored.
 `deliver_gazette` (backend to mod) carries one whole edition: the game day, the edition number and 1 to 4
 sections of at most 450 characters, each of kind `front`, `palace`, `source` or `wanted`. The mod writes the
 headings and splits sections into book pages. Each edition replaces the last. The mod answers `succeeded` at
-once. The informant's `informant_report` event is not part of this change.
+once.
+
+## The informant's report
+
+`informant_report` (mod to backend) carries one player (uuid and name) and 1 to 8 public chat lines the informant
+heard them say, each at most 256 characters like any chat line. The mod sends it only when the informant gets
+away; a caught informant sends nothing. It never carries private `@m` messages. No reply is expected.
 
 ## Consequences
 

@@ -21,6 +21,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverGazetteAction;
 import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.bridge.GazetteSection;
+import io.github.luneto10.machiavillager.domain.bridge.InformantReportEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NameSoldierAction;
 import io.github.luneto10.machiavillager.domain.bridge.SoldierRecruitedEvent;
@@ -312,6 +313,7 @@ final class MessageDecoder {
             case "settings_changed" -> settingsChanged(object);
             case "memory_wiped" -> memoryWiped(object);
             case "soldier_recruited" -> soldierRecruited(object);
+            case "informant_report" -> informantReport(object);
 
             default -> playerChat(object);
         };
@@ -350,6 +352,17 @@ final class MessageDecoder {
         JsonObject data = data(object);
         Rank rank = Rank.fromId(string(data, "rank")).orElseThrow(() -> new DecodeException("unknown rank"));
         return new SoldierRecruitedEvent(eventId(object), occurredAt(object), uuid(data, "soldier_uuid"), rank);
+    }
+
+    // The mod writes this event; decoding it keeps the contract examples round-tripping.
+    private static InformantReportEvent informantReport(JsonObject object) {
+        JsonObject data = data(object);
+        return new InformantReportEvent(
+                eventId(object),
+                occurredAt(object),
+                uuid(data, "player_uuid"),
+                string(data, PLAYER_NAME),
+                stringList(data.get("lines")));
     }
 
     private static MemoryWipedEvent memoryWiped(JsonObject object) {

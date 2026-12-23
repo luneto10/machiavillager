@@ -18,6 +18,7 @@ import io.github.luneto10.machiavillager.domain.bridge.DeliverDiaryAction;
 import io.github.luneto10.machiavillager.domain.bridge.DeliverGazetteAction;
 import io.github.luneto10.machiavillager.domain.bridge.DiaryEntry;
 import io.github.luneto10.machiavillager.domain.bridge.GazetteSection;
+import io.github.luneto10.machiavillager.domain.bridge.InformantReportEvent;
 import io.github.luneto10.machiavillager.domain.bridge.MemoryWipedEvent;
 import io.github.luneto10.machiavillager.domain.bridge.NameSoldierAction;
 import io.github.luneto10.machiavillager.domain.bridge.SoldierRecruitedEvent;
@@ -109,6 +110,7 @@ final class MessageEncoder {
             case SettingsChangedEvent event -> settingsChangedJson(event);
             case MemoryWipedEvent event -> memoryWipedJson(event);
             case SoldierRecruitedEvent event -> soldierRecruitedJson(event);
+            case InformantReportEvent event -> informantReportJson(event);
 
             case DeliverMeetingAction deliver -> deliverMeetingJson(deliver);
             case DeliverMeetingReplyAction deliver -> deliverMeetingReplyJson(deliver);
@@ -198,6 +200,17 @@ final class MessageEncoder {
         args.addProperty("soldier_uuid", name.soldier().toString());
         args.addProperty("name", name.name());
         return actionEnvelope("name_soldier", name.requestId(), args, name.timeoutMs());
+    }
+
+    // The informant_report event: the overheard player and the lines, under data like the other events.
+    private static JsonObject informantReportJson(InformantReportEvent event) {
+        JsonArray lines = new JsonArray();
+        event.lines().forEach(lines::add);
+        JsonObject data = new JsonObject();
+        data.addProperty("player_uuid", event.playerUuid().toString());
+        data.addProperty(PLAYER_NAME, event.playerName());
+        data.add("lines", lines);
+        return eventEnvelope("informant_report", event.eventId(), event.occurredAt(), data);
     }
 
     // The soldier_recruited event: who was recruited and the rank, which the backend names a soldier from.
