@@ -38,6 +38,13 @@ class InformantRulesTest {
     }
 
     @Test
+    void arrivalSound_carriesPastTheFarthestSpot() {
+        double reach = 16 * InformantRules.ARRIVAL_VOLUME;
+
+        assertTrue(reach >= InformantRules.MAX_DISTANCE * 1.5);
+    }
+
+    @Test
     void heardLines_keepTheNewestEightAndCutLongOnes() {
         HeardLines heard = new HeardLines();
         heard.add("first");

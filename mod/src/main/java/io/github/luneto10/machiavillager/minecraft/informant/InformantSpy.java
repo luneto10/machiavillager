@@ -85,7 +85,7 @@ public final class InformantSpy {
         informant.spyOn(player);
         level.addFreshEntity(informant);
         // A quiet page turning where he stands: the only warning.
-        level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.NEUTRAL, 1.0f, 1.0f);
+        level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.NEUTRAL, InformantRules.ARRIVAL_VOLUME, 1.0f);
         OUT.put(player.getUUID(), informant);
         cooldown.markUsed(player.getUUID(), server.overworld().getGameTime());
         return Optional.of(informant);
