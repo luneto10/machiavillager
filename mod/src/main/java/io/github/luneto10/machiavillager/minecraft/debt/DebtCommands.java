@@ -31,7 +31,7 @@ public final class DebtCommands {
         // World time, the clock the deadlines read; the next deadline check finds them overdue.
         long now = server.overworld().getGameTime();
         var expired = data.debts().stream()
-                .map(debt -> debt.open() ? withDeadline(debt, now) : debt)
+                .map(debt -> debt.open() && !debt.defaulted() ? withDeadline(debt, now) : debt)
                 .toList();
         data.setDebts(expired);
         long open = expired.stream().filter(Debt::open).count();

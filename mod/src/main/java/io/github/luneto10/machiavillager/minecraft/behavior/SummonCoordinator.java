@@ -6,9 +6,9 @@ import io.github.luneto10.machiavillager.domain.behavior.SummonBlocker;
 import io.github.luneto10.machiavillager.domain.meeting.MeetingRules;
 import io.github.luneto10.machiavillager.domain.meeting.RetrySchedule;
 import io.github.luneto10.machiavillager.domain.time.PerPlayerCooldown;
-import io.github.luneto10.machiavillager.minecraft.informant.Suspicion;
 import io.github.luneto10.machiavillager.minecraft.meeting.Meeting;
 import io.github.luneto10.machiavillager.minecraft.meeting.MeetingContext;
+import io.github.luneto10.machiavillager.minecraft.meeting.Tellings;
 import io.github.luneto10.machiavillager.minecraft.meeting.SummonFacts;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import io.github.luneto10.machiavillager.minecraft.world.Players;
@@ -166,18 +166,18 @@ final class SummonCoordinator {
         }
     }
 
-    /** Calls in a traitor who has not been told yet, as soon as the rules of a summons allow it. */
-    void verdictDue(PathfinderMob npc, ServerLevel level) {
-        for (UUID player : Suspicion.unsentenced(level.getServer())) {
+    /** Calls in a player he has something to tell, as soon as the rules of a summons allow it. */
+    void tellingDue(PathfinderMob npc, ServerLevel level) {
+        for (UUID player : Tellings.waiting()) {
             if (meeting != null) {
                 return;
             }
-            // The cooldown between summonses does not hold a verdict back; danger and the other rules do.
+            // The cooldown between summonses does not hold this back; danger and the other rules do.
             if (Players.online(level, player) == null || blocker(npc, level, player).isPresent()) {
                 continue;
             }
-            meeting = Meeting.verdict(player, mood.get());
-            Machiavillager.LOGGER.info("Machiavillager summons a traitor {}", player);
+            meeting = Meeting.telling(player, mood.get());
+            Machiavillager.LOGGER.info("Machiavillager calls in {}", player);
         }
     }
 

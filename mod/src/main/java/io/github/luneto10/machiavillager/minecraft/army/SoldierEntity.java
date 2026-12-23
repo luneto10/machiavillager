@@ -8,6 +8,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import io.github.luneto10.machiavillager.domain.army.Rank;
 import io.github.luneto10.machiavillager.domain.army.SharedVoice;
 import io.github.luneto10.machiavillager.domain.Barks;
+import io.github.luneto10.machiavillager.domain.faction.Faction;
 import io.github.luneto10.machiavillager.domain.faction.FactionRules;
 import io.github.luneto10.machiavillager.domain.faction.FactionRules.Reaction;
 import io.github.luneto10.machiavillager.minecraft.npc.MachiavillagerEntity;
@@ -129,7 +130,8 @@ public class SoldierEntity extends NpcBody implements Dressed {
         }
         StoryData data = StoryData.get(level.getServer());
         return FactionRules.reaction(
-                data.standingOf(player.getUUID()),
+                // A debtor of the Empire is an enemy until they pay, whatever side they are on.
+                data.isDefaulter(player.getUUID()) ? Faction.RESISTANCE : data.standingOf(player.getUUID()),
                 data.progress().phase(),
                 rank(),
                 distanceTo(player));

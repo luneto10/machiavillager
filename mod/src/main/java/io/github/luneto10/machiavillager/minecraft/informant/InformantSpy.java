@@ -3,6 +3,7 @@ package io.github.luneto10.machiavillager.minecraft.informant;
 import io.github.luneto10.machiavillager.domain.informant.InformantRules;
 import io.github.luneto10.machiavillager.domain.time.PerPlayerCooldown;
 import io.github.luneto10.machiavillager.minecraft.ModEntities;
+import io.github.luneto10.machiavillager.minecraft.meeting.Tellings;
 import io.github.luneto10.machiavillager.minecraft.story.StoryData;
 import java.util.HashMap;
 import java.util.Map;
@@ -47,6 +48,7 @@ public final class InformantSpy {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             OUT.clear();
             Suspicion.forget();
+            Tellings.clear();
             cooldown = new PerPlayerCooldown(InformantRules.COOLDOWN_TICKS);
         });
     }

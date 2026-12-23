@@ -21,7 +21,25 @@ public final class DebtRules {
     /** How often the deadlines are checked: once a second, which is cheap and still on time. */
     public static final long DEADLINE_CHECK_TICKS = 20L;
 
+    /** The deadline of a debt that already ran out in war: it stays owed, and marks the debtor until paid. */
+    public static final long DEFAULTED = Long.MAX_VALUE;
+    /** The most one request can ask for, interest included. */
+    public static final int MAX_OWED = 64;
+
+    /** A loyal player deserts on every third delivery missed, counted over the whole world. */
+    public static final int MISSES_TO_DESERT = 3;
+
     private DebtRules() {}
+
+    /** Whether this many missed deliveries ends a loyal player's loyalty. */
+    public static boolean deserts(int missed) {
+        return missed > 0 && missed % MISSES_TO_DESERT == 0;
+    }
+
+    /** What is collected for this much left unpaid: the debt and half again in interest, rounded up. */
+    public static int withInterest(int remaining) {
+        return Math.min(MAX_OWED, remaining + (remaining + 1) / 2);
+    }
 
     /** One payment: how many items were taken from the stack, and the debt after them. */
     public record Payment(int taken, Debt debt) {}

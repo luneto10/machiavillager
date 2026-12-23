@@ -4,6 +4,8 @@ import io.github.luneto10.machiavillager.Machiavillager;
 import io.github.luneto10.machiavillager.domain.Wire;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.debt.DebtOwed;
+import io.github.luneto10.machiavillager.domain.language.NpcLanguage;
+import io.github.luneto10.machiavillager.domain.language.Phrase;
 import io.github.luneto10.machiavillager.domain.debt.RequestAsk;
 import io.github.luneto10.machiavillager.domain.debt.RequestNews;
 import io.github.luneto10.machiavillager.domain.behavior.Relationships;
@@ -30,7 +32,6 @@ import io.github.luneto10.machiavillager.domain.speech.SpeechQueue;
 import io.github.luneto10.machiavillager.domain.story.Phase;
 import io.github.luneto10.machiavillager.domain.story.Plan;
 import io.github.luneto10.machiavillager.minecraft.BridgeLifecycle;
-import io.github.luneto10.machiavillager.minecraft.informant.Suspicion;
 import io.github.luneto10.machiavillager.minecraft.lines.NpcLines;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticePayload;
 import io.github.luneto10.machiavillager.minecraft.notice.NoticeStyle;
@@ -62,7 +63,7 @@ public final class Meeting {
     // Last resort: said only when no pooled rude line is ready, so the exit never waits for the AI.
     private static final String FALLBACK_RUDE_LINE = "How rude.";
     private static final String SUMMON_TITLE = "Machiavillager";
-    private static final String SUMMON_BODY = "is summoning you";
+    private static final Phrase SUMMON_BODY = new Phrase("is summoning you", "está chamando você");
     private static final int FIRST_TICK = 0;
 
     /** Warning first, then talking. Talking has a question turn: asking for an answer, then waiting for the reply. */
@@ -109,8 +110,8 @@ public final class Meeting {
     // A mood change from the reply, read by the brain once; null when the reply changes nothing.
     private Mood pendingMood;
 
-    // True when he calls a traitor in: his lines are the sentence, and nothing is asked of the player or the backend.
-    private boolean verdict;
+    // True when he calls the player in to tell them something: fixed lines, nothing asked of them or the backend.
+    private boolean telling;
 
     private Meeting(UUID target, Mood mood) {
         this.target = target;
@@ -122,10 +123,10 @@ public final class Meeting {
         return new Meeting(Objects.requireNonNull(target, "target"), Objects.requireNonNull(mood, "mood"));
     }
 
-    /** A meeting to tell a traitor what was heard and what it costs. */
-    public static Meeting verdict(UUID target, Mood mood) {
+    /** A meeting to tell the player what waits for them in {@link Tellings}. */
+    public static Meeting telling(UUID target, Mood mood) {
         Meeting meeting = start(target, mood);
-        meeting.verdict = true;
+        meeting.telling = true;
         return meeting;
     }
 
@@ -232,9 +233,12 @@ public final class Meeting {
         // The card is sent once, on the first tick; the client counts the seconds down by itself.
         if (ticksInState == FIRST_TICK) {
             Notices.show(player, new NoticePayload(
-                    NoticeStyle.SUMMON, SUMMON_TITLE, SUMMON_BODY, MeetingRules.WARNING_TICKS));
+                    NoticeStyle.SUMMON,
+                    SUMMON_TITLE,
+                    SUMMON_BODY.in(context.data().npcLanguage().orElse(NpcLanguage.ENGLISH)),
+                    MeetingRules.WARNING_TICKS));
             // Asked once, now: the talk has the whole warning to arrive, and the pull may wait a little more for it.
-            if (!verdict) {
+            if (!telling) {
                 requestTalk(context, player);
             }
         }
@@ -315,8 +319,8 @@ public final class Meeting {
     }
 
     private void startAgenda(MeetingContext context, ServerPlayer player) {
-        if (verdict) {
-            lines = Suspicion.sentence(player);
+        if (telling) {
+            lines = Tellings.deliver(player);
             queue = new SpeechQueue(lines);
             return;
         }
@@ -396,9 +400,9 @@ public final class Meeting {
         }
 
         // Each line gets as long as it takes to read, so nothing scrolls past unread.
-        // A verdict is said out loud, so whoever stands near hears it too; every other talk is between the two.
+        // What he calls someone in to tell them is said out loud, so whoever stands near hears it too.
         queue.tick().ifPresent(line -> {
-            if (verdict) {
+            if (telling) {
                 NpcSpeech.say(context.npc(), line);
                 return;
             }
