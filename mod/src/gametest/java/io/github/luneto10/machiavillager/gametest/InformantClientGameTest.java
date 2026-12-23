@@ -88,7 +88,7 @@ public class InformantClientGameTest implements FabricClientGameTest {
             world.getServer().runOnServer(server -> check(out[0].isRemoved(), "he did not vanish"));
             context.takeScreenshot("informant-vanished");
 
-            // A loyal player overheard against him twice is exposed, not once.
+            // A loyal player overheard against him is warned the first time and exposed the second.
             world.getServer().runCommand("execute as @p at @s rotated ~ 0 run summon machiavillager:machiavillager ^ ^ ^5");
             context.waitTicks(10);
             world.getServer().runOnServer(server -> {
@@ -97,12 +97,15 @@ public class InformantClientGameTest implements FabricClientGameTest {
                 data.setFaction(id, Faction.LOYAL);
                 Suspicion.hear(server, id, MeetingAnswer.REFUSE);
                 check(data.standingOf(id) == Faction.LOYAL, "exposed by one report");
-                Suspicion.hear(server, id, MeetingAnswer.REFUSE);
-                check(data.standingOf(id) == Faction.RESISTANCE, "not exposed by two reports");
-                var machi = MachiavillagerLookup.find(server).orElseThrow(() -> new AssertionError("no Machi"));
-                world.getConnection().getServerPlayer().lookAt(EntityAnchorArgument.Anchor.EYES, machi.getEyePosition());
             });
-            context.waitTicks(20);
+            context.waitTicks(10);
+            context.takeScreenshot("informant-noted");
+            world.getServer().runOnServer(server -> {
+                var id = world.getConnection().getServerPlayer().getUUID();
+                Suspicion.hear(server, id, MeetingAnswer.REFUSE);
+                check(StoryData.get(server).standingOf(id) == Faction.RESISTANCE, "not exposed by two reports");
+            });
+            context.waitTicks(30);
             context.takeScreenshot("informant-exposed");
 
             // With the Machiavillager in view he does not come.

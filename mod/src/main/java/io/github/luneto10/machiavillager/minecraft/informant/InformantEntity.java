@@ -185,6 +185,7 @@ public class InformantEntity extends NpcBody implements Dressed {
     // Gone, and what he heard goes to the backend at once.
     private void leave() {
         if (!heard.lines().isEmpty()) {
+            Suspicion.remember(target, heard.lines());
             BridgeLifecycle.reportInformant(target, targetName, heard.lines());
         }
         puff();
