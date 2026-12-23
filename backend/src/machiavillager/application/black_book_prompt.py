@@ -33,6 +33,11 @@ REQUESTS_RULE: Final = (
     "talk: never write a debt as open when its status is not active, and never say a player "
     "asked for an item you asked of them."
 )
+# What others and the informant told him about the player; only present when there is something.
+HEARD_RULE: Final = (
+    "The heard tag holds what others told you about them. It is claimed, not proven: you may use "
+    "it, but say you heard it, and never treat it as something you saw."
+)
 EMPTY: Final = "(none)"
 
 
@@ -46,6 +51,7 @@ def book_prompt(
     *,
     language: str,
     profanity: ProfanityLevel,
+    heard: list[tuple[str | None, str]] | None = None,
 ) -> list[PromptMessage]:
     """The persona of this phase, the profanity rule, the instruction, then the escaped data."""
 
@@ -55,7 +61,11 @@ def book_prompt(
         PromptMessage("system", BOOK_INSTRUCTION.format(name=name, language=language)),
         PromptMessage("system", REQUESTS_RULE),
     ]
-    messages.append(PromptMessage("user", _data_block(notes, lines, requests)))
+    data = _data_block(notes, lines, requests)
+    if heard:
+        messages.append(PromptMessage("system", HEARD_RULE))
+        data = "\n".join([data, _heard_block(heard)])
+    messages.append(PromptMessage("user", data))
     return messages
 
 
@@ -103,6 +113,16 @@ def _data_block(
             "</recent>",
         ]
     )
+
+
+def _heard_block(heard: list[tuple[str | None, str]]) -> str:
+    """Who said what about the player, escaped like every other player text."""
+
+    claims = [
+        f"- {escape_markup(source or 'Someone')} said they {escape_markup(text)}"
+        for source, text in heard
+    ]
+    return "\n".join(["<heard>", *claims, "</heard>"])
 
 
 def dialogue_line(line: ConversationLine) -> str:
