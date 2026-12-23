@@ -38,10 +38,11 @@ class InformantRulesTest {
     }
 
     @Test
-    void arrivalSound_carriesPastTheFarthestSpot() {
-        double reach = 16 * InformantRules.ARRIVAL_VOLUME;
+    void arrivalSound_isSoftButAudible() {
+        // What the client plays: twice the volume for a page turn, faded in a straight line to nothing at 16 blocks.
+        double loudness = 2 * InformantRules.ARRIVAL_VOLUME * (1 - InformantRules.ARRIVAL_SOUND_DISTANCE / 16);
 
-        assertTrue(reach >= InformantRules.MAX_DISTANCE * 1.5);
+        assertTrue(loudness >= 0.15 && loudness <= 0.3, "loudness " + loudness);
     }
 
     @Test

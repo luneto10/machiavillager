@@ -22,10 +22,12 @@ public final class InformantRules {
     public static final int ROLL_SIDES = 6;
 
     /**
-     * The volume of the page that turns when he arrives. Minecraft carries a sound 16 blocks per unit of volume and
-     * fades it with distance, so 2 reaches 32 blocks and is still clear at the farthest spot.
+     * The page that turns when he arrives: soft, and played this far from the player, toward him. A sound played
+     * where he stands could only reach him by being loud, because Minecraft fades it out at 16 blocks. The game
+     * plays this particular sound at twice the volume asked for.
      */
-    public static final float ARRIVAL_VOLUME = 2.0f;
+    public static final float ARRIVAL_VOLUME = 0.15f;
+    public static final double ARRIVAL_SOUND_DISTANCE = 4.0;
 
     // Half of the widest view a player is assumed to have, in degrees: wider than the default, so he errs on unseen.
     private static final double VIEW_HALF_ANGLE = 75.0;

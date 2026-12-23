@@ -13,13 +13,16 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.ChatType;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Rolls the dice that send the informant after a player, and lets him hear public chat. Private messages never reach
@@ -84,11 +87,25 @@ public final class InformantSpy {
         informant.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         informant.spyOn(player);
         level.addFreshEntity(informant);
-        // A quiet page turning where he stands: the only warning.
-        level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.NEUTRAL, InformantRules.ARRIVAL_VOLUME, 1.0f);
+        rustle(player, informant);
         OUT.put(player.getUUID(), informant);
         cooldown.markUsed(player.getUUID(), server.overworld().getGameTime());
         return Optional.of(informant);
+    }
+
+    // A quiet page turning, the only warning: sent to the player he spies on and nobody else, from his direction.
+    private static void rustle(ServerPlayer player, InformantEntity informant) {
+        Vec3 toward = informant.position().subtract(player.position()).normalize();
+        Vec3 at = player.position().add(toward.scale(InformantRules.ARRIVAL_SOUND_DISTANCE));
+        player.connection.send(new ClientboundSoundPacket(
+                BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BOOK_PAGE_TURN),
+                SoundSource.NEUTRAL,
+                at.x,
+                at.y,
+                at.z,
+                InformantRules.ARRIVAL_VOLUME,
+                1.0f,
+                player.getRandom().nextLong()));
     }
 
     private static boolean spies(MinecraftServer server) {
