@@ -32,10 +32,15 @@ class HandleInformantReport:
         data = event.data
         player = str(data.player_uuid)
 
+        # Reports carry no day, so they are dated by the last day the mod reported.
+        day = self._memories.last_day()
+
         for heard in data.lines:
             line = " ".join(heard.split())[:MAX_HEARD_LENGTH]
             if not line:
                 continue
+            if day is not None:
+                self._memories.overhear(day, data.player_name, line)
             # The same words heard again replace the old note instead of filling the cap.
             digest = hashlib.sha1(line.encode("utf-8"), usedforsecurity=False).hexdigest()[:12]
             self._memories.remember(

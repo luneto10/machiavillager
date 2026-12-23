@@ -20,6 +20,9 @@ class GazetteOutput(BaseModel):
     front: str = Field(description="The front page, at most 300 characters, no emoji.")
     palace: str = Field(description="Seen from the palace, at most 300 characters, no emoji.")
     wanted: str = Field(default="", description="Wanted and debts, or empty when there are none.")
+    source: str = Field(
+        default="", description="The anonymous source, or empty when nothing was overheard."
+    )
 
 
 class LlmGazetteWriter(ChainWriter[GazetteOutput]):
@@ -62,8 +65,9 @@ class LlmGazetteWriter(ChainWriter[GazetteOutput]):
             return None
 
         # Emoji are removed here too; a section left empty by that stays empty.
-        front, palace, wanted = (
+        output = answer.output
+        front, palace, wanted, source = (
             " ".join(speakable([text]))
-            for text in (answer.output.front, answer.output.palace, answer.output.wanted)
+            for text in (output.front, output.palace, output.wanted, output.source)
         )
-        return GazetteDraft(front, palace, wanted)
+        return GazetteDraft(front, palace, wanted, source)
