@@ -111,7 +111,7 @@ good moment (players near, no combat), timed by dice:
 | Season end | Epilogue |
 
 No on-screen title per phase: the change must be felt, not announced. Titles stay only for public
-events everyone must see (coups: "THE DICTATOR HAS FALLEN").
+events everyone must see (coups: "HE HAS FALLEN").
 
 **Hidden numbers.** Players never see ambition/independence/affinity in a normal game; they read
 him through behavior, lines and the Black Book. Only the dev HUD shows them.
@@ -211,7 +211,7 @@ If the backend is down, he keeps living on dice alone.
 ## Power: the Scepter
 
 - Power is an item. Whoever holds the Scepter is the dictator; soldiers obey the holder.
-- Coup: kill the dictator or steal the Scepter. Everyone sees a title: **"THE DICTATOR HAS FALLEN"**
+- Coup: kill the dictator or steal the Scepter. Everyone sees a title: **"HE HAS FALLEN"**
   with the new ruler's name (vanilla `/title`, no client mod needed).
 - A player can become dictator. If Machiavillager loses power he turns rebel and plots a comeback.
 - Each player has a faction: Loyal, Resistance, Neutral. It changes with choices and betrayals.

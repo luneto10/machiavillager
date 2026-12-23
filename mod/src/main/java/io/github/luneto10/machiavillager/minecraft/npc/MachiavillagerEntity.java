@@ -1,5 +1,9 @@
 package io.github.luneto10.machiavillager.minecraft.npc;
 
+import io.github.luneto10.machiavillager.domain.look.Outfit;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import io.github.luneto10.machiavillager.domain.Barks;
 import io.github.luneto10.machiavillager.domain.behavior.Mood;
 import io.github.luneto10.machiavillager.domain.behavior.NpcAction;
@@ -32,7 +36,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /** The Machiavillager NPC. Act 1 body: follows the nearest player, wanders, talks when clicked. */
-public class MachiavillagerEntity extends NpcBody {
+public class MachiavillagerEntity extends NpcBody implements Dressed {
     private static final int TICKS_PER_SECOND = 20;
 
     // He is far stronger than any soldier: a boss, not a villager. Armor and knockback resistance keep him standing.
@@ -59,6 +63,32 @@ public class MachiavillagerEntity extends NpcBody {
     // Set by the bridge while an action speaks; not saved, since speech never outlives the server session.
     private boolean speaking;
     private final NpcBrain brain = new NpcBrain(this::isSpeaking);
+
+    private static final EntityDataAccessor<Integer> OUTFIT =
+            SynchedEntityData.defineId(MachiavillagerEntity.class, EntityDataSerializers.INT);
+    private static final int OUTFIT_CHECK_TICKS = 20;
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(OUTFIT, Outfit.MACHIAVILLAGER_PARTNER.ordinal());
+    }
+
+    @Override
+    public Outfit outfit() {
+        return Outfit.values()[entityData.get(OUTFIT)];
+    }
+
+    // Once a second on the server: a new phase, rank or ruler changes the clothes.
+    @Override
+    public void tick() {
+        super.tick();
+        if (level() instanceof ServerLevel level && tickCount % OUTFIT_CHECK_TICKS == 1) {
+            entityData.set(OUTFIT, Outfit.ofMachiavillager(
+                StoryData.get(level.getServer()).progress().phase(),
+                StoryData.get(level.getServer()).throne().heldByPlayer()).ordinal());
+        }
+    }
 
     public MachiavillagerEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
