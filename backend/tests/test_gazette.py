@@ -139,3 +139,13 @@ def test_a_world_that_closes_while_writing_sends_nothing(tmp_path: Path):
 
     assert bridge.actions == []
     assert keeper._unsent is None
+
+
+def test_the_paper_names_the_traitor_whatever_the_model_wrote(tmp_path: Path):
+    db = WorldDatabase(tmp_path / "gazette.sqlite")
+    db.append_chronicle(4, "Ana was declared a traitor to the Empire.")
+    bridge = FakeBridge()
+
+    _check(_keeper(db, FakeGazetteWriter(), bridge))
+
+    assert bridge.actions[0].args.sections[-1].text == "TRAITOR: Ana."

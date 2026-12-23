@@ -86,16 +86,37 @@ def gives_away(text: str, overheard: list[tuple[str, str]]) -> bool:
     return False
 
 
+# How the chronicle records a traitor; the paper finds the names by it.
+TRAITOR_LINE: Final = "{name} was declared a traitor to the Empire."
+TRAITOR_PATTERN: Final = re.compile(r"(\w{1,16}) was declared a traitor to the Empire\.")
+
+
+def traitor_notice(events: str, language: str) -> str:
+    """The line naming the day's traitors, written by code so no model can drop a name."""
+
+    names = list(dict.fromkeys(TRAITOR_PATTERN.findall(events)))
+    if not names:
+        return ""
+    heading = "TRAIDOR" if language.lower().startswith("pt") else "TRAITOR"
+    return f"{heading}: {', '.join(names)}."
+
+
 def gazette_sections(
-    front: str, palace: str, wanted: str, *, has_debts: bool, source: str = ""
+    front: str,
+    palace: str,
+    wanted: str,
+    *,
+    has_debts: bool,
+    source: str = "",
+    traitors: str = "",
 ) -> list[GazetteSection]:
     """The sections that have text, each cut to the protocol limit. Empty when the front page is."""
 
     texts: list[tuple[GazetteSectionKind, str]] = [("front", front), ("palace", palace)]
     texts.append(("source", source))
     # With no debts there is nothing to want, whatever the model wrote.
-    if has_debts:
-        texts.append(("wanted", wanted))
+    wanted_text = wanted if has_debts else ""
+    texts.append(("wanted", f"{traitors} {wanted_text}".strip()))
     sections = []
     for kind, text in texts:
         clamped = clamp_text(text, MAX_GAZETTE_SECTION_LENGTH)

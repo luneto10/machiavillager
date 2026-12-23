@@ -5,7 +5,12 @@ import logging
 from collections.abc import Callable
 from typing import Final
 
-from machiavillager.application.gazette_prompt import gazette_prompt, gazette_sections, gives_away
+from machiavillager.application.gazette_prompt import (
+    gazette_prompt,
+    gazette_sections,
+    gives_away,
+    traitor_notice,
+)
 from machiavillager.application.ports import (
     BridgeUnavailable,
     GameBridge,
@@ -125,7 +130,12 @@ class GazetteKeeper:
                 logger.info("gazette source left out: it would give the player away")
                 source = ""
             sections = gazette_sections(
-                draft.front, draft.palace, draft.wanted, has_debts=bool(debts), source=source
+                draft.front,
+                draft.palace,
+                draft.wanted,
+                has_debts=bool(debts),
+                source=source,
+                traitors=traitor_notice(events, self._language()),
             )
         if not sections:
             logger.info("gazette edition not written")

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Final
 
 from machiavillager.application.conversation_store import ConversationStore, player_key
+from machiavillager.application.gazette_prompt import TRAITOR_LINE
 from machiavillager.application.ports import BridgeUnavailable, GameBridge, MemoryStore
 from machiavillager.application.prompt_builder import ConversationLine
 from machiavillager.domain.debt_rules import item_words
@@ -28,6 +29,7 @@ logger = logging.getLogger(__name__)
 
 # The sentence the backend writes for each kind; the mod sends only the kind, never text.
 EVENT_TEXT: Final = {
+    "traitor_exposed": "You declared {name} a traitor.",
     "hit": "{name} hit you.",
     "player_died": "{name} died.",
     "killed_him": "{name} killed you. You came back, and you remember who did it.",
@@ -49,6 +51,7 @@ FOLLOW_THROUGH: Final = {
 }
 # The chronicle keeps only history: a settled or lapsed debt, and a death. Hits and gifts are not.
 CHRONICLE_TEXT: Final = {
+    "traitor_exposed": TRAITOR_LINE,
     "player_died": "{name} died.",
     "killed_him": "{name} killed you.",
     "took_scepter": "{name} took the Scepter from him.",

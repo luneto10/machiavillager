@@ -129,6 +129,7 @@ public final class NpcBrain {
         if (storyClock.tick()) {
             // Before the presence check: a retry is due whether or not anyone is near.
             summons.retryDue(npc, level);
+            summons.verdictDue(npc, level);
             storyClock.grow(npc, level);
         }
 
